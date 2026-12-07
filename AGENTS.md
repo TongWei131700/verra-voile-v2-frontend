@@ -29,3 +29,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 行为变更按 TDD 处理。新增或调整 `test/` 下独立的 `*.test.mjs` 用例，先确认旧实现会失败，再实现并复跑。纯目录调整运行现有测试。确保 `npm test` 覆盖新增测试文件。
 - 涉及路由、静态素材或构建配置时，分别运行 `npm test` 和 `NEXT_PUBLIC_BASE_PATH=/verravoile npm test`。确认链接、样式和图片兼容两种部署路径。
 - 发布与递增开发分支的流程以 [部署 SPEC](SPEC/0002-production-preview.md) 为准。从通过 CI 的 `main` 提交发布，验收通过后再切出下一个本地 `daily/*` 分支。日常发布的服务切换只针对 2.0。
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

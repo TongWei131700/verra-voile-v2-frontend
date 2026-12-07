@@ -13,7 +13,7 @@
     "test": "npm run build && node --test test/home.test.mjs"
   },
   "dependencies": {
-    "next": "16.4.6",
+    "next": "^16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -26,6 +26,6 @@
     "concurrently": "^9.2.5",
     "less": "^4.9.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
