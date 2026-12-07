@@ -62,19 +62,14 @@ test('首页用第二份场地首屏模拟下一屏', () => {
   assert.ok(!homepage.includes('拉费庄园'));
 });
 
-test('婚礼风格卡链接到可用入口', async () => {
-  for (const href of ['/styles', '/styles?theme=meadow', '/styles?theme=castle']) {
-    assert.ok(homepage.includes(`href="${basePath}${href}"`), href);
-    assert.equal((await fetch(origin + basePath + href)).status, 200, href);
+test('首页保留风格卡片，已清理的页面没有导航入口', async () => {
+  for (const name of ['草原', '教堂', '城堡']) {
+    assert.ok(homepage.includes(name), name);
   }
-  const chapelLink = homepage.match(/<a\b[^>]*>(?:(?!<\/a>).)*教堂(?:(?!<\/a>).)*<\/a>/s);
-  assert.ok(chapelLink?.[0].includes(`href="${basePath}/styles"`));
-});
-
-test('我的婚礼保留返回首页的入口', async () => {
-  const response = await fetch(origin + basePath + '/my-wedding');
-  assert.equal(response.status, 200);
-  assert.ok((await response.text()).includes(`href="${basePath || '/'}#home"`));
+  for (const path of ['/styles', '/styles/castle/venue-1', '/my-wedding']) {
+    assert.ok(!homepage.includes(`href="${basePath}${path}`), path);
+    assert.equal((await fetch(origin + basePath + path)).status, 404, path);
+  }
 });
 
 test('Figma 首页图片由本站提供', async () => {

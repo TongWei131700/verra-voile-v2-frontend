@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-tablet: 45.0625rem;
+  --color-paper: #f8f5ef;
+  --color-ink: #2d2923;
+  --color-ivory: #fffdf8;
+  --font-sans: "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Songti SC", "Noto Serif CJK SC", serif;
+}

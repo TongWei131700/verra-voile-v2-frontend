@@ -1,6 +1,6 @@
 import VenueStyleCard from './venue-style-card';
-import { venueStyles } from './venue-styles';
-import styles from './hero.module.css';
+import { venueStyles } from '../mock/venue-styles';
+import styles from '@generated/styles/hero.module.css';
 
 export default function VenueStyleList() {
   return (

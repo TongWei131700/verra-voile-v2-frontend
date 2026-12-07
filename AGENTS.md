@@ -7,3 +7,25 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Verra Voile 2.0 工程规范
+
+### 路由、组件和数据
+
+- 使用 Next.js App Router 和 TypeScript。保留 `app/layout.tsx` 作为全站根布局，`app/page.tsx` 作为首页路由入口。路由入口负责路由配置和元数据，页面界面交给对应功能入口组装。容易混淆的入口用一行注释说明职责。
+- 每个页面功能使用一个组装入口。首页的入口是 `app/home/home-page.tsx`，其余 React 组件统一放在该功能的 `components/`，模拟数据放在 `mock/`，专用 Less 放在 `styles/`。按页面需要创建这些目录。
+- 跨功能复用的普通工具放在项目根目录的 `utils/`。使用 `utils/public-asset.ts` 处理 `public/` 下资源的部署前缀。站内跨页导航使用 Next.js `Link`，页面内跳转使用锚点。
+- 新增服务端逻辑时留在同一 Next.js 项目。HTTP 入口放在 `app/api/**/route.ts`，按业务把服务端逻辑放在根目录 `server/`。Route Handler 负责请求校验与响应，业务规则和数据库读写放在对应服务端模块。服务端密钥通过运行环境提供，避免进入客户端包和版本库。
+
+### Tailwind 与 Less
+
+- 全站 Tailwind 入口和公共主题变量放在 `theme/globals.css`，由根布局统一引入。Tailwind 负责常规布局、间距、对齐和响应式排列。
+- 功能专用 Less 负责裁图、遮罩等独立视觉细节。区块样式按职责拆分，共享 Less 变量由各入口显式导入。同一元素在同一断点的同一属性只由一个地方维护。
+- Less 源文件通过 `styles:build` 编译到 `.generated/styles/`，组件用 `@generated/styles/` 引用对应的 CSS Module。日常编辑 Less 源文件。生成目录由 Git 忽略，新增 Less 入口时同步检查构建和开发监听。
+
+### 方案、测试与发布
+
+- 重大变更先在 `SPEC/` 登记方案、改动范围和验收标准，按任务要求完成审核再编码。交付后在原 SPEC 更新状态和验证结果，方便团队追溯。
+- 行为变更按 TDD 处理。新增或调整 `test/` 下独立的 `*.test.mjs` 用例，先确认旧实现会失败，再实现并复跑。纯目录调整运行现有测试。确保 `npm test` 覆盖新增测试文件。
+- 涉及路由、静态素材或构建配置时，分别运行 `npm test` 和 `NEXT_PUBLIC_BASE_PATH=/verravoile npm test`。确认链接、样式和图片兼容两种部署路径。
+- 发布与递增开发分支的流程以 [部署 SPEC](SPEC/0002-production-preview.md) 为准。从通过 CI 的 `main` 提交发布，验收通过后再切出下一个本地 `daily/*` 分支。日常发布的服务切换只针对 2.0。

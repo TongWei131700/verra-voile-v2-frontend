@@ -8,8 +8,8 @@
     "start": "next start",
     "predev": "npm run styles:build",
     "prebuild": "npm run styles:build",
-    "styles:build": "lessc app/wedding-cards.less app/wedding-cards.module.css && lessc app/home/home.less app/home/home.module.css && lessc app/home/hero/hero.less app/home/hero/hero.module.css",
-    "styles:watch": "chokidar app/wedding-cards.less \"app/home/**/*.less\" -c \"npm run styles:build\"",
+    "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css",
+    "styles:watch": "chokidar \"app/home/**/*.less\" -c \"npm run styles:build\"",
     "test": "npm run build && node --test test/home.test.mjs"
   },
   "dependencies": {
