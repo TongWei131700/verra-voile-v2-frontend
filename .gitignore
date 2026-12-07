@@ -10,3 +10,4 @@ next-env.d.ts
 /app/home/**/*.module.css
 
 .DS_Store
+/.vscode/
