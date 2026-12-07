@@ -1,0 +1,39 @@
+@import (reference) "./tokens.less";
+
+.page {
+  background: @paper;
+  color: @green;
+}
+
+.container {
+  width: min(calc(100% - 2 * @gutter), @max-content);
+  margin-inline: auto;
+
+  @media (min-width: @wide) {
+    width: min(83.3333%, @max-content);
+  }
+}
+
+.footer {
+  padding-bottom: 36px;
+
+  @media (min-width: @wide) {
+    padding-bottom: 80px;
+
+    .footerRow {
+      padding-top: 19px;
+      font-size: 17px;
+    }
+  }
+}
+
+.footerRow {
+  border-top: 1px solid @border;
+  padding-top: 12px;
+  font-size: 14px;
+}
+
+.footerLabel {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}

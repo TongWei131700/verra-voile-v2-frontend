@@ -1,0 +1,205 @@
+@import (reference) "../tokens.less";
+
+.hero {
+  min-height: 100svh;
+  padding-block: 35px 52px;
+  gap: 126px;
+  overflow: clip;
+  color: @ivory;
+  background: #16231b;
+
+  @media (min-width: @wide) {
+    padding-block: 53px 94px;
+  }
+}
+
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(20 31 25 / 66%), rgb(20 31 25 / 25%) 20%, rgb(20 31 25 / 18%) 42%, rgb(20 31 25 / 68%) 76%, #17251c 100%);
+  }
+
+  @media (min-width: @wide) {
+    &::after {
+      background: linear-gradient(90deg, #16231b 15.7%, rgb(22 35 27 / 82%) 23%, transparent 59%),
+        linear-gradient(180deg, rgb(0 0 0 / 34%), rgb(0 0 0 / 20%) 44%, rgb(10 22 13 / 50%));
+    }
+  }
+}
+
+.heroPhoto {
+  object-fit: cover;
+  object-position: 50% center;
+
+  @media (min-width: @wide) {
+    translate: 15.7% 0;
+  }
+}
+
+.brand {
+  font-size: 26px;
+  line-height: 46px;
+
+  @media (min-width: @wide) {
+    font-size: 31px;
+    line-height: 43px;
+  }
+}
+
+.englishBrand {
+  max-width: 86px;
+  font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0.22em;
+
+  @media (min-width: @wide) {
+    max-width: none;
+    font-size: 11px;
+    line-height: 17px;
+  }
+}
+
+.explore {
+  @media (min-width: @wide) {
+    max-width: 544px;
+  }
+}
+
+.heading {
+  border-top: 1px solid rgb(255 248 232 / 34%);
+  padding-top: 14px;
+  margin-bottom: 14px;
+
+  @media (min-width: @wide) {
+    padding-top: 15px;
+    margin-bottom: 24px;
+  }
+}
+
+.title {
+  font-size: clamp(24px, 7.18vw, 28px);
+  line-height: 36px;
+  font-weight: 600;
+
+  @media (min-width: @wide) {
+    font-size: clamp(44px, 4.45vw, 64px);
+    line-height: 84px;
+  }
+}
+
+.more {
+  border: 1px solid rgb(255 248 232 / 19%);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgb(53 58 50 / 76%);
+  font-size: 12px;
+  line-height: 16px;
+
+  @media (min-width: @wide) {
+    padding: 7px 15px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+.track {
+  margin-inline: -@gutter;
+  padding-inline: @gutter;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-padding-inline: @gutter;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+
+  @media (min-width: @wide) {
+    margin-inline: 0;
+    padding-inline: 0;
+    gap: 14px;
+  }
+}
+
+.card {
+  flex: 0 0 130px;
+  overflow: hidden;
+  border: 1px solid rgb(255 248 232 / 22%);
+  border-radius: 9px;
+  background: rgb(35 52 42 / 90%);
+  scroll-snap-align: start;
+
+  @media (min-width: @wide) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.cardPhoto {
+  height: 137px;
+
+  @media (min-width: @wide) {
+    height: 126px;
+  }
+}
+
+.caption {
+  min-height: 54px;
+  padding: 6px 8px 8px 10px;
+
+  @media (min-width: @wide) {
+    min-height: 62px;
+    padding: 9px 12px 7px 13px;
+  }
+}
+
+.cardName {
+  font-size: 16px;
+  line-height: 22px;
+
+  @media (min-width: @wide) {
+    font-size: 19px;
+    line-height: 27px;
+  }
+}
+
+.cardEnglish {
+  font-family: @latin-serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 16px;
+  color: #e8dcbf;
+
+  @media (min-width: @wide) {
+    font-size: 16px;
+    line-height: 19px;
+  }
+}
+
+.cardNumber {
+  padding-top: 3px;
+  color: #e8dcbf;
+  font-size: 9px;
+  letter-spacing: 0.09em;
+}
+
+.destinationLink {
+  width: fit-content;
+  min-width: 190px;
+  min-height: 44px;
+  margin: 32px auto 0;
+  border: 1px solid rgb(255 248 232 / 38%);
+  border-radius: 999px;
+  background: rgb(255 248 232 / 5%);
+  font-size: 13px;
+
+  @media (min-width: @wide) {
+    min-width: 220px;
+    min-height: 48px;
+    margin: 24px 0 0;
+  }
+}

@@ -2,3 +2,11 @@ node_modules/
 .next/
 out/
 .env*
+
+next-env.d.ts
+*.tsbuildinfo
+
+/app/wedding-cards.module.css
+/app/home/**/*.module.css
+
+.DS_Store
