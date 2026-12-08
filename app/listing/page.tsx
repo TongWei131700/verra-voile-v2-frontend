@@ -3,7 +3,7 @@ import ListingPage from './listing-page';
 
 export const metadata: Metadata = {
   title: '风格精选 | 欧婚纪',
-  description: '浏览草原、森林和海岸风格商品。',
+  description: '浏览城堡、森林和海岸风格的婚礼场地。',
 };
 
 // Route entry for the standalone style catalog.

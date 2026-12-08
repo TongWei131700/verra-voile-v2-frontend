@@ -17,3 +17,7 @@ html:has(:is(#style-picker, #listing-design)[open]) {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+html:has(#home) {
+  scroll-snap-type: y mandatory;
+}

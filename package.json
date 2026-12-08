@@ -10,7 +10,9 @@
     "prebuild": "npm run styles:build",
     "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css",
     "styles:watch": "chokidar \"app/home/**/*.less\" -c \"npm run styles:build\"",
-    "test": "npm run build && node --test test/home.test.mjs"
+    "test": "npm run build && npm run test:smoke && npm run test:tdd",
+    "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:smoke": "node --test test/home.test.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",
@@ -24,7 +26,9 @@
     "@types/react-dom": "^19.3.0",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.2.5",
+    "jest": "30.5.2",
     "less": "^4.9.1",
+    "playwright-core": "1.65.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }

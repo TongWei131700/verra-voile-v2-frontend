@@ -1,6 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { useRef, useState } from 'react';
+import { publicAsset } from '../../utils/public-asset';
 import StyleHero from './components/style-hero';
 import StylePicker from './components/style-picker';
 import { styles } from './mock/products';
@@ -9,7 +11,7 @@ export default function ListingPage() {
   const [selected, setSelected] = useState(0);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('default');
-  const [foldable, setFoldable] = useState(false);
+  const [country, setCountry] = useState('');
   const [designProduct, setDesignProduct] = useState('');
   const [designNotes, setDesignNotes] = useState<Record<string, string>>({});
   const design = useRef<HTMLDialogElement>(null);
@@ -18,15 +20,16 @@ export default function ListingPage() {
   const search = useRef<HTMLInputElement>(null);
   const style = styles[selected];
   const needle = query.trim().toLocaleLowerCase();
-  const products = style.products.filter(([name, description]) =>
-    (!foldable || description.includes('可折叠')) &&
-    `${name} ${description}`.toLocaleLowerCase().includes(needle),
+  const countries = [...new Set(style.products.map(venue => venue.country))];
+  const products = style.products.filter(venue =>
+    (!country || venue.country === country) &&
+    `${venue.name} ${venue.originalName} ${venue.country}`.toLocaleLowerCase().includes(needle),
   );
 
   if (sort !== 'default') {
-    products.sort(([left], [right]) => sort === 'name'
-      ? left.localeCompare(right, 'zh-CN')
-      : right.localeCompare(left, 'zh-CN'));
+    products.sort((left, right) => sort === 'name'
+      ? left.name.localeCompare(right.name, 'zh-CN')
+      : right.name.localeCompare(left.name, 'zh-CN'));
   }
 
   return (
@@ -55,19 +58,18 @@ export default function ListingPage() {
                     <path d="m4 6 4 4 4-4" />
                   </svg>
                 </div>
-                <button type="button" aria-pressed={foldable} onClick={() => setFoldable(!foldable)} className="min-h-11 rounded-xl bg-[#dbe5fc] px-3 text-xs text-[#0b2854] aria-pressed:bg-[#bed0fb]">
-                  {foldable ? '仅可折叠' : '筛选'}
-                </button>
+                <select aria-label="按国家筛选" value={country} onChange={event => setCountry(event.target.value)} className="h-11 rounded-xl bg-[#dbe5fc] px-2 text-xs text-[#0b2854]">
+                  <option value="">筛选</option>
+                  {countries.map(option => <option key={option} value={option}>{option}</option>)}
+                </select>
               </div>
             </div>
           </StyleHero>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-            {products.map(([name]) => (
-              <article key={name} className="flex flex-col overflow-hidden rounded-[18px] border border-[#d9e0ee] bg-white/80">
-                <div className="grid h-[130px] shrink-0 place-items-center bg-[#eaeef6] text-[#64799d] lg:h-[172px]">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-6">
-                    <rect x="4" y="5" width="16" height="14" rx="2" /><circle cx="9" cy="10" r="1.3" /><path d="m4 16 4-4 3 3 3-4 6 5" />
-                  </svg>
+            {products.map(({ slug, name, image }) => (
+              <article key={slug} className="flex flex-col overflow-hidden rounded-[18px] border border-[#d9e0ee] bg-white/80">
+                <div className="relative h-[130px] shrink-0 bg-[#eaeef6] lg:h-[172px]">
+                  <Image src={image} alt={name} fill unoptimized className="object-cover" />
                 </div>
                 <div className="flex flex-1 items-center gap-1.5 py-3 pr-2 pl-3 lg:gap-3 lg:px-4 lg:py-3.5">
                   <h3 className="min-w-0 flex-1 text-left text-sm leading-[22px] font-semibold">{name}</h3>
@@ -95,8 +97,12 @@ export default function ListingPage() {
         </section>
       </div>
 
-      <button type="button" aria-label="问 AI" aria-haspopup="dialog" onClick={() => assistant.current?.showModal()} className="fixed right-5 bottom-6 grid size-[52px] place-items-center rounded-full bg-[#dbe5fc] text-xl text-blue-700 hover:bg-[#bed0fb] lg:right-8 lg:bottom-7 lg:size-14">
-        <span aria-hidden="true">✧</span>
+      <button type="button" aria-label="问 AI" aria-haspopup="dialog" onClick={() => assistant.current?.showModal()} className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] grid size-[52px] place-items-center rounded-full bg-[#dbe5fc] hover:bg-[#bed0fb] lg:right-8 lg:size-14">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#5075bf] opacity-0 motion-safe:animate-ping motion-safe:opacity-65 motion-safe:[animation-fill-mode:forwards] motion-safe:[animation-iteration-count:2]" />
+        <picture aria-hidden="true" className="motion-safe:animate-bounce motion-safe:[animation-iteration-count:2]">
+          <source media="(prefers-reduced-motion: no-preference)" srcSet={publicAsset('/listing/ai-sparkle.gif')} />
+          <Image src={publicAsset('/listing/ai-sparkle.png')} alt="" width={28} height={28} unoptimized />
+        </picture>
       </button>
 
       <StylePicker
@@ -106,7 +112,7 @@ export default function ListingPage() {
           if (index !== selected) {
             setSelected(index);
             setQuery('');
-            setFoldable(false);
+            setCountry('');
           }
           picker.current?.close();
         }}
