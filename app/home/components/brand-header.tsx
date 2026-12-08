@@ -1,5 +1,5 @@
-import home from '../home.module.css';
-import styles from './hero.module.css';
+import home from '@generated/styles/home.module.css';
+import styles from '@generated/styles/hero.module.css';
 
 export default function BrandHeader() {
   return (

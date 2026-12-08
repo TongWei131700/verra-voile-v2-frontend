@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import './globals.css';
+import '../theme/globals.css';
 
 export const metadata: Metadata = {
-  title: '婚礼风格 | Verra Voile 2.0',
+  title: '欧婚纪 | The Wedding Atlas',
   description: 'Verra Voile wedding platform',
 };
 

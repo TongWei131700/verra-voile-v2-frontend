@@ -1,13 +1,13 @@
-import { publicAsset } from '../../public-asset';
+import { publicAsset } from '../../../utils/public-asset';
 import Image from 'next/image';
 import Link from 'next/link';
-import type { VenueStyle } from './venue-styles';
-import styles from './hero.module.css';
+import type { VenueStyle } from '../mock/venue-styles';
+import styles from '@generated/styles/hero.module.css';
 
 export default function VenueStyleCard({ venue }: { venue: VenueStyle }) {
   return (
     <li className={styles.card}>
-      <Link className="block focus-visible:outline-2 focus-visible:-outline-offset-2" href={venue.href}>
+      <Link href="/listing" className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white">
         <div className={`${styles.cardPhoto} relative`}>
           <Image src={publicAsset(`/home/styles/${venue.image}.jpg`)} alt="" fill sizes="(min-width: 900px) 170px, 128px" className="object-cover" />
         </div>

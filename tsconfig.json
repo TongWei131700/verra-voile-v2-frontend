@@ -12,6 +12,9 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "paths": {
+      "@generated/styles/*": ["./.generated/styles/*"]
+    },
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,

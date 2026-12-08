@@ -1,4 +1,4 @@
-import styles from './home.module.css';
+import styles from '@generated/styles/home.module.css';
 
 export default function HomeFooter() {
   return (

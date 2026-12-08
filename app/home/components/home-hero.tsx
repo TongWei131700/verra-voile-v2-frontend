@@ -1,10 +1,9 @@
-import { publicAsset } from '../../public-asset';
+import { publicAsset } from '../../../utils/public-asset';
 import Image from 'next/image';
-import Link from 'next/link';
-import home from '../home.module.css';
+import home from '@generated/styles/home.module.css';
 import BrandHeader from './brand-header';
 import VenueStyleList from './venue-style-list';
-import styles from './hero.module.css';
+import styles from '@generated/styles/hero.module.css';
 
 export default function HomeHero({ preview = false }: { preview?: boolean }) {
   const Heading = preview ? 'h2' : 'h1';
@@ -17,9 +16,8 @@ export default function HomeHero({ preview = false }: { preview?: boolean }) {
       <BrandHeader />
       <div className={home.container}>
         <div className={styles.explore}>
-          <div className={`${styles.heading} flex items-center justify-between gap-2`}>
+          <div className={styles.heading}>
             <Heading id={headingId} className={`${styles.title} font-serif`}>设计婚礼场地</Heading>
-            <Link href="/styles" className={`${styles.more} shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2`}>查看更多</Link>
           </div>
           <VenueStyleList />
           <a href={preview ? '#home' : '#venue-preview'} className={`${styles.destinationLink} flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2`}>

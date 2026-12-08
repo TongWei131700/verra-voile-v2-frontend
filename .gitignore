@@ -6,7 +6,7 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 
-/app/wedding-cards.module.css
-/app/home/**/*.module.css
+/.generated/
 
 .DS_Store
+/.vscode/
