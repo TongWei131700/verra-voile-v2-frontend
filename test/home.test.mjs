@@ -90,3 +90,31 @@ test('构建样式和图片优化请求使用应用路径', async () => {
   const image = basePath + '/_next/image?url=' + encodeURIComponent(basePath + '/home/hero/rome.jpg') + '&w=640&q=75';
   assert.equal((await fetch(origin + image)).status, 200);
 });
+
+test('商品列表卡片展示左对齐的商品名称和设计入口', async () => {
+  const response = await fetch(origin + basePath + '/listing');
+  assert.equal(response.status, 200);
+  const listing = await response.text();
+  assert.match(listing, /<h1[^>]*>草原<\/h1>/);
+  assert.match(listing, /切换风格/);
+  const cards = [...listing.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(([, card]) => card);
+  assert.equal(cards.length, 8);
+  for (const card of cards) {
+    assert.match(card, /aria-controls="listing-design"/);
+    assert.match(card, />设计\s*<svg/);
+    assert.match(card, /<h3\b[^>]*class="[^"]*text-left[^"]*"[^>]*>[^<]+<\/h3>[\s\S]*<button/);
+    assert.doesNotMatch(card, /<p\b/);
+  }
+  assert.match(cards[0], /aria-label="设计草地野餐垫"/);
+  assert.match(cards.at(-1), /aria-label="设计轻量双人吊床"/);
+  assert.doesNotMatch(listing, /[¥￥][0-9]/);
+});
+
+test('首页两个风格区的六张卡片都链接到商品列表', () => {
+  const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+    .filter(([, href]) => href === basePath + '/listing');
+  assert.equal(links.length, 6);
+  for (const name of ['草原', '教堂', '城堡']) {
+    assert.equal(links.filter(([, , card]) => card.includes(name)).length, 2);
+  }
+});
