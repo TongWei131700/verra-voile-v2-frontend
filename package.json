@@ -34,7 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.2.5",
-    "embedded-postgres": "19.0.0-beta.20",
+    "embedded-postgres": "16.16.0-beta.19",
     "jest": "30.5.2",
     "less": "^4.9.1",
     "playwright-core": "1.65.2",

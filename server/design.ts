@@ -35,7 +35,7 @@ export async function saveDesignDraft({ input }: { input: { venueId: string; not
   let newToken: string | undefined;
   try {
     await client.query('BEGIN');
-    const { rowCount } = await client.query('SELECT id FROM venues WHERE id = $1 AND published FOR SHARE', [input.venueId]);
+    const { rowCount } = await client.query('SELECT id FROM venues WHERE id = $1 AND published', [input.venueId]);
     if (!rowCount) throw new GraphQLError('Venue not found', { extensions: { code: 'NOT_FOUND' } });
     let session = context.token ? digest(context.token) : undefined;
     if (session) {
