@@ -101,7 +101,7 @@ test('构建样式和图片优化请求使用应用路径', async () => {
 
 test('商品列表默认显示八张城堡场地卡片及其首图', async () => {
   const response = await fetch(origin + basePath + '/listing');
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, output);
   const listing = await response.text();
   assert.match(listing, /<h1[^>]*>城堡<\/h1>/);
   assert.match(listing, /<header\b[^>]*>[\s\S]*?<img\b[^>]*src="https:\/\/www\.europewedding\.cn\/uploads\/crawled\/chateau-mcely\/cm-001\.jpg"/);
@@ -132,8 +132,9 @@ test('商品列表默认显示八张城堡场地卡片及其首图', async () =>
 
 test('首页两个风格区的六张卡片都链接到商品列表', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
-    .filter(([, href]) => href === basePath + '/listing');
+    .filter(([, href]) => new URL(href, origin).pathname === basePath + '/listing');
   assert.equal(links.length, 6);
+  assert.equal(links.filter(([, href]) => href === basePath + '/listing?style=castle').length, 2);
   for (const name of ['草原', '教堂', '城堡']) {
     assert.equal(links.filter(([, , card]) => card.includes(name)).length, 2);
   }

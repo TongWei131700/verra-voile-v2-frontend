@@ -77,6 +77,12 @@ test('CAT-02 搜索没有匹配时返回空集合和零总数', async () => {
   expect(page).toEqual({ nodes: [], totalCount: 0, pageInfo: { hasNextPage: false, endCursor: null } });
 });
 
+test('CAT-02 以国家代码筛选并按原名搜索', async () => {
+  const page = await getListing({ ...listingInput, countryCode: 'DE', search: '  KRONBERG  ' });
+  expect(page.nodes.map(venue => venue.slug)).toContain('schlosshotel-kronberg');
+  expect(page.nodes.every(venue => venue.country.code === 'DE')).toBe(true);
+});
+
 test('CAT-03 翻页沿用原排序且场地不重复', async () => {
   const input = { ...listingInput, first: 2 };
   const first = await getListing(input);
@@ -118,4 +124,14 @@ test('DFT-01 和 DFT-02 草稿写入后只在原匿名会话可读', async () =>
   expect(owner.response.headers.get('cache-control')).toMatch(/no-store/i);
   const separate = await graphql(draftQuery, { venueId: venue.id });
   expect(separate.body.data.designDraft).toBeNull();
+});
+
+test('DFT-03 跨站请求无法写入设计草稿', async () => {
+  const [venue] = (await getListing({ ...listingInput, first: 1 })).nodes;
+  const result = await graphql(`
+    mutation SaveDesignDraft($input: SaveDesignDraftInput!) {
+      saveDesignDraft(input: $input) { venueId }
+    }`, { input: { venueId: venue.id, notes: '跨站测试' } }, { Origin: 'https://example.test' });
+  expect(result.body.errors[0].extensions.code).toBe('FORBIDDEN');
+  expect(result.response.headers.get('set-cookie')).toBeNull();
 });

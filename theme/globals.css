@@ -21,3 +21,9 @@ html:has(:is(#style-picker, #listing-design)[open]) {
 html:has(#home) {
   scroll-snap-type: y mandatory;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#home) {
+    scroll-behavior: smooth;
+  }
+}

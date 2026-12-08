@@ -1,0 +1,306 @@
+{
+  "homeCards": [
+    {
+      "title": "草原",
+      "englishTitle": "Meadow",
+      "image": "/home/styles/meadow.jpg",
+      "position": 1,
+      "targetStyleSlug": null
+    },
+    {
+      "title": "教堂",
+      "englishTitle": "Chapel",
+      "image": "/home/styles/chapel.jpg",
+      "position": 2,
+      "targetStyleSlug": null
+    },
+    {
+      "title": "城堡",
+      "englishTitle": "Castle",
+      "image": "/home/styles/castle.jpg",
+      "position": 3,
+      "targetStyleSlug": "castle"
+    }
+  ],
+  "styles": [
+    {
+      "slug": "castle",
+      "name": "城堡",
+      "description": "在欧洲古堡与历史庄园里举办婚礼。沿着石阶步入花园，在庭院与宴会厅之间安排属于你们的庆典。",
+      "compactDescription": "在欧洲古堡与历史庄园里举办婚礼。",
+      "summary": "历史建筑 · 古堡婚礼",
+      "iconKey": "castle",
+      "heroImage": "https://www.europewedding.cn/uploads/crawled/chateau-mcely/cm-001.jpg",
+      "position": 1,
+      "isDefault": true,
+      "venues": [
+        {
+          "slug": "schlosshotel-kronberg",
+          "name": "克伦贝格城堡酒店",
+          "originalName": "Schlosshotel Kronberg",
+          "country": "德国",
+          "countryCode": "DE",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/schlosshotel-kronberg/sk-001.jpg"
+          ]
+        },
+        {
+          "slug": "chateau-mcely",
+          "name": "麦采利城堡",
+          "originalName": "Chateau Mcely",
+          "country": "捷克",
+          "countryCode": "CZ",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/chateau-mcely/cm-001.jpg"
+          ]
+        },
+        {
+          "slug": "castell-de-peralada",
+          "name": "佩拉拉达城堡",
+          "originalName": "Castell de Peralada",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/castell-de-peralada-001.jpg"
+          ]
+        },
+        {
+          "slug": "chateau-heralec",
+          "name": "赫拉莱茨城堡",
+          "originalName": "Château Herálec",
+          "country": "捷克",
+          "countryCode": "CZ",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/chateau-heralec/ch-001.jpg"
+          ]
+        },
+        {
+          "slug": "castillo-de-vinuelas",
+          "name": "维纽埃拉斯城堡",
+          "originalName": "Castillo de Viñuelas - Life Gourmet Catering",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/castillo-de-vinuelas/cv_01.webp"
+          ]
+        },
+        {
+          "slug": "lejondals-slott",
+          "name": "雷琼达尔城堡",
+          "originalName": "Lejondals Slott",
+          "country": "瑞典",
+          "countryCode": "SE",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/lejondals-slott/ls-001.jpg"
+          ]
+        },
+        {
+          "slug": "chateau-saint-laurent",
+          "name": "圣洛朗城堡",
+          "originalName": "Château Saint-Laurent",
+          "country": "法国",
+          "countryCode": "FR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/chateau-saint-laurent/csl-000.jpg"
+          ]
+        },
+        {
+          "slug": "chateau-de-tresserve",
+          "name": "特雷塞尔城堡",
+          "originalName": "Château de Tresserve",
+          "country": "法国",
+          "countryCode": "FR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/chateau-de-tresserve/cdt-000.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "forest",
+      "name": "森林",
+      "description": "在林间与花园里举办婚礼。树荫、草地与自然光，为户外仪式和晚宴提供私密的空间。",
+      "compactDescription": "在林间与花园里举办婚礼。",
+      "summary": "林间庄园 · 自然仪式",
+      "iconKey": "forest",
+      "heroImage": "https://www.europewedding.cn/uploads/crawled/alsos-nimfon/an-000.jpg",
+      "position": 2,
+      "isDefault": false,
+      "venues": [
+        {
+          "slug": "chateau-mcely",
+          "name": "麦采利城堡",
+          "originalName": "Chateau Mcely",
+          "country": "捷克",
+          "countryCode": "CZ",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/chateau-mcely/cm-001.jpg"
+          ]
+        },
+        {
+          "slug": "sesmarias",
+          "name": "塞斯玛利亚斯乡村水疗度假村",
+          "originalName": "Sesmarias Turismo Rural & Spa",
+          "country": "葡萄牙",
+          "countryCode": "PT",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/sesmarias/ses-000.jpg"
+          ]
+        },
+        {
+          "slug": "domaine-terra-rosa",
+          "name": "特拉罗萨庄园",
+          "originalName": "Domaine Terra Rosa",
+          "country": "法国",
+          "countryCode": "FR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/domaine-terra-rosa/dtr-000.jpg"
+          ]
+        },
+        {
+          "slug": "torre-sever",
+          "name": "托雷塞维尔",
+          "originalName": "Torre Sever",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/torre-sever-001.jpg"
+          ]
+        },
+        {
+          "slug": "domaine-la-plume",
+          "name": "拉普吕姆庄园",
+          "originalName": "Domaine La Plume",
+          "country": "法国",
+          "countryCode": "FR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/domaine-la-plume/dlp-000.jpg"
+          ]
+        },
+        {
+          "slug": "vihula-manor",
+          "name": "维胡拉庄园乡村俱乐部",
+          "originalName": "Vihula Manor Country Club & Spa",
+          "country": "爱沙尼亚",
+          "countryCode": "EE",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/vihula-manor/vm-001.jpg"
+          ]
+        },
+        {
+          "slug": "mas-pomer",
+          "name": "马斯波默山居精品酒店",
+          "originalName": "Mas Pomer Mountain & Boutique Hotel",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/mas-pomer/mas-pomer-01.jpg"
+          ]
+        },
+        {
+          "slug": "alsos-nimfon",
+          "name": "宁芙丛林",
+          "originalName": "Alsos Nimfon",
+          "country": "希腊",
+          "countryCode": "GR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/alsos-nimfon/an-000.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "coast",
+      "name": "海岸",
+      "description": "在海滨别墅与度假庄园里举办婚礼。让海平线成为仪式背景，在露台上迎接日落晚宴。",
+      "compactDescription": "在海滨别墅与度假庄园里举办婚礼。",
+      "summary": "海滨场地 · 海景仪式",
+      "iconKey": "coast",
+      "heroImage": "https://www.europewedding.cn/uploads/crawled/villa-zaffiro/vz-000.jpg",
+      "position": 3,
+      "isDefault": false,
+      "venues": [
+        {
+          "slug": "restaurante-suculenta",
+          "name": "苏库伦塔餐厅",
+          "originalName": "Restaurante Suculenta",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/restaurante-suculenta/suc_01.webp"
+          ]
+        },
+        {
+          "slug": "aluasoul-menorca",
+          "name": "阿鲁阿索尔梅诺卡酒店",
+          "originalName": "AluaSoul Menorca",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/aluasoul-menorca/asm-000.jpg"
+          ]
+        },
+        {
+          "slug": "hotel-santa-marta",
+          "name": "圣玛尔塔酒店",
+          "originalName": "Hotel Santa Marta",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/hotel-santa-marta/hotel-santa-marta-01.jpg"
+          ]
+        },
+        {
+          "slug": "hotel-excelsior-dubrovnik",
+          "name": "杜布罗夫尼克卓越酒店",
+          "originalName": "Hotel Excelsior Dubrovnik",
+          "country": "克罗地亚",
+          "countryCode": "HR",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/hotel-excelsior-dubrovnik/he-001.jpg"
+          ]
+        },
+        {
+          "slug": "vila-alba-resort",
+          "name": "维拉阿尔巴度假村",
+          "originalName": "Vila Alba Resort",
+          "country": "葡萄牙",
+          "countryCode": "PT",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/vila-alba-resort/var-000.jpg"
+          ]
+        },
+        {
+          "slug": "las-colinas-golf-country-club",
+          "name": "拉斯科利纳斯高尔夫乡村俱乐部",
+          "originalName": "Las Colinas Golf Country Club",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/las-colinas-golf-country-club/lc-000.jpg"
+          ]
+        },
+        {
+          "slug": "cala-gran-el-trull",
+          "name": "卡拉格兰埃尔特尔",
+          "originalName": "Cala Gran El Trull",
+          "country": "西班牙",
+          "countryCode": "ES",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/cala-gran-el-trull/cgt-000.jpg"
+          ]
+        },
+        {
+          "slug": "villa-zaffiro",
+          "name": "扎菲罗别墅",
+          "originalName": "Villa Zaffiro",
+          "country": "意大利",
+          "countryCode": "IT",
+          "photos": [
+            "https://www.europewedding.cn/uploads/crawled/villa-zaffiro/vz-000.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

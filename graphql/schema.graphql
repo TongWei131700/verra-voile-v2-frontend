@@ -1,0 +1,104 @@
+scalar DateTime
+
+type ImageAsset {
+  """HTTPS 地址或根据当前部署前缀解析的本站资源。"""
+  url: String!
+  """装饰图使用空字符串。"""
+  alt: String!
+}
+
+type HomeStyleCard {
+  id: ID!
+  title: String!
+  englishTitle: String!
+  image: ImageAsset!
+  """从 1 起的展示位。"""
+  position: Int!
+  """为空时使用 listing 的默认风格。"""
+  targetStyleSlug: String
+}
+
+type Country {
+  """ISO 3166-1 alpha-2 国家代码。"""
+  code: String!
+  name: String!
+}
+
+type VenueStyle {
+  id: ID!
+  slug: String!
+  name: String!
+  description: String!
+  compactDescription: String!
+  summary: String!
+  iconKey: String!
+  heroImage: ImageAsset!
+  countries: [Country!]!
+}
+
+type ListingStyles {
+  defaultStyleSlug: String!
+  styles: [VenueStyle!]!
+}
+
+type Venue {
+  id: ID!
+  slug: String!
+  """官方中文名，空缺时使用原名。"""
+  name: String!
+  originalName: String
+  country: Country!
+  """官方图库的第一张，图库为空时使用封面。"""
+  coverImage: ImageAsset!
+}
+
+enum VenueSort {
+  FEATURED
+  NAME_ASC
+  NAME_DESC
+}
+
+input ListingVenuesInput {
+  styleSlug: String!
+  countryCode: String
+  search: String
+  sort: VenueSort! = FEATURED
+  """每页 1 至 50 条，默认 8 条。"""
+  first: Int! = 8
+  after: String
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  """不透明游标，仅用于相同的风格、筛选和排序。"""
+  endCursor: String
+}
+type VenueConnection {
+  nodes: [Venue!]!
+  """本次筛选在分页前的总数。"""
+  totalCount: Int!
+  pageInfo: PageInfo!
+}
+
+type DesignDraft {
+  venueId: ID!
+  notes: String!
+  updatedAt: DateTime!
+}
+
+input SaveDesignDraftInput {
+  venueId: ID!
+  """最多 2,000 字符。"""
+  notes: String!
+}
+
+type Query {
+  homeStyleCards: [HomeStyleCard!]!
+  listingStyles: ListingStyles!
+  listingVenues(input: ListingVenuesInput!): VenueConnection!
+  designDraft(venueId: ID!): DesignDraft
+}
+
+type Mutation {
+  saveDesignDraft(input: SaveDesignDraftInput!): DesignDraft!
+}
