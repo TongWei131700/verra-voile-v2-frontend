@@ -1,12 +1,17 @@
 import type { RefObject } from 'react';
-import { styles } from '../mock/products';
+import type { VenueStyle } from '../../../graphql/generated';
 
-const shades = ['bg-[#dbe5fc]', 'bg-[#dceade]', 'bg-[#d8edf1]'];
+const icons: Record<string, { symbol: string; shade: string }> = {
+  castle: { symbol: '♜', shade: 'bg-[#dbe5fc]' },
+  forest: { symbol: '♧', shade: 'bg-[#dceade]' },
+  coast: { symbol: '≈', shade: 'bg-[#d8edf1]' },
+};
 
-export default function StylePicker({ dialog, selected, onSelect }: {
+export default function StylePicker({ dialog, styles, selected, onSelect }: {
   dialog: RefObject<HTMLDialogElement | null>;
-  selected: number;
-  onSelect: (index: number) => void;
+  styles: VenueStyle[];
+  selected: string;
+  onSelect: (slug: string) => void;
 }) {
   return (
     <dialog
@@ -31,20 +36,20 @@ export default function StylePicker({ dialog, selected, onSelect }: {
         <button type="button" aria-label="关闭面板" className="size-10 shrink-0 rounded-full bg-[#e9eef7] text-xl" onClick={() => dialog.current?.close()}>×</button>
       </div>
       <div className="mt-4 grid gap-2">
-        {styles.map((style, index) => (
+        {styles.map(style => (
           <button
-            key={style.name}
+            key={style.slug}
             type="button"
-            aria-pressed={selected === index}
-            onClick={() => onSelect(index)}
+            aria-pressed={selected === style.slug}
+            onClick={() => onSelect(style.slug)}
             className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-[#dce4f0] bg-white p-2.5 text-left hover:bg-[#f0f4fd] aria-pressed:border-[#a9c3ff] aria-pressed:bg-[#e5edff]"
           >
-            <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl text-xl ${shades[index]}`}>{style.symbol}</span>
+            <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-xl text-xl ${icons[style.iconKey]?.shade ?? 'bg-[#e9eef7]'}`}>{icons[style.iconKey]?.symbol ?? '✦'}</span>
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{style.name}</span>
               <span className="block text-xs text-[#454f61]">{style.summary}</span>
             </span>
-            {selected === index ? <span className="text-xs text-blue-700">✓ 当前</span> : <span aria-hidden="true">›</span>}
+            {selected === style.slug ? <span className="text-xs text-blue-700">✓ 当前</span> : <span aria-hidden="true">›</span>}
           </button>
         ))}
       </div>

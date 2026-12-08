@@ -1,0 +1,6 @@
+module.exports = {
+  testEnvironment: 'node',
+  testMatch: ['<rootDir>/test/catalog.test.mjs', '<rootDir>/test/home-scroll.test.mjs', '<rootDir>/test/postgres.test.mjs'],
+  testTimeout: 15000,
+  transform: {},
+};

@@ -7,4 +7,6 @@ export const metadata: Metadata = {
   description: '探索草原、教堂与城堡婚礼风格。',
 };
 
+export const dynamic = 'force-dynamic';
+
 export default HomePage;

@@ -62,6 +62,14 @@ test('首页用第二份场地首屏模拟下一屏', () => {
   assert.ok(!homepage.includes('拉费庄园'));
 });
 
+test('首页启用纵向整屏吸附', async () => {
+  const urls = [...homepage.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(([, href]) => href);
+  const sheets = await Promise.all(urls.map(async href => (await fetch(origin + href)).text()));
+  const css = sheets.join(' ');
+  assert.match(css, /html:has\(#home\)\s*\{[^}]*scroll-snap-type:\s*y mandatory/);
+  assert.match(css, /scroll-snap-stop:\s*always/);
+});
+
 test('首页保留风格卡片，已清理的页面没有导航入口', async () => {
   for (const name of ['草原', '教堂', '城堡']) {
     assert.ok(homepage.includes(name), name);
@@ -91,12 +99,19 @@ test('构建样式和图片优化请求使用应用路径', async () => {
   assert.equal((await fetch(origin + image)).status, 200);
 });
 
-test('商品列表卡片展示左对齐的商品名称和设计入口', async () => {
+test('商品列表默认显示八张城堡场地卡片及其首图', async () => {
   const response = await fetch(origin + basePath + '/listing');
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, output);
   const listing = await response.text();
-  assert.match(listing, /<h1[^>]*>草原<\/h1>/);
+  assert.match(listing, /<h1[^>]*>城堡<\/h1>/);
+  assert.match(listing, /<header\b[^>]*>[\s\S]*?<img\b[^>]*src="https:\/\/www\.europewedding\.cn\/uploads\/crawled\/chateau-mcely\/cm-001\.jpg"/);
   assert.match(listing, /切换风格/);
+  const backLink = listing.match(/<a\b[^>]*aria-label="返回首页"[^>]*>/)?.[0];
+  assert.ok(backLink?.includes('href="' + (basePath || '/') + '"'));
+  assert.ok(listing.includes('srcSet="' + basePath + '/listing/ai-sparkle.gif"'));
+  const animation = await fetch(origin + basePath + '/listing/ai-sparkle.gif');
+  assert.equal(animation.status, 200);
+  assert.match(animation.headers.get('content-type'), /^image\/gif/);
   const cards = [...listing.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(([, card]) => card);
   assert.equal(cards.length, 8);
   for (const card of cards) {
@@ -105,15 +120,21 @@ test('商品列表卡片展示左对齐的商品名称和设计入口', async ()
     assert.match(card, /<h3\b[^>]*class="[^"]*text-left[^"]*"[^>]*>[^<]+<\/h3>[\s\S]*<button/);
     assert.doesNotMatch(card, /<p\b/);
   }
-  assert.match(cards[0], /aria-label="设计草地野餐垫"/);
-  assert.match(cards.at(-1), /aria-label="设计轻量双人吊床"/);
+  assert.match(cards[0], /aria-label="设计克伦贝格城堡酒店"/);
+  assert.match(cards.at(-1), /aria-label="设计特雷塞尔城堡"/);
+  assert.match(cards[0], /schlosshotel-kronberg\/sk-001\.jpg/);
+  for (const card of cards) {
+    assert.match(card, /<img\b/);
+    assert.ok(card.includes('src="https://www.europewedding.cn/uploads/crawled/'));
+  }
   assert.doesNotMatch(listing, /[¥￥][0-9]/);
 });
 
 test('首页两个风格区的六张卡片都链接到商品列表', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
-    .filter(([, href]) => href === basePath + '/listing');
+    .filter(([, href]) => new URL(href, origin).pathname === basePath + '/listing');
   assert.equal(links.length, 6);
+  assert.equal(links.filter(([, href]) => href === basePath + '/listing?style=castle').length, 2);
   for (const name of ['草原', '教堂', '城堡']) {
     assert.equal(links.filter(([, , card]) => card.includes(name)).length, 2);
   }

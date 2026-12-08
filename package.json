@@ -10,21 +10,34 @@
     "prebuild": "npm run styles:build",
     "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css",
     "styles:watch": "chokidar \"app/home/**/*.less\" -c \"npm run styles:build\"",
-    "test": "npm run build && node --test test/home.test.mjs"
+    "test": "npm run graphql:check && npm run build && node scripts/local-postgres.mjs",
+    "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:smoke": "node --test test/home.test.mjs",
+    "graphql:generate": "node scripts/graphql-codegen.mjs",
+    "graphql:check": "node scripts/graphql-codegen.mjs --check",
+    "db:migrate": "node db/migrate.mjs",
+    "db:import": "node db/import-catalog.mjs",
+    "preview:db": "node scripts/local-postgres.mjs --preview"
   },
   "dependencies": {
+    "graphql": "16.15.0",
     "next": "^16.5.1",
+    "pg": "8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.4",
+    "@types/pg": "8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "chokidar-cli": "^3.0.0",
     "concurrently": "^9.2.5",
+    "embedded-postgres": "16.16.0-beta.19",
+    "jest": "30.5.2",
     "less": "^4.9.1",
+    "playwright-core": "1.65.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
