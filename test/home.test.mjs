@@ -115,9 +115,9 @@ test('商品列表默认显示八张城堡场地卡片及其首图', async () =>
   const cards = [...listing.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(([, card]) => card);
   assert.equal(cards.length, 8);
   for (const card of cards) {
-    assert.match(card, /aria-controls="listing-design"/);
+    assert.ok(card.includes('href="' + basePath + '/ota"'));
     assert.match(card, />设计\s*<svg/);
-    assert.match(card, /<h3\b[^>]*class="[^"]*text-left[^"]*"[^>]*>[^<]+<\/h3>[\s\S]*<button/);
+    assert.match(card, /<h3\b[^>]*class="[^"]*text-left[^"]*"[^>]*>[^<]+<\/h3>[\s\S]*<a\b/);
     assert.doesNotMatch(card, /<p\b/);
   }
   assert.match(cards[0], /aria-label="设计克伦贝格城堡酒店"/);

@@ -1,0 +1,163 @@
+{
+  "slug": "chateau-de-la-pascalette",
+  "name": "拉斯卡莱特城堡",
+  "originalName": "Château de la Pascalette",
+  "countryCode": "FR",
+  "country": "法国",
+  "region": "普罗旺斯",
+  "city": "拉隆德莱莫尔",
+  "tagline": "十九世纪普罗旺斯庄园，坐拥葡萄园与地中海风光",
+  "about": [
+    "拉斯卡莱特城堡坐落在葡萄园与地中海之间，建于十九世纪。庄园保留了普罗旺斯石砌大宅的风貌，面向葡萄园与远处的金色岛屿。",
+    "婚礼可在三个接待空间举行。开阔的露台适合鸡尾酒会，城堡沙龙可俯瞰葡萄园及海景，城堡下方的拱顶宴会厅则为室内宴会保留了石砌空间的特色。场地可按婚礼需求布置。",
+    "庄园有 60 个床位，婚礼活动无时间限制。土伦-耶尔机场距城堡约 15 分钟车程。"
+  ],
+  "features": [
+    {
+      "name": "接待空间",
+      "english": "Reception Spaces",
+      "items": [
+        "城堡露台",
+        "城堡沙龙厅",
+        "大宴会厅",
+        "泳池沙滩仪式区"
+      ]
+    },
+    {
+      "name": "住宿",
+      "english": "Accommodation",
+      "items": [
+        "5间精品客房",
+        "6栋度假屋",
+        "60个床位"
+      ]
+    },
+    {
+      "name": "自然景观",
+      "english": "Landscape & Grounds",
+      "items": [
+        "32公顷葡萄园",
+        "橄榄树林",
+        "金色岛屿海景",
+        "普罗旺斯花园"
+      ]
+    },
+    {
+      "name": "服务与特色",
+      "english": "Services & Features",
+      "items": [
+        "无时间限制",
+        "定制婚礼策划",
+        "有机葡萄酒品鉴",
+        "个性化空间布置"
+      ]
+    }
+  ],
+  "address": {
+    "street": "Route Départementale 559, La Londe-les-Maures, 83250",
+    "locality": "拉隆德莱莫尔, Provence 83250, 法国"
+  },
+  "mapUrl": "https://www.google.com/maps/search/?api=1&query=Ch%C3%A2teau%20de%20la%20Pascalette%2C%20La%20Londe-les-Maures",
+  "websiteUrl": "https://chateaupascalette.com/",
+  "sourceUrl": "https://europewedding.cn/destinations/chateau-de-la-pascalette",
+  "media": [
+    {
+      "role": "cover",
+      "url": "/ota/pascalette/clp-000.jpg",
+      "alt": "",
+      "width": 1600,
+      "height": 1067
+    },
+    {
+      "role": "portrait",
+      "url": "/ota/pascalette/clp-002.jpg",
+      "alt": "",
+      "width": 1680,
+      "height": 1120
+    },
+    {
+      "role": "gallery",
+      "url": "/ota/pascalette/clp-003.jpg",
+      "alt": "Château de la Pascalette 4",
+      "width": 1600,
+      "height": 1066
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-004.jpg",
+      "alt": "Château de la Pascalette 5",
+      "width": 1600,
+      "height": 640
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-005.jpg",
+      "alt": "Château de la Pascalette 6",
+      "width": 2000,
+      "height": 3000
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-006.jpg",
+      "alt": "Château de la Pascalette 7",
+      "width": 3405,
+      "height": 2014
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-007.jpg",
+      "alt": "Château de la Pascalette 8",
+      "width": 3000,
+      "height": 1688
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-008.jpg",
+      "alt": "Château de la Pascalette 9",
+      "width": 2560,
+      "height": 1707
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-009.jpg",
+      "alt": "Château de la Pascalette 10",
+      "width": 4032,
+      "height": 2268
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-010.jpg",
+      "alt": "Château de la Pascalette 11",
+      "width": 3000,
+      "height": 2000
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-011.jpg",
+      "alt": "Château de la Pascalette 12",
+      "width": 4032,
+      "height": 2268
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-012.jpg",
+      "alt": "Château de la Pascalette 13",
+      "width": 4032,
+      "height": 2268
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-013.jpg",
+      "alt": "Château de la Pascalette 14",
+      "width": 6000,
+      "height": 3376
+    },
+    {
+      "role": "gallery",
+      "url": "https://europewedding.cn/uploads/crawled/chateau-de-la-pascalette/clp-014.jpg",
+      "alt": "Château de la Pascalette 15",
+      "width": 5280,
+      "height": 2970
+    }
+  ]
+}

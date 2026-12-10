@@ -92,7 +92,46 @@ input SaveDesignDraftInput {
   notes: String!
 }
 
+type OtaVenuePhoto {
+  url: String!
+  alt: String!
+  width: Int!
+  height: Int!
+}
+
+type OtaVenueFeature {
+  name: String!
+  english: String!
+  items: [String!]!
+}
+
+type OtaVenueAddress {
+  street: String!
+  locality: String!
+}
+
+type OtaVenue {
+  id: ID!
+  slug: String!
+  name: String!
+  originalName: String
+  country: Country!
+  region: String!
+  city: String!
+  tagline: String!
+  about: [String!]!
+  features: [OtaVenueFeature!]!
+  address: OtaVenueAddress!
+  mapUrl: String!
+  websiteUrl: String!
+  sourceUrl: String!
+  cover: OtaVenuePhoto!
+  portrait: OtaVenuePhoto!
+  gallery: [OtaVenuePhoto!]!
+}
+
 type Query {
+  otaVenue(slug: String!): OtaVenue
   homeStyleCards: [HomeStyleCard!]!
   listingStyles: ListingStyles!
   listingVenues(input: ListingVenuesInput!): VenueConnection!
