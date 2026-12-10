@@ -1,19 +1,14 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../utils/public-asset';
 import StyleHero from './components/style-hero';
 import StylePicker from './components/style-picker';
-import type { DesignDraft, Venue, VenueConnection, VenueSort, VenueStyle } from '../../graphql/generated';
-import { DESIGN_DRAFT, LISTING_VENUES, SAVE_DESIGN_DRAFT } from '../../graphql/operations';
+import type { VenueConnection, VenueSort, VenueStyle } from '../../graphql/generated';
+import { LISTING_VENUES } from '../../graphql/operations';
 import { requestGraphQL } from './lib/graphql-client';
-
-type DesignState = {
-  venue: Venue;
-  notes: string;
-  status: 'loading' | 'ready' | 'saving' | 'load-error' | 'save-error';
-};
 
 export default function ListingPage({ styles, initialStyle, initialVenues }: {
   styles: VenueStyle[];
@@ -24,14 +19,11 @@ export default function ListingPage({ styles, initialStyle, initialVenues }: {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<VenueSort>('FEATURED');
   const [country, setCountry] = useState('');
-  const [draft, setDraft] = useState<DesignState | null>(null);
-  const draftRequest = useRef<AbortController | null>(null);
   const pageRequest = useRef<AbortController | null>(null);
   const [listing, setListing] = useState(initialVenues);
   const [pending, setPending] = useState(false);
   const [listingError, setListingError] = useState('');
   const [retry, setRetry] = useState(0);
-  const design = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
   const assistant = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -83,33 +75,6 @@ export default function ListingPage({ styles, initialStyle, initialVenues }: {
     }
   }
 
-  async function openDesign(venue: Venue) {
-    draftRequest.current?.abort();
-    const controller = new AbortController();
-    draftRequest.current = controller;
-    setDraft({ venue, notes: '', status: 'loading' });
-    if (design.current && !design.current.open) design.current.showModal();
-    try {
-      const result = await requestGraphQL<{ designDraft: DesignDraft | null }>(DESIGN_DRAFT, { venueId: venue.id }, controller.signal);
-      if (!controller.signal.aborted) setDraft({ venue, notes: result.designDraft?.notes ?? '', status: 'ready' });
-    } catch {
-      if (!controller.signal.aborted) setDraft({ venue, notes: '', status: 'load-error' });
-    }
-  }
-
-  async function saveDraft() {
-    if (!draft || (draft.status !== 'ready' && draft.status !== 'save-error')) return;
-    const controller = new AbortController();
-    draftRequest.current = controller;
-    setDraft({ ...draft, status: 'saving' });
-    try {
-      await requestGraphQL(SAVE_DESIGN_DRAFT, { input: { venueId: draft.venue.id, notes: draft.notes } }, controller.signal);
-      if (!controller.signal.aborted) design.current?.close();
-    } catch {
-      if (!controller.signal.aborted) setDraft({ ...draft, status: 'save-error' });
-    }
-  }
-
   return (
     <main className="min-h-dvh [overflow-anchor:none] bg-[#f5f7fc] text-[#1b2028]">
       <div className="mx-auto max-w-[1440px] px-5 pb-28 lg:px-[clamp(64px,6.67vw,96px)]">
@@ -151,19 +116,16 @@ export default function ListingPage({ styles, initialStyle, initialVenues }: {
                 </div>
                 <div className="flex flex-1 items-center gap-1.5 py-3 pr-2 pl-3 lg:gap-3 lg:px-4 lg:py-3.5">
                   <h3 className="min-w-0 flex-1 text-left text-sm leading-[22px] font-semibold">{venue.name}</h3>
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-controls="listing-design"
+                  <Link
+                    href="/ota"
                     aria-label={`设计${venue.name}`}
-                    onClick={() => void openDesign(venue)}
                     className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-[#c6d4ed] bg-[#dbe5fc] px-2 text-[13px] font-semibold text-[#244775] hover:bg-[#d2dffa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:px-3"
                   >
                     设计
                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="hidden size-3.5 lg:block">
                       <path d="M3 8h9m-4-4 4 4-4 4" />
                     </svg>
-                  </button>
+                  </Link>
                 </div>
               </article>
             ))}
@@ -198,31 +160,6 @@ export default function ListingPage({ styles, initialStyle, initialVenues }: {
           picker.current?.close();
         }}
       />
-
-      <dialog id="listing-design" ref={design} onClose={() => { draftRequest.current?.abort(); setDraft(null); }} aria-labelledby="listing-design-title" className="m-auto w-[calc(100%-40px)] max-w-[420px] rounded-3xl bg-white p-5 backdrop:bg-[#101622]/20">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="listing-design-title" className="text-lg font-bold">{draft ? `设计${draft.venue.name}` : '设计'}</h2>
-            <p className="mt-1 text-sm text-[#454f61]">{style.name}风格</p>
-          </div>
-          <button type="button" className="size-10 shrink-0 rounded-full bg-[#eaeef6]" onClick={() => design.current?.close()} aria-label="关闭设计">×</button>
-        </div>
-        <label className="mt-4 block text-sm font-medium" htmlFor="listing-design-notes">设计想法</label>
-        <textarea
-          id="listing-design-notes"
-          rows={4}
-          value={draft?.notes ?? ''}
-          maxLength={2000}
-          disabled={!draft || (draft.status !== 'ready' && draft.status !== 'save-error')}
-          onChange={event => { if (draft) setDraft({ ...draft, notes: event.target.value }); }}
-          placeholder="记录你想用的颜色、材质或搭配"
-          className="mt-2 w-full resize-y rounded-xl border border-[#b8c2d5] p-3 text-sm"
-        />
-        {draft?.status === 'loading' && <p role="status" className="mt-2 text-sm">正在读取草稿…</p>}
-        {draft?.status === 'load-error' && <p role="alert" className="mt-2 text-sm">草稿无法读取。 <button className="underline" onClick={() => void openDesign(draft.venue)}>重试</button></p>}
-        {draft?.status === 'save-error' && <p role="alert" className="mt-2 text-sm">保存失败，请重试。</p>}
-        <button type="button" className="mt-3 min-h-11 rounded-xl bg-[#0b2854] px-4 text-sm font-medium text-white disabled:opacity-50" disabled={!draft || (draft.status !== 'ready' && draft.status !== 'save-error')} onClick={() => void saveDraft()}>{draft?.status === 'saving' ? '保存中…' : '完成'}</button>
-      </dialog>
 
       <dialog ref={assistant} aria-labelledby="listing-assistant-title" className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-3xl bg-white p-5 backdrop:bg-black/20">
         <div className="flex items-start justify-between gap-3">

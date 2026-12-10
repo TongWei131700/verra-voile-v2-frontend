@@ -77,3 +77,41 @@ export type SaveDesignDraftInput = {
   venueId: string;
   notes: string;
 };
+
+export type OtaVenuePhoto = {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+
+export type OtaVenueFeature = {
+  name: string;
+  english: string;
+  items: Array<string>;
+};
+
+export type OtaVenueAddress = {
+  street: string;
+  locality: string;
+};
+
+export type OtaVenue = {
+  id: string;
+  slug: string;
+  name: string;
+  originalName: string | null;
+  country: Country;
+  region: string;
+  city: string;
+  tagline: string;
+  about: Array<string>;
+  features: Array<OtaVenueFeature>;
+  address: OtaVenueAddress;
+  mapUrl: string;
+  websiteUrl: string;
+  sourceUrl: string;
+  cover: OtaVenuePhoto;
+  portrait: OtaVenuePhoto;
+  gallery: Array<OtaVenuePhoto>;
+};

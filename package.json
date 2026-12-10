@@ -8,8 +8,8 @@
     "start": "next start",
     "predev": "npm run styles:build",
     "prebuild": "npm run styles:build",
-    "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css",
-    "styles:watch": "chokidar \"app/home/**/*.less\" -c \"npm run styles:build\"",
+    "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css && lessc app/ota/styles/ota.less .generated/styles/ota.module.css",
+    "styles:watch": "chokidar \"app/{home,ota}/**/*.less\" -c \"npm run styles:build\"",
     "test": "npm run graphql:check && npm run build && node scripts/local-postgres.mjs",
     "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "test:smoke": "node --test test/home.test.mjs",
@@ -17,6 +17,7 @@
     "graphql:check": "node scripts/graphql-codegen.mjs --check",
     "db:migrate": "node db/migrate.mjs",
     "db:import": "node db/import-catalog.mjs",
+    "db:import:ota": "node db/import-ota.mjs",
     "preview:db": "node scripts/local-postgres.mjs --preview"
   },
   "dependencies": {

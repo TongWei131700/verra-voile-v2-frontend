@@ -25,4 +25,15 @@ export const SAVE_DESIGN_DRAFT = `mutation SaveDesignDraft($input: SaveDesignDra
   saveDesignDraft(input: $input) { venueId notes updatedAt }
 }`;
 
-export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT];
+export const OTA_VENUE = `query OtaVenue($slug: String!) {
+  otaVenue(slug: $slug) {
+    id slug name originalName country { code name }
+    region city tagline about features { name english items }
+    address { street locality } mapUrl websiteUrl sourceUrl
+    cover { url alt width height }
+    portrait { url alt width height }
+    gallery { url alt width height }
+  }
+}`;
+
+export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE];

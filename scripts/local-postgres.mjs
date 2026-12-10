@@ -10,8 +10,10 @@ import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { migrate } from '../db/migrate.mjs';
 import { importCatalog } from '../db/import-catalog.mjs';
+import { importOtaVenue } from '../db/import-ota.mjs';
 
 const preview = process.argv.includes('--preview');
+const previewPort = process.argv.find(arg => arg.startsWith('--port='))?.slice(7) ?? '3045';
 const folder = await mkdtemp(join(tmpdir(), 'verra-postgres-'));
 const socket = createServer().listen(0, '127.0.0.1');
 await once(socket, 'listening');
@@ -53,6 +55,8 @@ try {
   try {
     await migrate(pool);
     await importCatalog(pool, catalog);
+    const ota = JSON.parse(await readFile(new URL('../db/data/ota-pascalette.json', import.meta.url), 'utf8'));
+    await importOtaVenue(pool, ota);
   } finally {
     await pool.end();
   }
@@ -61,7 +65,7 @@ try {
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
   if (preview) {
     process.exitCode = await run(process.execPath, [
-      'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3045',
+      'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', previewPort,
     ], env);
   } else {
     const smoke = await run('npm', ['run', 'test:smoke'], env);

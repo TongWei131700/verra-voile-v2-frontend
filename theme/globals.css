@@ -13,7 +13,7 @@ html:has(#style-picker) {
   scrollbar-gutter: stable;
 }
 
-html:has(:is(#style-picker, #listing-design)[open]) {
+html:has(#style-picker[open]) {
   overflow: hidden;
   overscroll-behavior: none;
 }

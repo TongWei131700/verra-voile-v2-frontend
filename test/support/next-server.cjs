@@ -3,7 +3,7 @@ const { createServer } = require('node:net');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 
-async function startNextServer() {
+async function startNextServer(env = process.env) {
   const socket = createServer().listen(0, '127.0.0.1');
   await once(socket, 'listening');
   const { port } = socket.address();
@@ -12,10 +12,10 @@ async function startNextServer() {
   });
 
   const origin = `http://127.0.0.1:${port}`;
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+  const basePath = env.NEXT_PUBLIC_BASE_PATH ?? '';
   const child = spawn(process.execPath, [
     require.resolve('next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '--port', String(port),
-  ]);
+  ], { env });
   let output = '';
   for (const stream of [child.stdout, child.stderr]) {
     stream.on('data', chunk => { output += chunk; });
