@@ -1,13 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import styles from '@generated/styles/ota.module.css';
 import { publicAsset } from '../../../utils/public-asset';
+import OtaConfiguration from './ota-configuration';
 
 const modules = [
-  { id: 'configuration', title: '设计您自己的场地需求', icon: '/ota/settings.svg', className: 'min-h-[380px] bg-white/80' },
-  { id: 'vendors', title: '报价商家', icon: '/ota/vendors.svg', className: 'min-h-[320px] bg-white/[0.86]' },
+  { id: 'configuration', title: '设计您自己的场地需求', icon: '/ota/settings.svg', className: 'bg-white/80' },
+  { id: 'vendors', title: '报价商家', icon: '/ota/vendors.svg', className: 'bg-white/[0.86]' },
 ] as const;
 
 type ModuleId = (typeof modules)[number]['id'];
@@ -16,15 +17,17 @@ const headingClass = 'text-base leading-6 font-medium';
 const panelClass = 'relative rounded-2xl border border-[#dfe3ea] px-4 py-3.5';
 const buttonClass = 'grid size-8 cursor-pointer place-items-center rounded-lg bg-[#e7ecf3] hover:bg-[#dce4ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#334155]';
 
-export default function OtaModules({ children, coverUrl, hero }: {
+export default function OtaModules({ children, coverUrl, hero, vendorQuotes }: {
   children: ReactNode;
   coverUrl: string;
   hero: ReactNode;
+  vendorQuotes?: ReactElement | null;
 }) {
   const [collapsed, setCollapsed] = useState<Record<ModuleId, boolean>>({ configuration: false, vendors: false });
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const nextFocus = useRef<{ key: string; preventScroll: boolean } | null>(null);
-  const collapsedModules = modules.filter(module => collapsed[module.id]);
+  const availableModules = vendorQuotes ? modules : modules.filter(module => module.id === 'configuration');
+  const collapsedModules = availableModules.filter(module => collapsed[module.id]);
 
   useLayoutEffect(() => {
     const target = nextFocus.current;
@@ -52,9 +55,9 @@ export default function OtaModules({ children, coverUrl, hero }: {
           {hero}
         </header>
 
-        {modules.map(({ id, title, className }) => (
+        {availableModules.map(({ id, title, className }) => (
           <section key={id} id={id} hidden={collapsed[id]} aria-labelledby={id + '-title'} className={panelClass + ' ' + className}>
-            <h2 id={id + '-title'} className={headingClass}>{title}</h2>
+            <h2 id={id + '-title'} className={headingClass + ' pr-10'}>{title}</h2>
             <button
               ref={node => { buttons.current['collapse-' + id] = node; }}
               type="button"
@@ -66,6 +69,7 @@ export default function OtaModules({ children, coverUrl, hero }: {
             >
               <Image src={publicAsset('/ota/collapse.svg')} alt="" width={18} height={18} unoptimized />
             </button>
+            {id === 'configuration' ? <OtaConfiguration /> : vendorQuotes}
           </section>
         ))}
       </div>

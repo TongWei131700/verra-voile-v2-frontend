@@ -54,7 +54,7 @@ export function PascaletteContent({ venue }: { venue: OtaVenue }) {
 
         <section aria-labelledby="ota-gallery" className="pb-10">
           <h2 id="ota-gallery" className={heading}>图集</h2>
-          <div className="columns-1 gap-2 min-[360px]:columns-2 md:columns-3 md:gap-4">
+          <div className="columns-1 gap-2 sm:columns-2 md:columns-3 md:gap-4">
             {venue.gallery.map((photo, index) => {
               const source = otaImage(photo.url);
               return (

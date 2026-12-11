@@ -130,7 +130,21 @@ type OtaVenue {
   gallery: [OtaVenuePhoto!]!
 }
 
+type OtaConfigurationOption {
+  id: Int!
+  title: String!
+  question: String!
+  imageUrl: String!
+}
+
+type OtaConfigurationModule {
+  id: ID!
+  name: String!
+  options: [OtaConfigurationOption!]!
+}
+
 type Query {
+  otaConfiguration: [OtaConfigurationModule!]!
   otaVenue(slug: String!): OtaVenue
   homeStyleCards: [HomeStyleCard!]!
   listingStyles: ListingStyles!

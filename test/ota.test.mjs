@@ -5,7 +5,7 @@ import { importOtaVenue } from '../db/import-ota.mjs';
 import { chromium } from 'playwright-core';
 import { startNextServer } from './support/next-server.cjs';
 
-test('OTA 模块独立收起、回流并通过右下角图标恢复', async () => {
+test('OTA 咨询清单按模块显示选项图卡，配置模块可收起和恢复，无报价时紧接详情', async () => {
   const server = await startNextServer();
   let browser;
   try {
@@ -25,41 +25,95 @@ test('OTA 模块独立收起、回流并通过右下角图标恢复', async () =
       '关于场地', '场地特色', '接待空间', '住宿', '自然景观', '服务与特色', '地点', '图集',
     ]);
     expect(await details.getByRole('link', { name: /^Château de la Pascalette/ }).count()).toBe(12);
+    const configuration = page.getByRole('region', { name: '设计您自己的场地需求' });
+    const more = configuration.getByRole('button', { name: '查看更多', exact: true });
+    await more.waitFor({ timeout: 5000 });
     const documentTop = () => details.evaluate(element => element.getBoundingClientRect().top + scrollY);
     const originalTop = await documentTop();
-    const configuration = page.getByRole('region', { name: '设计您自己的场地需求' });
+    const configurationHeight = (await configuration.boundingBox()).height;
+    expect(await configuration.getByRole('heading', { level: 3 }).allTextContents()).toEqual(['门店资质', '团队配置']);
+    expect(await configuration.getByRole('checkbox').count()).toBe(5);
+    const preview = configuration.locator('#consultation-module-preview');
+    expect(await preview.evaluate(element => getComputedStyle(element).maskImage)).toContain('linear-gradient');
+    expect(await preview.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+    expect((await more.boundingBox()).width).toBeLessThan((await configuration.boundingBox()).width / 2);
+    await more.click();
+    expect(await preview.evaluate(element => getComputedStyle(element).maskImage)).toBe('none');
+    const moduleHeadings = await configuration.getByRole('heading', { level: 3 }).allTextContents();
+    expect(moduleHeadings).toHaveLength(13);
+    expect(moduleHeadings[0].trim()).toBe('门店资质');
+    expect(moduleHeadings.at(-1).trim()).toBe('时间节点与售后');
+    expect(await configuration.getByText(/^(初了解阶段|深入了解阶段)$/).count()).toBe(0);
+    expect(await configuration.locator('button[aria-haspopup="dialog"]').count()).toBe(76);
+    const cards = configuration.getByRole('list', { name: '门店资质', exact: true }).getByRole('button');
+    expect(await cards.count()).toBe(2);
+    expect((await cards.nth(0).boundingBox()).y).toBe((await cards.nth(1).boundingBox()).y);
+    expect((await cards.nth(0).boundingBox()).x).toBeLessThan((await cards.nth(1).boundingBox()).x);
+    const firstCard = cards.first();
+    await firstCard.click();
+    const question = page.getByRole('dialog', { name: '本地自营门店' });
+    expect(await question.getByText('是否有本地自营门店？开店多久了？').isVisible()).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await question.isVisible()).toBe(false);
+    expect(await firstCard.evaluate(card => card === document.activeElement)).toBe(true);
+    expect(await firstCard.locator('img').evaluate(async img => {
+      await img.decode();
+      return img.naturalWidth;
+    })).toBeGreaterThan(0);
+    const team = configuration.getByRole('list', { name: '团队配置', exact: true });
+    const teamHeading = configuration.locator('summary', { hasText: '团队配置' });
+    const staffing = team.getByRole('checkbox', { name: '服务人员配置' });
+    const pricing = team.getByRole('checkbox', { name: '团队配置报价' });
+    await staffing.check();
+    await pricing.check();
+    expect(await staffing.isChecked()).toBe(true);
+    expect(await pricing.isChecked()).toBe(true);
+    expect(await page.getByRole('dialog').isVisible()).toBe(false);
+    await teamHeading.click();
+    expect(await team.isVisible()).toBe(false);
+    expect(await firstCard.isVisible()).toBe(true);
+    await teamHeading.click();
+    expect(await staffing.isChecked()).toBe(true);
+    expect(await pricing.isChecked()).toBe(true);
+    await staffing.uncheck();
+    expect(await staffing.isChecked()).toBe(false);
+    const less = configuration.getByRole('button', { name: '收起列表', exact: true });
+    const lastModule = configuration.getByRole('list', { name: '时间节点与售后', exact: true });
+    const lastModuleBox = await lastModule.boundingBox();
+    expect((await less.boundingBox()).y).toBeGreaterThan(lastModuleBox.y + lastModuleBox.height);
+    await less.click();
+    expect(await configuration.getByRole('heading', { name: '婚礼场地', exact: true }).isVisible()).toBe(false);
+    await more.click();
+    expect(await pricing.isChecked()).toBe(true);
+    await less.click();
     const configurationTop = await configuration.evaluate(element => element.getBoundingClientRect().top + scrollY);
     expect(Math.abs(configurationTop - (844 * 0.54 + 96))).toBeLessThan(1);
     expect(await page.getByRole('heading', { name: '拉斯卡莱特城堡', level: 1 }).isVisible()).toBe(true);
-    const vendorsRegion = page.getByRole('region', { name: '报价商家' });
-    expect(originalTop).toBe(await vendorsRegion.evaluate(element => element.getBoundingClientRect().bottom + scrollY));
+    expect(await page.locator('#vendors').count()).toBe(0);
+    expect(originalTop).toBe(await configuration.evaluate(element => element.getBoundingClientRect().bottom + scrollY));
 
     await button('收起设计您自己的场地需求').click();
-    expect(await page.getByRole('region', { name: '设计您自己的场地需求' }).isVisible()).toBe(false);
-    expect(await documentTop()).toBe(originalTop - 396);
-
-    await button('收起报价商家').click();
-    expect(await page.getByRole('region', { name: '报价商家' }).isVisible()).toBe(false);
+    expect(await configuration.isVisible()).toBe(false);
+    expect(await documentTop()).toBe(originalTop - configurationHeight - 16);
     expect(await documentTop()).toBe(configurationTop - 16);
     const detailsBox = await details.boundingBox();
     expect([detailsBox.x, detailsBox.width]).toEqual([0, 390]);
 
-    const config = await button('恢复设计您自己的场地需求').boundingBox();
-    const vendors = await button('恢复报价商家').boundingBox();
-    expect([vendors.x, vendors.y + vendors.height, vendors.y - config.y]).toEqual([342, 828, 40]);
-    for (const name of ['恢复设计您自己的场地需求', '恢复报价商家']) {
-      expect(await button(name).locator('img').evaluate(img => img.complete && img.naturalWidth === 18)).toBe(true);
-    }
+    const restoreConfiguration = button('恢复设计您自己的场地需求');
+    const config = await restoreConfiguration.boundingBox();
+    expect([config.x, config.y + config.height]).toEqual([342, 828]);
+    expect(await button('恢复报价商家').count()).toBe(0);
+    expect(await restoreConfiguration.locator('img').evaluate(async img => {
+      await img.decode();
+      return img.naturalWidth;
+    })).toBe(18);
 
-    await button('恢复设计您自己的场地需求').click();
-    expect(await page.getByRole('region', { name: '设计您自己的场地需求' }).isVisible()).toBe(true);
-    expect((await button('恢复报价商家').boundingBox()).y).toBe(vendors.y);
-
-    await button('恢复报价商家').click();
+    await restoreConfiguration.click();
+    expect(await configuration.isVisible()).toBe(true);
     expect(await documentTop()).toBe(originalTop);
     expect(await page.getByRole('group', { name: '恢复已收起的模块' }).isVisible()).toBe(false);
     const galleryPhoto = details.getByRole('link', { name: /^Château de la Pascalette/ }).first();
-    for (const [width, columns] of [[320, '1'], [390, '2'], [1024, '3']]) {
+    for (const [width, columns] of [[320, '1'], [390, '1'], [516, '1'], [639, '1'], [640, '2'], [1024, '3']]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await galleryPhoto.evaluate(link => getComputedStyle(link.parentElement).columnCount)).toBe(columns);
     }
@@ -69,6 +123,49 @@ test('OTA 模块独立收起、回流并通过右下角图标恢复', async () =
   }
 });
 
+
+test('OTA 配置接口加载时显示骨架屏，失败后可重试', async () => {
+  const server = await startNextServer();
+  let browser;
+  let releaseRequest;
+  const firstResponse = new Promise(resolve => { releaseRequest = resolve; });
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    let configurationRequests = 0;
+    await page.route('**/api/graphql', async route => {
+      expect(route.request().postDataJSON().query).toContain('query OtaConfiguration');
+      configurationRequests++;
+      if (configurationRequests === 1) {
+        await firstResponse;
+        await route.fulfill({ status: 503 });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.goto(server.url + '/ota');
+    const configuration = page.getByRole('region', { name: '设计您自己的场地需求' });
+    const skeleton = configuration.getByRole('status', { name: '正在加载场地配置' });
+    await skeleton.waitFor();
+    expect(await configuration.getByRole('checkbox').count()).toBe(0);
+    expect(await page.getByRole('heading', { name: '关于场地' }).isVisible()).toBe(true);
+
+    releaseRequest();
+    const failure = configuration.getByRole('alert');
+    await failure.waitFor();
+    await failure.getByRole('button', { name: '重试' }).click();
+
+    await configuration.getByRole('button', { name: '查看更多', exact: true }).waitFor();
+    expect(configurationRequests).toBe(2);
+    expect(await skeleton.isVisible()).toBe(false);
+    expect(await configuration.getByRole('checkbox').count()).toBe(5);
+  } finally {
+    releaseRequest();
+    await browser?.close();
+    await server.close();
+  }
+});
 
 test('OTA 路由按请求读取 PostgreSQL，并对缺失场地返回 404', async () => {
   const server = await startNextServer();

@@ -1,4 +1,4 @@
-import { publicAsset } from '../../../utils/public-asset';
+import { publicAsset } from './public-asset';
 
 export async function requestGraphQL<T>(query: string, variables: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const response = await fetch(publicAsset('/api/graphql'), {
