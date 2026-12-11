@@ -17,6 +17,8 @@
 
 ## CI/CD
 
+日常生产发布使用 [GitHub Actions 手动入口](0006-actions-production.md)。以下流程保留历史发布和独立回滚参考。
+
 ### 版本与分支
 
 1. 日常开发使用 `daily/MAJOR.MINOR.PATCH`，例如 `daily/0.0.1`。提交并推送当前分支，CI 通过后合入 `main`。

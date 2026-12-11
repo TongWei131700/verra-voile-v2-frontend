@@ -1,0 +1,24 @@
+name: 部署 Verra Voile 2.0
+run-name: 部署 Verra Voile 2.0 · ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: verra-voile-2-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: 部署、验收和自动回滚
+        run: python3 -u deploy/actions-client.py
