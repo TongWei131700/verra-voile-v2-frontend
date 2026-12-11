@@ -8,7 +8,7 @@ import StyleHero from './components/style-hero';
 import StylePicker from './components/style-picker';
 import type { VenueConnection, VenueSort, VenueStyle } from '../../graphql/generated';
 import { LISTING_VENUES } from '../../graphql/operations';
-import { requestGraphQL } from './lib/graphql-client';
+import { requestGraphQL } from '../../utils/graphql-client';
 
 export default function ListingPage({ styles, initialStyle, initialVenues }: {
   styles: VenueStyle[];

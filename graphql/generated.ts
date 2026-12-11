@@ -115,3 +115,16 @@ export type OtaVenue = {
   portrait: OtaVenuePhoto;
   gallery: Array<OtaVenuePhoto>;
 };
+
+export type OtaConfigurationOption = {
+  id: number;
+  title: string;
+  question: string;
+  imageUrl: string;
+};
+
+export type OtaConfigurationModule = {
+  id: string;
+  name: string;
+  options: Array<OtaConfigurationOption>;
+};

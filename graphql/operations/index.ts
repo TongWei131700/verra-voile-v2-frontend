@@ -36,4 +36,11 @@ export const OTA_VENUE = `query OtaVenue($slug: String!) {
   }
 }`;
 
-export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE];
+export const OTA_CONFIGURATION = `query OtaConfiguration {
+  otaConfiguration {
+    id name
+    options { id title question imageUrl }
+  }
+}`;
+
+export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE, OTA_CONFIGURATION];
