@@ -47,18 +47,17 @@ export default function OtaModules({ children, coverUrl, hero, vendorQuotes, ven
   return (
     <>
       <div
-        className="grid gap-4 bg-[var(--ota-surface)] bg-top bg-no-repeat px-4"
+        className={styles.cover + " grid gap-4 bg-[var(--ota-surface)] bg-top bg-no-repeat px-4 md:px-6"}
         style={{
-          backgroundImage: 'linear-gradient(180deg, rgb(17 24 21 / 18%), rgb(17 24 21 / 40%) 60svh, var(--ota-surface) max(380px, 100svh)), url("' + coverUrl + '")',
-          backgroundSize: '100% 100%, auto max(380px, 100svh)',
+          backgroundImage: 'var(--ota-cover-gradient), url("' + coverUrl + '")',
         }}
       >
-        <header className="-mb-[clamp(32px,calc(26svh-96px),136px)] flex min-h-[max(280px,calc(80svh-2rem))] flex-col items-center justify-center py-8">
+        <header className="-mb-[clamp(32px,calc(26svh-96px),136px)] flex min-h-[max(280px,calc(80svh-2rem))] flex-col items-center justify-center py-8 md:mb-0 md:min-h-[clamp(400px,54svh,560px)]">
           {hero}
         </header>
 
         {availableModules.map(({ id, title, className }) => (
-          <section key={id} id={id} hidden={collapsed[id]} aria-labelledby={id + '-title'} className={panelClass + ' ' + className}>
+          <section key={id} id={id} hidden={collapsed[id]} aria-labelledby={id + '-title'} className={panelClass + ' md:mx-auto md:w-full md:max-w-[90rem] ' + className}>
             <h2 id={id + '-title'} className={headingClass + ' pr-10'}>{title}</h2>
             <button
               ref={node => { buttons.current['collapse-' + id] = node; }}

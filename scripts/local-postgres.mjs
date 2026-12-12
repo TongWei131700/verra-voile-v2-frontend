@@ -61,6 +61,7 @@ try {
     await pool.end();
   }
   const env = { ...process.env, DATABASE_URL: databaseUrl, APP_ORIGIN: '', VERRA_TEST_DATABASE: preview ? '' : 'isolated' };
+  if (preview && env.OTA_ADMIN_PASSWORD) env.OTA_ADMIN_DATABASE_URL = databaseUrl;
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
   if (preview) {

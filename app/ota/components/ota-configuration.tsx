@@ -9,6 +9,7 @@ import { configurationFormId, readConfigurationSelection } from '../configuratio
 type ConfigurationTarget = { venueSlug: string; editModule?: string };
 
 const previewModuleCount = 2;
+const cardGrid = 'grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,15rem)]';
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#334155]';
 
 type ConfigurationRequest =
@@ -63,7 +64,7 @@ function ConfigurationSkeleton() {
         {[2, 3].map(cardCount => (
           <div key={cardCount} className="space-y-2">
             <div className="my-2 h-5 w-20 rounded bg-slate-300/75" />
-            <div className="grid grid-cols-2 gap-3">
+            <div className={cardGrid}>
               {Array.from({ length: cardCount }, (_, index) => (
                 <div key={index} className="overflow-hidden rounded-xl border border-slate-200 bg-white/75">
                   <div className="aspect-[16/9] bg-slate-300/65" />
@@ -128,7 +129,7 @@ function ConfigurationList({ modules, venueSlug, editModule }: ConfigurationTarg
             <span aria-hidden="true" className="mr-1 size-2 shrink-0 rotate-45 border-r-2 border-b-2 border-slate-500 group-open/module:rotate-225" />
           </h3>
         </summary>
-        <ul aria-labelledby={headingId} className="mt-2 grid grid-cols-2 gap-3">
+        <ul aria-labelledby={headingId} className={'mt-2 ' + cardGrid}>
           {module.options.map(option => (
             <li key={option.id} className="relative min-w-0 rounded-xl border border-[#dfe3ea] bg-white transition-colors hover:border-[#8796ad] has-checked:border-slate-600 has-checked:bg-slate-50">
               <button

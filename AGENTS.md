@@ -25,6 +25,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ### 方案、测试与发布
 
+- 扩展对外接口的数据时，同步更新 OTA 数据后台的字段、服务端校验、保存逻辑及回归测试。新可编辑字段需验证保存后可从公开接口读取，并保留既有记录兼容性。
+
 - 重大变更先在 `SPEC/` 登记方案、改动范围和验收标准，按任务要求完成审核再编码。交付后在原 SPEC 更新状态和验证结果，方便团队追溯。
 - 行为变更按 TDD 处理。新增或调整 `test/` 下独立的 `*.test.mjs` 用例，先确认旧实现会失败，再实现并复跑。纯目录调整运行现有测试。确保 `npm test` 覆盖新增测试文件。
 - 涉及路由、静态素材或构建配置时，分别运行 `npm test` 和 `NEXT_PUBLIC_BASE_PATH=/verravoile npm test`。确认链接、样式和图片兼容两种部署路径。
