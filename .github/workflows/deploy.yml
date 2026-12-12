@@ -56,16 +56,18 @@ jobs:
         run: node scripts/local-postgres.mjs "--container-image=$IMAGE:$GITHUB_SHA"
       - name: 推送已验收镜像
         id: publish
+        shell: bash
         env:
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
-          public_package="https://api.github.com/users/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}"
+          package_url="https://api.github.com/users/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}"
           require_private_namespace() {
-            status="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+            visibility="$(curl --fail --silent --show-error --max-time 15 \
               --header "Authorization: Bearer $REGISTRY_TOKEN" \
-              --header 'Accept: application/vnd.github+json' --header 'Cache-Control: no-cache' "$public_package")"
-            if [[ "$status" != 404 ]]; then
-              printf '无法确认镜像包是私有的，GitHub 返回 HTTP %s\n' "$status" >&2
+              --header 'Accept: application/vnd.github+json' --header 'Cache-Control: no-cache' "$package_url" \
+              | jq --exit-status --raw-output '.visibility | select(type == "string")')"
+            if [[ "$visibility" != private ]]; then
+              printf 'GHCR 目标包的可见性为 %s，推送要求为 private\n' "$visibility" >&2
               exit 1
             fi
           }

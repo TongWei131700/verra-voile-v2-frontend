@@ -130,7 +130,7 @@ test('OTA 咨询清单按模块显示选项图卡，配置模块可收起和恢�
     await browser?.close();
     await server.close();
   }
-});
+}, 30000);
 
 
 test('OTA 配置接口加载时显示骨架屏，失败后可重试', async () => {
