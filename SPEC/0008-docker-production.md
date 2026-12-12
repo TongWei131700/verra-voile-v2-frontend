@@ -50,3 +50,5 @@ Next.js 构建约束参见 [basePath](https://nextjs.org/docs/app/api-reference/
 2026-12-13，生产机只读预检确认 CPU 为 x86_64，Docker 和 Compose 尚未安装，PostgreSQL 监听 `127.0.0.1:5432`。首期 Compose 采用 Linux 主机网络，Next.js 继续仅绑定回环端口，容器使用现有数据库的本地连接，无需开放 PostgreSQL 监听地址。首次切换前验证 Docker 网络影响、GHCR 只读拉取、回环端口和 PostgreSQL 可达性。
 
 工作流提供 `image-only` 目标，允许先构建、验收并推送镜像。生产 `docker` 目标使用独立的发布接口，要求发布管理服务先完成升级。`systemd` 在首次切换前继续作为默认目标。
+
+2026-12-13，首次 `image-only` 的 Linux 容器验收通过。GHCR 拒绝向同名公开包推送。生产包名调整为 `ghcr.io/tongwei131700/verra-voile-v2-production`，工作流在推送前后检查该包的公开可见性。原公开包保留现状。
