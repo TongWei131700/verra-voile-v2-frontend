@@ -73,7 +73,7 @@ export function PascaletteContent({ venue }: { venue: OtaVenue }) {
         <p className="mt-3 text-xs">© 2026 Verra &amp; Voile (Beijing) Network Technology Co., Ltd.</p>
         <a href="https://beian.miit.gov.cn/" className="mt-2 inline-block text-xs" target="_blank" rel="nofollow noreferrer">皖ICP备2026019280号-1</a>
       </footer>
-      <PascaletteBooking website={venue.websiteUrl} />
+      <PascaletteBooking website={venue.websiteUrl} venueSlug={venue.slug} />
     </div>
   );
 }

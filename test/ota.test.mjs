@@ -244,3 +244,56 @@ test('数据库不可用时，OTA 显示可重试状态', async () => {
     await server.close();
   }
 });
+
+test('OTA 保存后前往设计表汇总，两个编辑入口返回对应配置并恢复勾选', async () => {
+  const server = await startNextServer();
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(5000);
+    const slug = 'chateau-de-la-pascalette';
+    const ota = server.url + '/ota/' + slug;
+    const summary = server.url + '/order?venue=' + slug;
+    await page.goto(ota);
+    await page.getByRole('button', { name: '查看更多', exact: true }).click();
+    await page.getByRole('checkbox', { name: '场地独家使用', exact: true }).check();
+    await page.getByRole('button', { name: '保存配置', exact: true }).click();
+    await page.waitForURL(summary);
+    await page.getByRole('heading', { name: '设计表汇总', exact: true }).waitFor();
+
+    const editLinks = [
+      ['场地名称', '2.1:16'], ['使用日期', '2.1:25'], ['使用时段', '2.1:18'],
+      ['场地费用', '2.7:69'], ['摄影师', '2.4:45'], ['活动纪实', '2.4:41'],
+      ['单机位', '2.4:46'], ['服务时长', '2.5:48'], ['摄影费用', '1.2:5'],
+    ];
+    const editUrl = target => ota + '?' + new URLSearchParams({ edit: target }) + '#configuration';
+    for (const [label, target] of editLinks) {
+      const link = page.getByRole('link', { name: '修改' + label, exact: true });
+      expect(await link.evaluate(element => element.href)).toBe(editUrl(target));
+    }
+    await page.getByRole('link', { name: '修改场地名称', exact: true }).click();
+    await page.waitForURL(editUrl('2.1:16'));
+    const venueTarget = page.getByRole('checkbox', { name: '备选场地与环境', exact: true });
+    await venueTarget.waitFor();
+    expect(await venueTarget.evaluate(node => node === document.activeElement)).toBe(true);
+    const venueOption = page.getByRole('checkbox', { name: '场地独家使用', exact: true });
+    await venueOption.waitFor();
+    expect(await venueOption.isChecked()).toBe(true);
+
+    await page.getByRole('button', { name: '保存配置', exact: true }).click();
+    await page.waitForURL(summary);
+    await page.getByRole('link', { name: '修改单机位', exact: true }).click();
+    await page.waitForURL(editUrl('2.4:46'));
+    const photography = page.getByRole('checkbox', { name: '拍摄机位与航拍', exact: true });
+    await photography.waitFor();
+    expect(await photography.evaluate(node => {
+      const { top, bottom } = node.getBoundingClientRect();
+      return node === document.activeElement && top >= 0 && bottom <= innerHeight;
+    })).toBe(true);
+    expect(await venueOption.isChecked()).toBe(true);
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+});

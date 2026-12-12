@@ -23,8 +23,10 @@ export async function venueMetadata(slug: string): Promise<Metadata> {
   return { title: '商家详情 | 欧婚纪' };
 }
 
-export async function renderVenue(slug: string) {
+export type OtaSearchParams = { edit?: string | string[] };
+
+export async function renderVenue(slug: string, { edit }: OtaSearchParams) {
   const venue = await loadVenue(slug);
   if (!venue) notFound();
-  return <OtaPage venue={venue} />;
+  return <OtaPage venue={venue} editModule={typeof edit === 'string' ? edit : undefined} />;
 }

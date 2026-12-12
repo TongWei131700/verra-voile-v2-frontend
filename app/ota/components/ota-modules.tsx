@@ -17,9 +17,11 @@ const headingClass = 'text-base leading-6 font-medium';
 const panelClass = 'relative rounded-2xl border border-[#dfe3ea] px-4 py-3.5';
 const buttonClass = 'grid size-8 cursor-pointer place-items-center rounded-lg bg-[#e7ecf3] hover:bg-[#dce4ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#334155]';
 
-export default function OtaModules({ children, coverUrl, hero, vendorQuotes }: {
+export default function OtaModules({ children, coverUrl, hero, vendorQuotes, venueSlug, editModule }: {
   children: ReactNode;
   coverUrl: string;
+  venueSlug: string;
+  editModule?: string;
   hero: ReactNode;
   vendorQuotes?: ReactElement | null;
 }) {
@@ -69,7 +71,7 @@ export default function OtaModules({ children, coverUrl, hero, vendorQuotes }: {
             >
               <Image src={publicAsset('/ota/collapse.svg')} alt="" width={18} height={18} unoptimized />
             </button>
-            {id === 'configuration' ? <OtaConfiguration /> : vendorQuotes}
+            {id === 'configuration' ? <OtaConfiguration venueSlug={venueSlug} editModule={editModule} /> : vendorQuotes}
           </section>
         ))}
       </div>

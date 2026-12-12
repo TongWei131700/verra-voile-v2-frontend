@@ -1,4 +1,4 @@
-import { defaultOtaSlug, renderVenue, venueMetadata } from './ota-route';
+import { defaultOtaSlug, renderVenue, venueMetadata, type OtaSearchParams } from './ota-route';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,6 +7,6 @@ export function generateMetadata() {
 }
 
 // 默认 OTA 预览入口。
-export default function OtaRoute() {
-  return renderVenue(defaultOtaSlug);
+export default async function OtaRoute({ searchParams }: { searchParams: Promise<OtaSearchParams> }) {
+  return renderVenue(defaultOtaSlug, await searchParams);
 }

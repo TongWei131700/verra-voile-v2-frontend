@@ -139,3 +139,24 @@ test('首页两个风格区的六张卡片都链接到商品列表', () => {
     assert.equal(links.filter(([, , card]) => card.includes(name)).length, 2);
   }
 });
+
+test('订单汇总使用静态数据并在同一明细单元格内呈现多个子项', async () => {
+  const response = await fetch(origin + basePath + '/order');
+  assert.equal(response.status, 200, output);
+  const page = await response.text();
+  assert.match(page, /<h1[^>]*>设计表汇总<\/h1>/);
+  assert.equal((page.match(/<table\b/g) ?? []).length, 2);
+  const packageRow = page.match(/<tr\b[^>]*><th\b[^>]*>拍摄套餐<\/th><td\b[^>]*>(.*?)<\/td><\/tr>/s);
+  const items = [...(packageRow?.[1] ?? '').matchAll(/<li><div[^>]*><span>([^<]+)<\/span>/g)];
+  assert.deepEqual(items.map(item => item[1]), ['活动纪实', '单机位']);
+  assert.equal((page.match(/aria-label="修改/g) ?? []).length, 9);
+  assert.ok(page.includes('¥8,400.00'));
+  assert.match(page, /aria-label="返回首页"/);
+  for (const asset of ['back', 'confirmed', 'venue', 'photography']) {
+    const path = basePath + '/order/' + asset + '.svg';
+    assert.ok(page.includes(path), path);
+    const icon = await fetch(origin + path);
+    assert.equal(icon.status, 200, path);
+    assert.match(await icon.text(), /<svg\b/);
+  }
+});

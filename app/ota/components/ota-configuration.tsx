@@ -4,6 +4,9 @@ import type { OtaConfigurationModule, OtaConfigurationOption } from '../../../gr
 import { OTA_CONFIGURATION } from '../../../graphql/operations';
 import { requestGraphQL } from '../../../utils/graphql-client';
 import { otaImage } from '../ota-image';
+import { configurationFormId, readConfigurationSelection } from '../configuration-selection';
+
+type ConfigurationTarget = { venueSlug: string; editModule?: string };
 
 const previewModuleCount = 2;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#334155]';
@@ -13,7 +16,7 @@ type ConfigurationRequest =
   | { status: 'error' }
   | { status: 'ready'; modules: OtaConfigurationModule[] };
 
-export default function OtaConfiguration() {
+export default function OtaConfiguration({ venueSlug, editModule }: ConfigurationTarget) {
   const [request, setRequest] = useState<ConfigurationRequest>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -50,7 +53,7 @@ export default function OtaConfiguration() {
   }
   if (!request.modules.length) return <p className="mt-4 text-sm text-slate-600">暂无场地配置</p>;
 
-  return <ConfigurationList modules={request.modules} />;
+  return <ConfigurationList key={venueSlug} modules={request.modules} venueSlug={venueSlug} editModule={editModule} />;
 }
 
 function ConfigurationSkeleton() {
@@ -79,9 +82,14 @@ function ConfigurationSkeleton() {
   );
 }
 
-function ConfigurationList({ modules }: { modules: OtaConfigurationModule[] }) {
+function ConfigurationList({ modules, venueSlug, editModule }: ConfigurationTarget & { modules: OtaConfigurationModule[] }) {
   const [activeOption, setActiveOption] = useState<OtaConfigurationOption | null>(null);
-  const [showAllModules, setShowAllModules] = useState(false);
+  const [savedOptions] = useState(() => readConfigurationSelection(venueSlug));
+  const [targetModule, targetOption] = editModule?.split(':', 2) ?? [];
+  const editModuleIndex = modules.findIndex(module => module.id === targetModule);
+  const editCheckbox = useRef<HTMLInputElement>(null);
+  const [showAllModules, setShowAllModules] = useState(editModuleIndex >= previewModuleCount);
+  const editHeading = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const modulePreview = useRef<HTMLDivElement>(null);
   const listToggle = useRef<HTMLButtonElement>(null);
@@ -91,9 +99,20 @@ function ConfigurationList({ modules }: { modules: OtaConfigurationModule[] }) {
   }, [activeOption]);
 
   useLayoutEffect(() => {
+    const checkbox = editCheckbox.current;
+    if (checkbox) {
+      checkbox.focus({ preventScroll: true });
+      checkbox.scrollIntoView({ block: 'center', behavior: 'instant' });
+    } else {
+      editHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [editModule]);
+
+  useLayoutEffect(() => {
+    if (listToggle.current !== document.activeElement) return;
     if (showAllModules) {
       modulePreview.current?.focus({ preventScroll: true });
-    } else if (listToggle.current === document.activeElement) {
+    } else {
       listToggle.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
   }, [showAllModules]);
@@ -104,7 +123,7 @@ function ConfigurationList({ modules }: { modules: OtaConfigurationModule[] }) {
     return (
       <details key={module.id} open className="group/module">
         <summary className={'list-none cursor-pointer rounded-md py-1 [&::-webkit-details-marker]:hidden ' + focusRing}>
-          <h3 id={headingId} className="flex items-center justify-between gap-3 text-base leading-6 font-semibold">
+          <h3 id={headingId} ref={module.id === targetModule ? editHeading : undefined} className="flex scroll-mt-4 items-center justify-between gap-3 text-base leading-6 font-semibold">
             {module.name}
             <span aria-hidden="true" className="mr-1 size-2 shrink-0 rotate-45 border-r-2 border-b-2 border-slate-500 group-open/module:rotate-225" />
           </h3>
@@ -134,7 +153,16 @@ function ConfigurationList({ modules }: { modules: OtaConfigurationModule[] }) {
                 </span>
               </button>
               <label className="absolute right-0 bottom-0 grid size-11 cursor-pointer place-items-center">
-                <input type="checkbox" aria-label={option.title} className={'size-4 cursor-pointer accent-slate-700 ' + focusRing} />
+                <input
+                  type="checkbox"
+                  ref={module.id === targetModule && String(option.id) === targetOption ? editCheckbox : undefined}
+                  form={configurationFormId}
+                  name="option"
+                  value={option.id}
+                  defaultChecked={savedOptions.has(String(option.id))}
+                  aria-label={option.title}
+                  className={'size-4 cursor-pointer accent-slate-700 ' + focusRing}
+                />
               </label>
             </li>
           ))}
@@ -145,6 +173,7 @@ function ConfigurationList({ modules }: { modules: OtaConfigurationModule[] }) {
 
   return (
     <div className="mt-4 space-y-4">
+      <input form={configurationFormId} type="hidden" name="configurationReady" value="1" />
       {modules.slice(0, previewModuleCount).map(renderModule)}
       {modules.length > previewModuleCount && (
         <div>
