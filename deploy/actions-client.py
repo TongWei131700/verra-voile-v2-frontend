@@ -1,6 +1,7 @@
 """Submit the active GitHub workflow to production and wait for its actual result."""
 import json
 import os
+import re
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -10,9 +11,11 @@ AUDIENCE = "verra-voile-2-production"
 ENDPOINT = "https://www.europewedding.cn/verravoile-release/api/actions/deploy"
 
 
-def request_json(url, token, method="GET"):
-    request = Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-                      method=method)
+def request_json(url, token, method="GET", body=None):
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    request = Request(url, headers=headers, method=method, data=body)
     try:
         with urlopen(request, timeout=30) as response:
             return json.load(response)
@@ -32,7 +35,12 @@ def github_identity():
 def main():
     token = github_identity()
     refresh_at = time.monotonic() + 180
-    job = request_json(ENDPOINT, token, "POST")
+    digest = os.environ.get("VERRA_IMAGE_DIGEST", "")
+    if digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise SystemExit("镜像摘要格式无效")
+    body = json.dumps({"imageDigest": digest}).encode() if digest else None
+    endpoint = ENDPOINT + "-image" if digest else ENDPOINT
+    job = request_json(endpoint, token, "POST", body)
     print(f"已提交 {os.environ['GITHUB_SHA'][:12]}，等待生产验收。")
     deadline = time.monotonic() + 22 * 60
     while job["running"] and time.monotonic() < deadline:
@@ -40,12 +48,16 @@ def main():
         if time.monotonic() >= refresh_at:
             token = github_identity()
             refresh_at = time.monotonic() + 180
-        job = request_json(ENDPOINT, token)
+        job = request_json(endpoint, token)
     if job["running"]:
         raise SystemExit("等待生产验收超时，请核实服务器状态。")
     if not job.get("ok"):
         raise SystemExit(job["message"])
+    if digest and (job.get("sha") != os.environ["GITHUB_SHA"] or job.get("digest") != digest):
+        raise SystemExit("生产回执与目标镜像不一致")
     print(job["message"])
+    if digest:
+        print(f"线上镜像 {digest}")
 
 
 if __name__ == "__main__":

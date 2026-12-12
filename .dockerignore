@@ -1,0 +1,11 @@
+.git
+.github
+.next
+.generated
+node_modules
+.env*
+**/.env*
+*.log
+**/*.log
+coverage
+.DS_Store

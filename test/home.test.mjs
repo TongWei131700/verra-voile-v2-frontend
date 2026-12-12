@@ -13,24 +13,27 @@ let homepage;
 let output = '';
 
 before(async () => {
-  const probe = createServer();
-  probe.listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address();
-  await new Promise((resolve, reject) => {
-    probe.close(error => error ? reject(error) : resolve());
-  });
+  origin = process.env.VERRA_SMOKE_ORIGIN;
+  if (!origin) {
+    const probe = createServer();
+    probe.listen(0, '127.0.0.1');
+    await once(probe, 'listening');
+    const { port } = probe.address();
+    await new Promise((resolve, reject) => {
+      probe.close(error => error ? reject(error) : resolve());
+    });
 
-  origin = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, [
-    'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(port),
-  ]);
-  for (const stream of [server.stdout, server.stderr]) {
-    stream.on('data', chunk => { output += chunk; });
+    origin = `http://127.0.0.1:${port}`;
+    server = spawn(process.execPath, [
+      'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(port),
+    ]);
+    for (const stream of [server.stdout, server.stderr]) {
+      stream.on('data', chunk => { output += chunk; });
+    }
   }
 
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (server.exitCode !== null) break;
+    if (server && server.exitCode !== null) break;
     const response = await fetch(origin + basePath + '/', { signal: AbortSignal.timeout(1000) }).catch(() => null);
     if (response) {
       assert.equal(response.status, 200);
@@ -158,5 +161,33 @@ test('订单汇总使用静态数据并在同一明细单元格内呈现多个�
     const icon = await fetch(origin + path);
     assert.equal(icon.status, 200, path);
     assert.match(await icon.text(), /<svg\b/);
+  }
+});
+
+test('容器镜像支持保存 OTA 配置后从订单逐项返回', { skip: !process.env.VERRA_SMOKE_ORIGIN }, async () => {
+  if (process.env.GITHUB_SHA) {
+    const version = await fetch(origin + basePath + '/deploy-version.json');
+    assert.equal(version.status, 200);
+    assert.equal((await version.json()).sha, process.env.GITHUB_SHA);
+  }
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(5000);
+    const slug = 'chateau-de-la-pascalette';
+    const ota = origin + basePath + '/ota/' + slug;
+    await page.goto(ota);
+    await page.getByRole('checkbox', { name: '服务人员配置', exact: true }).check();
+    await page.getByRole('button', { name: '保存配置', exact: true }).click();
+    await page.waitForURL(origin + basePath + '/order?venue=' + slug);
+    await page.getByRole('link', { name: '修改单机位', exact: true }).click();
+    await page.waitForURL(ota + '?edit=2.4%3A46#configuration');
+    const target = page.getByRole('checkbox', { name: '拍摄机位与航拍', exact: true });
+    await target.waitFor();
+    assert.equal(await target.evaluate(node => node === document.activeElement), true);
+    assert.equal(await page.getByRole('checkbox', { name: '服务人员配置', exact: true }).isChecked(), true);
+  } finally {
+    await browser.close();
   }
 });
