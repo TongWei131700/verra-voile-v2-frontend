@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -6,19 +6,27 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { migrate } from '../db/migrate.mjs';
 import { importCatalog } from '../db/import-catalog.mjs';
 import { importOtaVenue } from '../db/import-ota.mjs';
 
+const exec = promisify(execFile);
+const containerImage = process.argv.find(arg => arg.startsWith('--container-image='))?.slice(18);
 const preview = process.argv.includes('--preview');
 const previewPort = process.argv.find(arg => arg.startsWith('--port='))?.slice(7) ?? '3045';
 const folder = await mkdtemp(join(tmpdir(), 'verra-postgres-'));
-const socket = createServer().listen(0, '127.0.0.1');
-await once(socket, 'listening');
-const { port } = socket.address();
-await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
+async function freePort() {
+  const socket = createServer().listen(0, '127.0.0.1');
+  await once(socket, 'listening');
+  const { port } = socket.address();
+  await new Promise((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
+  return port;
+}
+
+const port = await freePort();
 const password = randomBytes(18).toString('hex');
 const postgres = new EmbeddedPostgres({
   databaseDir: join(folder, 'data'),
@@ -63,7 +71,20 @@ try {
   const env = { ...process.env, DATABASE_URL: databaseUrl, APP_ORIGIN: '', VERRA_TEST_DATABASE: preview ? '' : 'isolated' };
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
-  if (preview) {
+  if (containerImage) {
+    const port = await freePort();
+    const origin = 'http://127.0.0.1:' + port;
+    const { stdout } = await exec('docker', [
+      'run', '--rm', '-d', '--network', 'host', '--env', 'DATABASE_URL',
+      '--env', 'HOSTNAME=127.0.0.1', '--env', 'PORT=' + port, containerImage,
+    ], { env });
+    const container = stdout.trim();
+    try {
+      process.exitCode = await run('npm', ['run', 'test:smoke'], { ...env, VERRA_SMOKE_ORIGIN: origin });
+    } finally {
+      await exec('docker', ['stop', container]);
+    }
+  } else if (preview) {
     process.exitCode = await run(process.execPath, [
       'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', previewPort,
     ], env);

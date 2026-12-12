@@ -28,3 +28,19 @@ jobs:
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium
       - run: npm test
+
+  image-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_BASE_PATH: /verravoile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: docker build --build-arg VERRA_RELEASE_SHA="$GITHUB_SHA" --tag verra-voile:ci .
+      - run: node scripts/local-postgres.mjs --container-image=verra-voile:ci

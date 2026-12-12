@@ -3,6 +3,16 @@ run-name: 部署 Verra Voile 2.0 · ${{ github.sha }}
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 发布目标
+        type: choice
+        options:
+          - systemd
+          - image-only
+          - docker
+        default: systemd
+        required: true
 
 permissions: {}
 
@@ -11,8 +21,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  image:
+    if: github.ref == 'refs/heads/main' && inputs.target != 'systemd'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    env:
+      IMAGE: ghcr.io/tongwei131700/verra-voile-v2-frontend
+      NEXT_PUBLIC_BASE_PATH: /verravoile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: 核验 main 的 CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id="$(gh api "/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0] | select(.conclusion == "success") | .id')"
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" \
+            | jq -e '[.jobs[] | select(.conclusion == "success") | .name] | contains(["test", "test (/verravoile)", "image-smoke"])'
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - name: 构建镜像
+        run: docker build --build-arg VERRA_RELEASE_SHA="$GITHUB_SHA" --tag "$IMAGE:$GITHUB_SHA" .
+      - name: 验收镜像
+        run: node scripts/local-postgres.mjs "--container-image=$IMAGE:$GITHUB_SHA"
+      - name: 推送已验收镜像
+        id: publish
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          reference="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"
+          digest="${reference#*@}"
+          [[ "$reference" == "$IMAGE@"* && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
   deploy:
-    if: github.ref == 'refs/heads/main'
+    needs: image
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (inputs.target == 'systemd' || (inputs.target == 'docker' && needs.image.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -21,4 +79,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 部署、验收和自动回滚
+        env:
+          VERRA_IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
         run: python3 -u deploy/actions-client.py
