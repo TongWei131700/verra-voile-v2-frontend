@@ -4,11 +4,13 @@ import { otaImage } from './ota-image';
 import OtaModules from './components/ota-modules';
 import { PascaletteContent } from './pascalette-page';
 
-export default function OtaPage({ venue }: { venue: OtaVenue }) {
+export default function OtaPage({ venue, editModule }: { venue: OtaVenue; editModule?: string }) {
   return (
     <main aria-label="商家详情" className="mx-auto min-h-dvh w-full max-w-[480px] bg-[#f4f5f7] [--ota-surface:#dce3ed] py-4 text-[#212938]">
       <OtaModules
         coverUrl={otaImage(venue.cover.url)}
+        venueSlug={venue.slug}
+        editModule={editModule}
         hero={
           <div className="flex flex-col items-center gap-4 text-center text-[#fff9e8]">
             <Image
