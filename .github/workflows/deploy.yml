@@ -61,7 +61,9 @@ jobs:
         run: |
           public_package="https://api.github.com/users/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}"
           require_private_namespace() {
-            status="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$public_package")"
+            status="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+              --header "Authorization: Bearer $REGISTRY_TOKEN" \
+              --header 'Accept: application/vnd.github+json' --header 'Cache-Control: no-cache' "$public_package")"
             if [[ "$status" != 404 ]]; then
               printf '无法确认镜像包是私有的，GitHub 返回 HTTP %s\n' "$status" >&2
               exit 1
