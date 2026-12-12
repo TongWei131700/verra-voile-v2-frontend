@@ -32,7 +32,7 @@ jobs:
     outputs:
       digest: ${{ steps.publish.outputs.digest }}
     env:
-      IMAGE: ghcr.io/tongwei131700/verra-voile-v2-frontend
+      IMAGE: ghcr.io/tongwei131700/verra-voile-v2-production
       NEXT_PUBLIC_BASE_PATH: /verravoile
     steps:
       - uses: actions/checkout@v4
@@ -59,8 +59,18 @@ jobs:
         env:
           REGISTRY_TOKEN: ${{ github.token }}
         run: |
+          public_package="https://api.github.com/users/$GITHUB_REPOSITORY_OWNER/packages/container/${IMAGE##*/}"
+          require_private_namespace() {
+            status="$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$public_package")"
+            if [[ "$status" != 404 ]]; then
+              printf '无法确认镜像包是私有的，GitHub 返回 HTTP %s\n' "$status" >&2
+              exit 1
+            fi
+          }
+          require_private_namespace
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE:$GITHUB_SHA"
+          require_private_namespace
           reference="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")"
           digest="${reference#*@}"
           [[ "$reference" == "$IMAGE@"* && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
