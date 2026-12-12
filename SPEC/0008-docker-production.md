@@ -52,3 +52,5 @@ Next.js 构建约束参见 [basePath](https://nextjs.org/docs/app/api-reference/
 工作流提供 `image-only` 目标，允许先构建、验收并推送镜像。生产 `docker` 目标使用独立的发布接口，要求发布管理服务先完成升级。`systemd` 在首次切换前继续作为默认目标。
 
 2026-12-13，首次 `image-only` 的 Linux 容器验收通过。GHCR 拒绝向同名公开包推送。生产包名调整为 `ghcr.io/tongwei131700/verra-voile-v2-production`，工作流在推送前后检查该包的公开可见性。原公开包保留现状。
+
+2026-12-13，将目标 GHCR 包调整为 Private。工作流使用授权请求读取包的 `visibility` 字段，推送前后均要求值为 `private`。
