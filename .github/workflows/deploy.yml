@@ -11,7 +11,7 @@ on:
           - systemd
           - image-only
           - docker
-        default: systemd
+        default: docker
         required: true
 
 permissions: {}
