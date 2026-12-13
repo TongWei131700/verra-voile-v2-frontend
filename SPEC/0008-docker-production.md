@@ -1,6 +1,6 @@
 # 0008 · 欧婚纪 2.0 Docker 生产部署
 
-**状态** 已批准，实施中
+**状态** 已上线
 
 2026-12-13，已审核同意三项方案。
 **更新日期** 2026-12-13
@@ -58,3 +58,9 @@ Next.js 构建约束参见 [basePath](https://nextjs.org/docs/app/api-reference/
 2026-12-13，私有包推送与 OTA 浏览器验收已通过，见 [镜像工作流 49070591222](https://github.com/TongWei131700/verra-voile-v2-frontend/actions/runs/49070591222)。生产拉取使用部署任务的 `packages: read` 短期令牌。发布服务通过已验证的 OIDC 请求接收令牌，仅用于当前镜像拉取，Docker 临时凭据文件在拉取结束后清理。
 
 2026-12-13，生产机直接从 GHCR 拉取大镜像层超过四分钟，原 systemd 服务继续提供流量。生产工作流继续向私有 GHCR 推送已验收镜像，并将同一镜像用生产机的公用证书加密后暂存为 GitHub Actions 构建产物。服务器使用本次工作流的只读令牌下载密文，校验上传摘要后在服务器解密，载入后核对镜像 ID 和应用提交。GitHub 保存的是密文，生产私钥仅由服务器 root 读取。
+
+## 生产验收
+
+2026-12-13，欧婚纪 2.0 已切换到 Docker。线上提交为 `7af75d262f0c5ed069b01e91d292560a6793de4a`，镜像摘要为 `sha256:74dd4f9edaf1585b04ad80d8ce7e34b29b2c70ac832b78df9f1b7afe03572fa0`。候选容器先通过独立回环端口验收，再由 Nginx 切换 2.0 流量。公网已确认旧站首页、2.0 首页、OTA、订单页、静态资源和 GraphQL 查询可用。旧 `verravoile-2.service` 作为首发回滚目标继续保留至少七天。[生产部署回执](https://github.com/TongWei131700/verra-voile-v2-frontend/actions/runs/49072989583)
+
+后续手动发布的默认目标改为 `docker`；`image-only` 可用于单独验证及推送镜像。
