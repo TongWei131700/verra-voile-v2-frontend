@@ -1,5 +1,5 @@
 import type { OtaConfigurationModule } from '../graphql/generated';
-import { readOtaVenue } from './ota';
+import { otaVenue } from './ota';
 
 const consultationStages = [
   {
@@ -191,7 +191,7 @@ export function otaConfiguration() {
 }
 
 export async function otaOrderSummary({ venueSlug, optionIds }: { venueSlug: string; optionIds: number[] }) {
-  const venue = await readOtaVenue(venueSlug);
+  const venue = await otaVenue({ slug: venueSlug });
   if (!venue) return null;
 
   const selected = new Set(optionIds);
