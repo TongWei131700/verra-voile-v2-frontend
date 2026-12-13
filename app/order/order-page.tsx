@@ -1,10 +1,41 @@
-import Link from 'next/link';
-import { publicAsset } from '../../utils/public-asset';
-import OrderDetailsTable from './components/order-details-table';
-import { formatOrderAmount, order } from './mock/order';
+'use client';
 
-export default function OrderPage({ otaPath }: { otaPath: string }) {
-  const total = order.sections.reduce((amount, service) => amount + service.fee, 0);
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { OTA_ORDER_SUMMARY } from '../../graphql/operations';
+import { requestGraphQL } from '../../utils/graphql-client';
+import { publicAsset } from '../../utils/public-asset';
+import { readConfigurationSelection } from '../ota/configuration-selection';
+import OrderDetailsTable, { type SummaryModule } from './components/order-details-table';
+
+type SummaryResponse = { otaOrderSummary: { venueName: string; modules: SummaryModule[] } | null };
+
+type SummaryRequest =
+  | { status: 'loading' | 'error' }
+  | { status: 'ready'; summary: SummaryResponse['otaOrderSummary'] };
+
+export default function OrderPage({ venueSlug }: { venueSlug: string }) {
+  const [request, setRequest] = useState<SummaryRequest>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const otaPath = '/ota/' + venueSlug;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const optionIds = Array.from(readConfigurationSelection(venueSlug), Number)
+      .filter(id => Number.isInteger(id) && id > 0 && id <= 2147483647);
+    Promise.resolve(optionIds.length
+      ? requestGraphQL<SummaryResponse>(OTA_ORDER_SUMMARY, { venueSlug, optionIds }, controller.signal)
+      : { otaOrderSummary: null })
+      .then(({ otaOrderSummary }) => {
+        if (!controller.signal.aborted) setRequest({ status: 'ready', summary: otaOrderSummary });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRequest({ status: 'error' });
+      });
+    return () => controller.abort();
+  }, [venueSlug, attempt]);
+
+  const summary = request.status === 'ready' ? request.summary : null;
 
   return (
     <main className="min-h-dvh bg-[#f8fafd] font-[Noto_Sans_SC,PingFang_SC,Microsoft_YaHei,sans-serif] text-[#202124]">
@@ -19,42 +50,29 @@ export default function OrderPage({ otaPath }: { otaPath: string }) {
           </div>
           <div className="px-5 pt-1.5 pb-[18px]">
             <h1 className="text-[30px] leading-[42px] font-medium">设计表汇总</h1>
-            <p className="mt-1 text-sm leading-[22px] text-[#4c5563]">汇总本订单的场地、摄影及费用明细</p>
+            <p className="mt-1 text-sm leading-[22px] text-[#4c5563]">查看和修改已保存的 OTA 配置</p>
           </div>
         </header>
 
-        <section aria-label="订单概览" className="mx-5 rounded-3xl bg-[#ecf2fc] px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <dl className="min-w-0">
-              <dt className="text-xs leading-[17px] text-[#4c5563]">订单编号</dt>
-              <dd className="mt-[3px] font-[Roboto,Arial,sans-serif] leading-[23px] font-medium tracking-[0.3px] [overflow-wrap:anywhere]">{order.number}</dd>
-            </dl>
-            <span className="flex shrink-0 items-center gap-[5px] rounded-full bg-[#c4eed0] py-[5px] pr-2.5 pl-2 text-xs leading-[18px] font-medium text-[#0d5426]">
-              <img src={publicAsset('/order/confirmed.svg')} alt="" width={15} height={15} />
-              {order.status}
-            </span>
-          </div>
-          <dl className="mt-[9px] flex justify-between gap-2 border-t border-[#d1dded] pt-[9px] text-xs leading-[18px]">
-            <dt className="text-[#4c5563]">下单日期</dt>
-            <dd className="font-[Roboto,Arial,sans-serif] font-medium"><time dateTime={order.date}>{order.date.replaceAll('-', '.')}</time></dd>
-          </dl>
-        </section>
-
-        <div className="flex flex-col gap-[18px] px-5 py-5">
-          {order.sections.map(service => <OrderDetailsTable key={service.id} service={service} otaPath={otaPath} />)}
-        </div>
-
-        <footer className="mt-auto border-t border-[#d3e0f4] bg-[#e7effc] px-5 pt-3.5 pb-[34px]">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <div>
-              <h2 className="leading-6 font-medium">订单合计</h2>
-              <p className="mt-[3px] text-xs leading-[18px] text-[#4c5563]">含场地与摄影服务费用</p>
+        <div className="flex flex-col gap-3 px-5 pb-5">
+          {request.status === 'loading' && <p role="status">正在加载配置…</p>}
+          {request.status === 'error' && (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-sm">
+              <p>暂时无法加载配置</p>
+              <button type="button" className="min-h-8 text-[#0b57d0] underline" onClick={() => {
+                setRequest({ status: 'loading' });
+                setAttempt(current => current + 1);
+              }}>重试</button>
             </div>
-            <p className="font-[Roboto,Arial,sans-serif] text-[31px] leading-[42px] font-medium tracking-[-0.5px] text-[#0b57d0]">
-              {formatOrderAmount(total)}
-            </p>
-          </div>
-        </footer>
+          )}
+          {summary?.modules.length ? (
+            <>
+              <h2 id="order-venue" className="rounded-2xl bg-[#ecf2fc] px-4 py-3 font-medium">{summary.venueName}</h2>
+              <OrderDetailsTable modules={summary.modules} otaPath={otaPath} />
+            </>
+          ) : request.status === 'ready' && <p>暂无已保存的配置</p>}
+          <Link href={otaPath + '#configuration'} className="self-start py-2 text-sm text-[#0b57d0] underline">返回 OTA 配置</Link>
+        </div>
       </div>
     </main>
   );

@@ -6,14 +6,14 @@ import {
 } from 'graphql';
 import { homeStyleCards, listingStyles, listingVenues } from './catalog';
 import { otaVenue } from './ota';
-import { otaConfiguration } from './ota-configuration';
+import { otaConfiguration, otaOrderSummary } from './ota-configuration';
 import { designDraft, saveDesignDraft, type DesignContext } from './design';
 
 const schema = buildSchema(readFileSync(path.join(process.cwd(), 'graphql/schema.graphql'), 'utf8'));
 const dateTime = schema.getType('DateTime');
 if (isScalarType(dateTime)) dateTime.serialize = value => (value as Date).toISOString();
 
-const rootValue = { homeStyleCards, listingStyles, listingVenues, designDraft, saveDesignDraft, otaVenue, otaConfiguration: () => otaConfiguration() };
+const rootValue = { homeStyleCards, listingStyles, listingVenues, designDraft, saveDesignDraft, otaVenue, otaOrderSummary, otaConfiguration: () => otaConfiguration() };
 
 export async function executeGraphQL(
   source: string,

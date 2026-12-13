@@ -143,7 +143,14 @@ type OtaConfigurationModule {
   options: [OtaConfigurationOption!]!
 }
 
+type OtaOrderSummary {
+  venueName: String!
+  modules: [OtaConfigurationModule!]!
+}
+
 type Query {
+  """按 OTA 当前配置解析该场地的已选项目，已下架的选项会被略过。"""
+  otaOrderSummary(venueSlug: String!, optionIds: [Int!]!): OtaOrderSummary
   otaConfiguration: [OtaConfigurationModule!]!
   otaVenue(slug: String!): OtaVenue
   homeStyleCards: [HomeStyleCard!]!
