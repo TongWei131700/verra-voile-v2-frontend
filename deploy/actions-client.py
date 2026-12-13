@@ -38,7 +38,12 @@ def main():
     digest = os.environ.get("VERRA_IMAGE_DIGEST", "")
     if digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise SystemExit("镜像摘要格式无效")
-    body = json.dumps({"imageDigest": digest}).encode() if digest else None
+    body = None
+    if digest:
+        pull_token = os.environ.get("VERRA_REGISTRY_PULL_TOKEN", "")
+        if not pull_token:
+            raise SystemExit("缺少本次工作流的 GHCR 只读令牌")
+        body = json.dumps({"imageDigest": digest, "registryToken": pull_token}).encode()
     endpoint = ENDPOINT + "-image" if digest else ENDPOINT
     job = request_json(endpoint, token, "POST", body)
     print(f"已提交 {os.environ['GITHUB_SHA'][:12]}，等待生产验收。")
