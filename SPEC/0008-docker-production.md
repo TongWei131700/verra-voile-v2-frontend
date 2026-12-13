@@ -16,7 +16,7 @@
 | 位置 | 拟变更 |
 | --- | --- |
 | 应用仓库 | 新增 `Dockerfile` 和 `.dockerignore`。生产 Compose 配置由发布管理仓库维护。提议启用 Next.js standalone 输出，镜像包含运行所需的服务端文件、`public` 和 `.next/static`。保留现有 Less 构建步骤，生产构建写入 `NEXT_PUBLIC_BASE_PATH=/verravoile`。 |
-| GitHub Actions | 保留根路径和 `/verravoile` 两组 CI。提议把通过本次镜像验收的产物推到私有 GHCR，记录 Git 提交和镜像摘要，生产按摘要拉取。GitHub Actions 获得该镜像的发布权限，服务器使用只读拉取凭据。 |
+| GitHub Actions | 保留根路径和 `/verravoile` 两组 CI。提议把通过本次镜像验收的产物推到私有 GHCR，记录 Git 提交和镜像摘要，生产按摘要拉取。GitHub Actions 获得该镜像的发布权限，部署任务使用本次 GitHub Actions 的只读短期令牌拉取镜像。 |
 | 生产服务器 | 确认 Docker 和 Compose 的版本、磁盘与内存容量，以及容器到现有 PostgreSQL 的连通性。Compose 使用服务端提供的运行配置，应用容器以非 root 用户运行，宿主机仅发布回环端口，配置重启策略、健康检查和资源限制。生产密钥由服务器在运行时注入。 |
 | 发布服务 | 延用 GitHub OIDC、授权操作者和 `main` 双路径 CI 的门槛。接收并校验提交与镜像摘要的对应关系，负责候选容器、切流、验收、回滚和发布回执。应用容器的运行配置不包含 Docker 管理权限。 |
 
@@ -54,3 +54,5 @@ Next.js 构建约束参见 [basePath](https://nextjs.org/docs/app/api-reference/
 2026-12-13，首次 `image-only` 的 Linux 容器验收通过。GHCR 拒绝向同名公开包推送。生产包名调整为 `ghcr.io/tongwei131700/verra-voile-v2-production`，工作流在推送前后检查该包的公开可见性。原公开包保留现状。
 
 2026-12-13，将目标 GHCR 包调整为 Private。工作流使用授权请求读取包的 `visibility` 字段，推送前后均要求值为 `private`。
+
+2026-12-13，私有包推送与 OTA 浏览器验收已通过，见 [镜像工作流 49070591222](https://github.com/TongWei131700/verra-voile-v2-frontend/actions/runs/49070591222)。生产拉取使用部署任务的 `packages: read` 短期令牌。发布服务通过已验证的 OIDC 请求接收令牌，仅用于当前镜像拉取，Docker 临时凭据文件在拉取结束后清理。
