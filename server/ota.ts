@@ -3,10 +3,14 @@ import { database } from './database';
 
 const slugPattern = /^(?=.{1,120}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export async function otaVenue({ slug }: { slug: string }): Promise<OtaVenue | null> {
+export function otaVenue(input: { slug: string }) {
+  return readOtaVenue(input.slug);
+}
+
+export async function readOtaVenue(slug: string, connection?: Pick<ReturnType<typeof database>, 'query'>): Promise<OtaVenue | null> {
   if (!slugPattern.test(slug)) return null;
 
-  const { rows: [venue] } = await database().query<OtaVenue>(`
+  const { rows: [venue] } = await (connection ?? database()).query<OtaVenue>(`
     SELECT v.id::text, v.slug, v.name, v.original_name AS "originalName",
            jsonb_build_object('code', c.code, 'name', c.name) AS country,
            d.region, d.city, d.tagline, d.about, d.features,

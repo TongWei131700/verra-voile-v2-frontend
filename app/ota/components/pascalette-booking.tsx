@@ -28,7 +28,7 @@ export default function PascaletteBooking({ website, venueSlug }: { website: str
   return (
     <div className="sticky bottom-0 z-[2] border-t border-[#e8e0d4] bg-[linear-gradient(#fcf9f4e0,#f8f3ecf5)] px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] backdrop-blur">
       <p role="status" className={message ? 'mb-2 text-center text-xs text-[#7a6c5c]' : 'sr-only'}>{message}</p>
-      <form id={configurationFormId} onSubmit={saveConfiguration} className="grid grid-cols-2 gap-2 text-center text-xs">
+      <form id={configurationFormId} onSubmit={saveConfiguration} className="mx-auto grid max-w-md grid-cols-2 gap-2 text-center text-xs">
         <a href={website} className="rounded-full border border-[#c4a46940] bg-white/50 px-4 py-2.5 tracking-wide text-[#7a6c5c]">咨询</a>
         <button
           type="submit"

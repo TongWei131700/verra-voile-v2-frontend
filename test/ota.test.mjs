@@ -113,9 +113,18 @@ test('OTA 咨询清单按模块显示选项图卡，配置模块可收起和恢�
     expect(await documentTop()).toBe(originalTop);
     expect(await page.getByRole('group', { name: '恢复已收起的模块' }).isVisible()).toBe(false);
     const galleryPhoto = details.getByRole('link', { name: /^Château de la Pascalette/ }).first();
-    for (const [width, columns] of [[320, '1'], [390, '1'], [516, '1'], [639, '1'], [640, '2'], [1024, '3']]) {
+    for (const [width, columns] of [[320, '1'], [390, '1'], [516, '1'], [639, '1'], [640, '2'], [1024, '3'], [2560, '3']]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await galleryPhoto.evaluate(link => getComputedStyle(link.parentElement).columnCount)).toBe(columns);
+      const pageWidth = (await page.getByRole('main').boundingBox()).width;
+      expect(pageWidth).toBe(width < 768 ? Math.min(width, 480) : width);
+      if (width >= 768) {
+        expect((await firstCard.boundingBox()).width).toBeLessThanOrEqual(240);
+        if (width === 2560) {
+          const cardGrid = configuration.getByRole('list', { name: '团队配置' });
+          expect(await cardGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBeGreaterThanOrEqual(5);
+        }
+      }
     }
   } finally {
     await browser?.close();

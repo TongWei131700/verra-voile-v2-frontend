@@ -8,11 +8,11 @@ const heading = 'mb-6 border-b border-[#e8e0d4] pb-2.5 text-lg font-medium track
 export function PascaletteContent({ venue }: { venue: OtaVenue }) {
   return (
     <div className="font-[Cormorant_Garamond,Noto_Serif_SC,Songti_SC,serif] text-[#3a3530]">
-      <div className="px-5">
+      <div className="mx-auto max-w-[90rem] px-5 md:px-8">
         <section aria-labelledby="ota-about" className="px-1 py-10">
           <h2 id="ota-about" className="mb-3 text-center text-[28px] leading-[1.7] tracking-[6px]">关于场地</h2>
           <div aria-hidden="true" className="mx-auto mb-8 h-px w-20 bg-[linear-gradient(90deg,transparent,#d4b896,transparent)]" />
-          <div className="space-y-5 text-justify text-base leading-8 tracking-[0.5px] text-[#4a4038]">
+          <div className="mx-auto max-w-[46rem] space-y-5 text-justify text-base leading-8 tracking-[0.5px] text-[#4a4038]">
             {venue.about.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
           </div>
           <p aria-hidden="true" className="mt-8 text-center text-[#b28c64]">◇</p>
@@ -20,7 +20,7 @@ export function PascaletteContent({ venue }: { venue: OtaVenue }) {
 
         <section aria-labelledby="ota-features" className="mt-6">
           <h2 id="ota-features" className={heading}>场地特色</h2>
-          <div className="grid gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {venue.features.map(feature => (
               <section key={feature.name} className="rounded-xl bg-white p-6">
                 <h3 className="mb-0.5 text-base leading-7 font-semibold text-[#2c2c2c]">{feature.name}</h3>

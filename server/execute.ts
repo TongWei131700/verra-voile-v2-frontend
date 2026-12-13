@@ -13,7 +13,7 @@ const schema = buildSchema(readFileSync(path.join(process.cwd(), 'graphql/schema
 const dateTime = schema.getType('DateTime');
 if (isScalarType(dateTime)) dateTime.serialize = value => (value as Date).toISOString();
 
-const rootValue = { homeStyleCards, listingStyles, listingVenues, designDraft, saveDesignDraft, otaVenue, otaOrderSummary, otaConfiguration };
+const rootValue = { homeStyleCards, listingStyles, listingVenues, designDraft, saveDesignDraft, otaVenue, otaOrderSummary, otaConfiguration: () => otaConfiguration() };
 
 export async function executeGraphQL(
   source: string,
