@@ -31,6 +31,9 @@ jobs:
       actions: read
     outputs:
       digest: ${{ steps.publish.outputs.digest }}
+      archive-id: ${{ steps.upload.outputs.artifact-id }}
+      archive-sha: ${{ steps.seal.outputs.sha }}
+      image-id: ${{ steps.seal.outputs.image-id }}
     env:
       IMAGE: ghcr.io/tongwei131700/verra-voile-v2-production
       NEXT_PUBLIC_BASE_PATH: /verravoile
@@ -80,6 +83,26 @@ jobs:
           [[ "$reference" == "$IMAGE@"* && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
 
+      - name: 加密已验收镜像
+        if: inputs.target == 'docker'
+        shell: bash
+        id: seal
+        run: |
+          docker save "$IMAGE:$GITHUB_SHA" | gzip -1 | openssl cms -encrypt -binary -aes-256-cbc \
+            -outform DER -stream -out "$RUNNER_TEMP/verra-image.cms" deploy/production-image-transport.pem
+          printf 'sha=%s\n' "$(sha256sum "$RUNNER_TEMP/verra-image.cms" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          printf 'image-id=%s\n' "$(docker image inspect --format '{{.Id}}' "$IMAGE:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+      - name: 上传加密镜像
+        if: inputs.target == 'docker'
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: verra-production-image
+          path: ${{ runner.temp }}/verra-image.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   deploy:
     needs: image
     if: >-
@@ -90,11 +113,14 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - name: 部署、验收和自动回滚
         env:
           VERRA_IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
-          VERRA_REGISTRY_PULL_TOKEN: ${{ inputs.target == 'docker' && github.token || '' }}
+          VERRA_ARCHIVE_TOKEN: ${{ inputs.target == 'docker' && github.token || '' }}
+          VERRA_ARCHIVE_ID: ${{ needs.image.outputs.archive-id }}
+          VERRA_ARCHIVE_SHA: ${{ needs.image.outputs.archive-sha }}
+          VERRA_IMAGE_ID: ${{ needs.image.outputs.image-id }}
         run: python3 -u deploy/actions-client.py
