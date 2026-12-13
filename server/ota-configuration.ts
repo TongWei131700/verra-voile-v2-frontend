@@ -1,4 +1,5 @@
 import type { OtaConfigurationModule } from '../graphql/generated';
+import { otaVenue } from './ota';
 
 const consultationStages = [
   {
@@ -187,4 +188,16 @@ const modules: OtaConfigurationModule[] = consultationStages.flatMap(stage =>
 
 export function otaConfiguration() {
   return modules;
+}
+
+export async function otaOrderSummary({ venueSlug, optionIds }: { venueSlug: string; optionIds: number[] }) {
+  const venue = await otaVenue({ slug: venueSlug });
+  if (!venue) return null;
+
+  const selected = new Set(optionIds);
+  const modules = otaConfiguration()
+    .map(module => ({ ...module, options: module.options.filter(option => selected.has(option.id)) }))
+    .filter(module => module.options.length > 0);
+
+  return { venueName: venue.name, modules };
 }

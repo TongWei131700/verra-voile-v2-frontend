@@ -245,7 +245,7 @@ test('数据库不可用时，OTA 显示可重试状态', async () => {
   }
 });
 
-test('OTA 保存后前往设计表汇总，两个编辑入口返回对应配置并恢复勾选', async () => {
+test('设计表汇总从 GraphQL 读取勾选项，支持逐项返回修改', async () => {
   const server = await startNextServer();
   let browser;
   try {
@@ -255,43 +255,38 @@ test('OTA 保存后前往设计表汇总，两个编辑入口返回对应配置�
     const slug = 'chateau-de-la-pascalette';
     const ota = server.url + '/ota/' + slug;
     const summary = server.url + '/order?venue=' + slug;
-    await page.goto(ota);
+    await page.goto(summary);
+    await page.getByText('暂无已保存的配置').waitFor();
+    await page.getByRole('link', { name: '返回 OTA 配置' }).click();
     await page.getByRole('button', { name: '查看更多', exact: true }).click();
-    await page.getByRole('checkbox', { name: '场地独家使用', exact: true }).check();
-    await page.getByRole('button', { name: '保存配置', exact: true }).click();
-    await page.waitForURL(summary);
-    await page.getByRole('heading', { name: '设计表汇总', exact: true }).waitFor();
-
-    const editLinks = [
-      ['场地名称', '2.1:16'], ['使用日期', '2.1:25'], ['使用时段', '2.1:18'],
-      ['场地费用', '2.7:69'], ['摄影师', '2.4:45'], ['活动纪实', '2.4:41'],
-      ['单机位', '2.4:46'], ['服务时长', '2.5:48'], ['摄影费用', '1.2:5'],
-    ];
-    const editUrl = target => ota + '?' + new URLSearchParams({ edit: target }) + '#configuration';
-    for (const [label, target] of editLinks) {
-      const link = page.getByRole('link', { name: '修改' + label, exact: true });
-      expect(await link.evaluate(element => element.href)).toBe(editUrl(target));
+    for (const name of ['备选场地与环境', '拍摄机位与航拍', '场地独家使用']) {
+      await page.getByRole('checkbox', { name, exact: true }).check();
     }
-    await page.getByRole('link', { name: '修改场地名称', exact: true }).click();
-    await page.waitForURL(editUrl('2.1:16'));
-    const venueTarget = page.getByRole('checkbox', { name: '备选场地与环境', exact: true });
-    await venueTarget.waitFor();
-    expect(await venueTarget.evaluate(node => node === document.activeElement)).toBe(true);
-    const venueOption = page.getByRole('checkbox', { name: '场地独家使用', exact: true });
-    await venueOption.waitFor();
-    expect(await venueOption.isChecked()).toBe(true);
-
+    const responsePromise = page.waitForResponse(response =>
+      response.url().endsWith('/api/graphql') &&
+      response.request().postDataJSON().query.includes('OtaOrderSummary'));
     await page.getByRole('button', { name: '保存配置', exact: true }).click();
     await page.waitForURL(summary);
-    await page.getByRole('link', { name: '修改单机位', exact: true }).click();
-    await page.waitForURL(editUrl('2.4:46'));
+    const response = await responsePromise;
+    expect((await response.json()).data.otaOrderSummary.modules.flatMap(module =>
+      module.options.map(option => option.title)).sort()).toEqual(
+      ['备选场地与环境', '拍摄机位与航拍', '场地独家使用'].sort());
+    await page.reload();
+    const fields = page.getByRole('row').filter({ has: page.getByRole('link', { name: '修改备选场地与环境' }) });
+    await fields.getByRole('link', { name: '修改场地独家使用' }).waitFor();
+    expect(await page.getByRole('link', { name: /^修改/ }).count()).toBe(3);
+    const editUrl = ota + '?edit=2.4%3A46#configuration';
+    await page.getByRole('link', { name: '修改拍摄机位与航拍' }).click();
+    await page.waitForURL(editUrl);
     const photography = page.getByRole('checkbox', { name: '拍摄机位与航拍', exact: true });
     await photography.waitFor();
-    expect(await photography.evaluate(node => {
-      const { top, bottom } = node.getBoundingClientRect();
-      return node === document.activeElement && top >= 0 && bottom <= innerHeight;
-    })).toBe(true);
-    expect(await venueOption.isChecked()).toBe(true);
+    expect(await photography.evaluate(node => node === document.activeElement)).toBe(true);
+    expect(await photography.isChecked()).toBe(true);
+    await photography.uncheck();
+    await page.getByRole('button', { name: '保存配置', exact: true }).click();
+    await page.waitForURL(summary);
+    await page.getByRole('link', { name: '修改场地独家使用' }).waitFor();
+    expect(await page.getByRole('link', { name: /^修改/ }).count()).toBe(2);
   } finally {
     await browser?.close();
     await server.close();

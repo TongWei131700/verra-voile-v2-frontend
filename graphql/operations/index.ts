@@ -43,4 +43,11 @@ export const OTA_CONFIGURATION = `query OtaConfiguration {
   }
 }`;
 
-export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE, OTA_CONFIGURATION];
+export const OTA_ORDER_SUMMARY = `query OtaOrderSummary($venueSlug: String!, $optionIds: [Int!]!) {
+  otaOrderSummary(venueSlug: $venueSlug, optionIds: $optionIds) {
+    venueName
+    modules { id name options { id title } }
+  }
+}`;
+
+export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE, OTA_CONFIGURATION, OTA_ORDER_SUMMARY];

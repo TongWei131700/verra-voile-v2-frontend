@@ -13,3 +13,4 @@
 | 0005 | [OTA 场地详情接入服务端数据](0005-ota-venue-data.md) | 已批准、已实现，本地验证通过 | 2026-12-10 |
 | 0006 | [GitHub Actions 手动发布 OTA 2.0](0006-actions-production.md) | 用户已确认 | 2026-12-11 |
 | 0008 | [欧婚纪 2.0 Docker 生产部署](0008-docker-production.md) | 已上线 | 2026-12-13 |
+| 0009 | [OTA 设计表汇总接入 GraphQL](0009-ota-order-summary.md) | 本地验证通过 | 2026-12-14 |
