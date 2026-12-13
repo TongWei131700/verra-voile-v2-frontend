@@ -90,9 +90,11 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
     steps:
       - uses: actions/checkout@v4
       - name: 部署、验收和自动回滚
         env:
           VERRA_IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
+          VERRA_REGISTRY_PULL_TOKEN: ${{ inputs.target == 'docker' && github.token || '' }}
         run: python3 -u deploy/actions-client.py
