@@ -128,3 +128,8 @@ export type OtaConfigurationModule = {
   name: string;
   options: Array<OtaConfigurationOption>;
 };
+
+export type OtaOrderSummary = {
+  venueName: string;
+  modules: Array<OtaConfigurationModule>;
+};
