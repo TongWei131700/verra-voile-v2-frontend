@@ -56,3 +56,5 @@ Next.js 构建约束参见 [basePath](https://nextjs.org/docs/app/api-reference/
 2026-12-13，将目标 GHCR 包调整为 Private。工作流使用授权请求读取包的 `visibility` 字段，推送前后均要求值为 `private`。
 
 2026-12-13，私有包推送与 OTA 浏览器验收已通过，见 [镜像工作流 49070591222](https://github.com/TongWei131700/verra-voile-v2-frontend/actions/runs/49070591222)。生产拉取使用部署任务的 `packages: read` 短期令牌。发布服务通过已验证的 OIDC 请求接收令牌，仅用于当前镜像拉取，Docker 临时凭据文件在拉取结束后清理。
+
+2026-12-13，生产机直接从 GHCR 拉取大镜像层超过四分钟，原 systemd 服务继续提供流量。生产工作流继续向私有 GHCR 推送已验收镜像，并将同一镜像用生产机的公用证书加密后暂存为 GitHub Actions 构建产物。服务器使用本次工作流的只读令牌下载密文，校验上传摘要后在服务器解密，载入后核对镜像 ID 和应用提交。GitHub 保存的是密文，生产私钥仅由服务器 root 读取。
