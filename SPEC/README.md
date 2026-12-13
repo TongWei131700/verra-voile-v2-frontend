@@ -12,4 +12,4 @@
 | 0004 | [GraphQL 数据契约与 PostgreSQL 迁移](0004-graphql-postgresql.md) | 已实现，[本地验证通过](0004-graphql-postgresql-test-plan.md) | 2026-12-09 |
 | 0005 | [OTA 场地详情接入服务端数据](0005-ota-venue-data.md) | 已批准、已实现，本地验证通过 | 2026-12-10 |
 | 0006 | [GitHub Actions 手动发布 OTA 2.0](0006-actions-production.md) | 用户已确认 | 2026-12-11 |
-| 0008 | [欧婚纪 2.0 Docker 生产部署](0008-docker-production.md) | 已批准，实施中 | 2026-12-13 |
+| 0008 | [欧婚纪 2.0 Docker 生产部署](0008-docker-production.md) | 已上线 | 2026-12-13 |
