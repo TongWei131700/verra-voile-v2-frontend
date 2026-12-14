@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { HomeStyleCard } from '../../../graphql/generated';
 import { publicAsset } from '../../../utils/public-asset';
 import Image from 'next/image';
@@ -19,6 +20,7 @@ export default function HomeHero({ preview = false, cards, unavailable }: { prev
         <div className={styles.explore}>
           <div className={styles.heading}>
             <Heading id={headingId} className={`${styles.title} font-serif`}>设计婚礼场地</Heading>
+            <Link className={styles.more} href="/styles"><span>查看更多</span></Link>
           </div>
           {unavailable ? (
             <div role="status" className="py-4">

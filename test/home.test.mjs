@@ -77,7 +77,7 @@ test('首页保留风格卡片，已清理的页面没有导航入口', async ()
   for (const name of ['草原', '教堂', '城堡']) {
     assert.ok(homepage.includes(name), name);
   }
-  for (const path of ['/styles', '/styles/castle/venue-1', '/my-wedding']) {
+  for (const path of ['/styles/castle/venue-1', '/my-wedding']) {
     assert.ok(!homepage.includes(`href="${basePath}${path}`), path);
     assert.equal((await fetch(origin + basePath + path)).status, 404, path);
   }
@@ -133,13 +133,13 @@ test('商品列表默认显示八张城堡场地卡片及其首图', async () =>
   assert.doesNotMatch(listing, /[¥￥][0-9]/);
 });
 
-test('首页两个风格区的六张卡片都链接到商品列表', () => {
-  const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
-    .filter(([, href]) => new URL(href, origin).pathname === basePath + '/listing');
-  assert.equal(links.length, 6);
-  assert.equal(links.filter(([, href]) => href === basePath + '/listing?style=castle').length, 2);
-  for (const name of ['草原', '教堂', '城堡']) {
-    assert.equal(links.filter(([, , card]) => card.includes(name)).length, 2);
+test('首页两屏的风格卡与查看更多按目标跳转', () => {
+  const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+  for (const [name, path, count] of [
+    ['查看更多', '/styles', 4], ['All Styles', '/styles', 2],
+    ['草原', '/styles', 2], ['教堂', '/styles', 2], ['城堡', '/listing?style=castle', 2],
+  ]) {
+    assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
   }
 });
 
