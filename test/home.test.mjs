@@ -137,7 +137,7 @@ test('首页两屏的风格卡与查看更多按目标跳转', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   for (const [name, path, count] of [
     ['查看更多', '/styles', 4], ['All Styles', '/styles', 2],
-    ['草原', '/styles', 2], ['教堂', '/styles', 2], ['城堡', '/listing?style=castle', 2],
+    ['草原', '/design', 2], ['教堂', '/design', 2], ['城堡', '/design', 2],
   ]) {
     assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
   }
