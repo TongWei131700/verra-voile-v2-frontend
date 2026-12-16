@@ -269,8 +269,8 @@ test('移动端拖动时页面、编排区和主选项保持原位，松手后�
     const rail = page.locator('[data-categories]');
     const updated = await source.boundingBox();
     const rowY = updated.y + 30;
-    await touch('touchStart', x, rowY);
-    await touch('touchMove', x - 40, rowY);
+    await touch('touchStart', x + 80, rowY);
+    await touch('touchMove', x + 40, rowY);
     await touch('touchMove', x - 100, rowY);
     await touch('touchEnd');
     await page.waitForFunction(() => document.querySelector('[data-categories]').scrollLeft > 0, null, { timeout: 2000 });
