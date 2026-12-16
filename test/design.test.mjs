@@ -233,3 +233,47 @@ test('设计页和底部面板占满窗口，横滑不撑宽页面', async () =>
     }
   } finally { await page.close(); }
 });
+
+test('移动端拖动时页面、编排区和主选项保持原位，松手后恢复滚动', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true });
+  try {
+    await page.goto(server.url + '/design');
+    const source = page.getByRole('button', { name: '婚礼仪式', exact: true });
+    await page.getByRole('button', { name: '开始编排' }).click();
+    await page.getByRole("heading", { name: "我的编排" }).waitFor({ timeout: 3000 });
+    await page.evaluate(() => window.scrollTo(0, 35));
+    const position = () => source.evaluate(el => [scrollY, el.getBoundingClientRect().top,
+      document.querySelector('[data-drop]').getBoundingClientRect().top]);
+    const before = await position();
+    expect(before[0]).toBeGreaterThan(0);
+    const box = await source.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => session.send('Input.dispatchTouchEvent', {
+      type, touchPoints: x == null ? [] : [{ x, y }],
+    });
+    const x = box.x + 30, y = box.y + 40;
+    await touch('touchStart', x, y);
+    await touch('touchMove', x, y - 30);
+    await touch('touchMove', x, 18);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await position()).toEqual(before);
+    await touch('touchCancel');
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).overflowY !== 'hidden');
+    await touch('touchStart', x, y);
+    await touch('touchMove', x, y - 35);
+    await touch('touchMove', x, 150);
+    await touch('touchEnd');
+    await page.locator('[data-card]').first().waitFor({ timeout: 2000 });
+    expect(await page.evaluate(() => scrollY)).toBe(before[0]);
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).overflowY !== 'hidden');
+    const rail = page.locator('[data-categories]');
+    const updated = await source.boundingBox();
+    const rowY = updated.y + 30;
+    await touch('touchStart', x + 80, rowY);
+    await touch('touchMove', x + 40, rowY);
+    await touch('touchMove', x - 100, rowY);
+    await touch('touchEnd');
+    await page.waitForFunction(() => document.querySelector('[data-categories]').scrollLeft > 0, null, { timeout: 2000 });
+    expect(await rail.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  } finally { await page.close(); }
+});

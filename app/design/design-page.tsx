@@ -65,7 +65,7 @@ export default function DesignPage() {
     catch { setNotice('当前方案仅在本次打开时保留'); }
   }
 
-  function place({ group, value, index }: { group: number; value: string; index?: number }, at?: number) {
+  function place({ group, value, index }: { group: number; value: string; index?: number }, at?: number, reveal = true) {
     const list = [...plan[group]];
     edit(group);
     if (index === undefined && list.includes(value)) return;
@@ -77,10 +77,10 @@ export default function DesignPage() {
     }
     list.splice(position, 0, value);
     change(group, list);
-    if (index === undefined) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
+    if (reveal && index === undefined) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
   }
 
-  const { bind, preview, suppressClick } = useDrag(place);
+  const { bind, preview, suppressClick } = useDrag(main, (item, at) => place(item, at, false));
   const expanded = editing || !!preview;
   const previous = useRef(expanded);
   useLayoutEffect(() => {
@@ -110,7 +110,7 @@ export default function DesignPage() {
   }
 
   function categories(large: boolean) {
-    return <div ref={large ? undefined : categoryRail} className={large ? 'grid grid-cols-2 gap-3 md:grid-cols-4' : 'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
+    return <div data-categories={large ? undefined : true} ref={large ? undefined : categoryRail} className={large ? 'grid grid-cols-2 gap-3 md:grid-cols-4' : 'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
       {groups.map(({ name, image, hint }, i) => <button key={name} aria-pressed={i === active}
         {...(large ? {} : bind({ group: active < 0 ? i : active, value: name, image }))}
         className={'overflow-hidden rounded-xl bg-white font-semibold aria-pressed:ring-1 aria-pressed:ring-teal-500' +
