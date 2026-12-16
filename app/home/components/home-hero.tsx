@@ -7,29 +7,41 @@ import BrandHeader from './brand-header';
 import VenueStyleList from './venue-style-list';
 import styles from '@generated/styles/hero.module.css';
 
-export default function HomeHero({ preview = false, cards, unavailable }: { preview?: boolean; cards: HomeStyleCard[]; unavailable: boolean }) {
-  const Heading = preview ? 'h2' : 'h1';
-  const headingId = preview ? 'venue-preview-title' : 'home-title';
+type Section = { id: string; title: string; cover: string };
+
+export default function HomeHero({ section, next, cards, unavailable }: {
+  section: Section;
+  next?: Section;
+  cards: HomeStyleCard[];
+  unavailable: boolean;
+}) {
+  const venues = section.id === 'venues';
+  const Heading = venues ? 'h1' : 'h2';
+  const headingId = section.id + '-title';
   return (
-    <section id={preview ? 'venue-preview' : undefined} className={`${styles.hero} relative isolate flex flex-col justify-between`} aria-labelledby={headingId}>
+    <section id={section.id} className={`${styles.hero} relative isolate flex flex-col justify-between`} aria-labelledby={headingId}>
       <div className={styles.backdrop} aria-hidden="true">
-        <Image src={publicAsset('/home/hero/rome.jpg')} alt="" fill preload={!preview} sizes="max(100vw, 150svh)" className={styles.heroPhoto} />
+        <Image src={publicAsset(`/home/hero/${section.cover}.jpg`)} alt="" fill preload={venues} sizes="max(100vw, 150svh)" className={styles.heroPhoto} />
       </div>
       <BrandHeader />
       <div className={home.container}>
         <div className={styles.explore}>
           <div className={styles.heading}>
-            <Heading id={headingId} className={`${styles.title} font-serif`}>设计婚礼场地</Heading>
-            <Link className={styles.more} href="/styles"><span>查看更多</span></Link>
+            <Heading id={headingId} className={`${styles.title} font-serif`}>{section.title}</Heading>
+            {venues ? <Link className={styles.more} href="/styles"><span>查看更多</span></Link> : (
+              <a className={styles.more} href={`https://www.europewedding.cn/${section.id}`}>
+                <span>查看更多</span>
+              </a>
+            )}
           </div>
-          {unavailable ? (
+          {venues && (unavailable ? (
             <div role="status" className="py-4">
               <p>场地暂时无法加载。</p>
               <form method="get"><button className="min-h-11 underline">重试</button></form>
             </div>
-          ) : <VenueStyleList cards={cards} />}
-          <a href={preview ? '#home' : '#venue-preview'} className={`${styles.destinationLink} flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2`}>
-            {preview ? '返回首页顶部' : '探索更多婚礼场地'} <span aria-hidden="true">{preview ? '↑' : '↓'}</span>
+          ) : <VenueStyleList cards={cards} />)}
+          <a href={next ? '#' + next.id : '#home'} className={`${styles.destinationLink} flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2`}>
+            {next ? '探索' + next.title : '返回首页顶部'} <span aria-hidden="true">{next ? '↓' : '↑'}</span>
           </a>
         </div>
       </div>

@@ -53,16 +53,15 @@ after(async () => {
   }
 });
 
-test('首页用第二份场地首屏模拟下一屏', () => {
-  assert.match(homepage, /<main[^>]+id="home"/);
-  assert.match(homepage, /<h1[^>]*>设计婚礼场地<\/h1>/);
-  assert.match(homepage, /<section[^>]+id="venue-preview"/);
-  assert.match(homepage, /<h2[^>]*>设计婚礼场地<\/h2>/);
-  assert.match(homepage, /href="#venue-preview"/);
+test('首页按官网顺序展示七个分类，场地卡只出现一次', () => {
+  assert.deepEqual(Array.from(homepage.matchAll(/<h[12]\b[^>]*>([^<]+)<\/h[12]>/g), m => m[1]),
+    ['欧洲城堡', '婚礼团队', '花卉', '礼服', '摄影', '酒水宴席', '欧洲旅拍']);
+  assert.equal((homepage.match(/aria-label="婚礼场地风格"/g) ?? []).length, 1);
+  for (const id of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
+    assert.ok(homepage.includes(`href="#${id}"`));
+    assert.ok(homepage.includes(`href="https://www.europewedding.cn/${id}"`));
+  }
   assert.match(homepage, /href="#home"/);
-  assert.equal((homepage.match(/aria-label="婚礼场地风格"/g) ?? []).length, 2);
-  assert.ok(!homepage.includes('目的地推荐'));
-  assert.ok(!homepage.includes('拉费庄园'));
 });
 
 test('首页启用纵向整屏吸附', async () => {
@@ -84,7 +83,7 @@ test('首页保留风格卡片，已清理的页面没有导航入口', async ()
 });
 
 test('Figma 首页图片由本站提供', async () => {
-  const paths = ['/home/hero/rome.jpg', '/home/styles/meadow.jpg', '/home/styles/chapel.jpg', '/home/styles/castle.jpg'];
+  const paths = ['/home/hero/cover-destination.jpg', '/home/styles/meadow.jpg', '/home/styles/chapel.jpg', '/home/styles/castle.jpg'];
   for (const path of paths) {
     assert.ok(homepage.includes(encodeURIComponent(basePath + path)), path);
     const response = await fetch(origin + basePath + path);
@@ -98,7 +97,7 @@ test('构建样式和图片优化请求使用应用路径', async () => {
   const css = homepage.match(/<link rel="stylesheet" href="([^"]+)"/)?.[1];
   assert.ok(css?.startsWith(basePath + '/_next/static/'));
   assert.equal((await fetch(origin + css)).status, 200);
-  const image = basePath + '/_next/image?url=' + encodeURIComponent(basePath + '/home/hero/rome.jpg') + '&w=640&q=75';
+  const image = basePath + '/_next/image?url=' + encodeURIComponent(basePath + '/home/hero/cover-destination.jpg') + '&w=640&q=75';
   assert.equal((await fetch(origin + image)).status, 200);
 });
 
@@ -133,11 +132,11 @@ test('商品列表默认显示八张城堡场地卡片及其首图', async () =>
   assert.doesNotMatch(listing, /[¥￥][0-9]/);
 });
 
-test('首页两屏的风格卡与查看更多按目标跳转', () => {
+test('首页首屏的风格卡与查看更多按目标跳转', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   for (const [name, path, count] of [
-    ['查看更多', '/styles', 4], ['All Styles', '/styles', 2],
-    ['草原', '/design', 2], ['教堂', '/design', 2], ['城堡', '/design', 2],
+    ['查看更多', '/styles', 2], ['All Styles', '/styles', 1],
+    ['草原', '/design', 1], ['教堂', '/design', 1], ['城堡', '/design', 1],
   ]) {
     assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
   }
