@@ -56,6 +56,7 @@ after(async () => {
 test('首页按官网顺序展示七个分类，场地卡只出现一次', () => {
   assert.deepEqual(Array.from(homepage.matchAll(/<h[12]\b[^>]*>([^<]+)<\/h[12]>/g), m => m[1]),
     ['欧洲城堡', '婚礼团队', '花卉', '礼服', '摄影', '酒水宴席', '欧洲旅拍']);
+  assert.equal((homepage.match(/id="venue-preview"/g) ?? []).length, 1);
   assert.equal((homepage.match(/aria-label="婚礼场地风格"/g) ?? []).length, 1);
   for (const id of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
     assert.ok(homepage.includes(`href="#${id}"`));

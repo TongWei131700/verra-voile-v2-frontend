@@ -24,7 +24,7 @@ export default function HomeHero({ section, next, cards, unavailable }: {
         <Image src={publicAsset(`/home/hero/${section.cover}.jpg`)} alt="" fill preload={venues} sizes="max(100vw, 150svh)" className={styles.heroPhoto} />
       </div>
       <BrandHeader />
-      <div className={home.container}>
+      <div id={venues ? 'venue-preview' : undefined} className={home.container}>
         <div className={styles.explore}>
           <div className={styles.heading}>
             <Heading id={headingId} className={`${styles.title} font-serif`}>{section.title}</Heading>
