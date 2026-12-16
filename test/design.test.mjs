@@ -205,13 +205,13 @@ test('设计页返回上一个页面', async () => {
 test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    await page.goto(server.url + '/');
+    const home = await page.goto(server.url + '/');
     const entry = page.getByRole('list', { name: '婚礼场地风格' }).first().locator('li a[href$="/design"]');
     expect(await entry.count()).toBe(3);
     await entry.first().click({ position: { x: 30, y: 25 } });
     await page.waitForURL(server.url + '/design');
     await page.getByRole('button', { name: '返回上一页' }).click();
-    await page.waitForURL(server.url + '/');
+    await page.waitForURL(home.url());
     expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/styles"]').count()).toBeGreaterThan(0);
   } finally { await page.close(); }
 });
