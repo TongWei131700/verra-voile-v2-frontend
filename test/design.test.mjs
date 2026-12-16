@@ -173,6 +173,9 @@ test('已选区单行堆叠，最近添加优先，旧项可查、可移除', as
       expect(await cards.first().innerText()).toContain(value);
     }
     expect(await cards.count()).toBe(3);
+    await page.locator('[data-drop]').evaluate(folder =>
+      Promise.all(folder.getAnimations({ subtree: true }).map(animation => animation.finished))
+    );
     expect((await add.boundingBox()).y).toBeCloseTo((await cards.first().boundingBox()).y, 0);
     const front = await cards.last().boundingBox();
     const layers = cards.last().locator('[aria-hidden="true"]');
