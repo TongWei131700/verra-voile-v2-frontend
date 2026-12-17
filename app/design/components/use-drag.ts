@@ -1,12 +1,15 @@
 import { useLayoutEffect, type RefObject, useRef, useState, type PointerEvent } from 'react';
 
-type Item = { group: number; value: string; image?: string; index?: number };
+type Item = { value: string; image?: string } & (
+  | { group: number; index?: number }
+  | { meadowId: string; index?: never }
+);
 type Drag = Item & { x: number; y: number; id: number; moving: boolean };
 
 export function useDrag(main: RefObject<HTMLElement | null>, place: (item: Item, position?: number) => void) {
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
-  const [preview, setPreview] = useState<{ x: number; y: number; value: string; image?: string; over: boolean; at?: number }>();
+  const [preview, setPreview] = useState<{ x: number; y: number; value: string; image?: string; meadow?: boolean; over: boolean; at?: number }>();
 
   const unlock = useRef<(() => void) | null>(null);
 
@@ -81,7 +84,7 @@ export function useDrag(main: RefObject<HTMLElement | null>, place: (item: Item,
         }
         if (!current.moving) lockPage();
         current.moving = true;
-        setPreview({ x, y, value: current.value, image: current.image, ...target(x, y) });
+        setPreview({ x, y, value: current.value, image: current.image, meadow: "meadowId" in current, ...target(x, y) });
       },
       onPointerUp(event: PointerEvent<HTMLElement>) {
         const current = drag.current;

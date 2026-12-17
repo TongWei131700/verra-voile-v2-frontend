@@ -210,7 +210,7 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
   try {
     const home = await page.goto(server.url + '/');
     const entry = page.getByRole('list', { name: '婚礼场地风格' }).first().locator('li a[href$="/design"]');
-    expect(await entry.count()).toBe(3);
+    expect(await entry.count()).toBe(2);
     await entry.first().click({ position: { x: 30, y: 25 } });
     await page.waitForURL(server.url + '/design');
     await page.getByRole('button', { name: '返回上一页' }).click();
@@ -277,3 +277,126 @@ test('移动端拖动时页面、编排区和主选项保持原位，松手后�
     expect(await rail.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
   } finally { await page.close(); }
 });
+
+test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏价格', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  page.setDefaultTimeout(12000);
+  try {
+    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    const response = page.waitForResponse(r => r.url().endsWith('/api/design/chapels/schloss-spiez'));
+    await page.getByText('施皮茨城堡', { exact: true }).first().click();
+    const panel = page.locator('dialog[aria-labelledby="detail-name"]');
+    await panel.getByText('仪式空间', { exact: true }).waitFor();
+    expect(await panel.locator("section p").first().textContent()).toMatch(/^施皮茨城堡 — /);
+    const detail = await (await response).json();
+    expect(detail.groups[0].subtitle).toBe("Ceremony Spaces");
+    expect(await panel.locator("[data-carousel] img:not([aria-hidden=true])").first().getAttribute("src")).toBe(detail.photos[0]);
+    expect(detail.description).toMatch(/^施皮茨城堡 — .{100,}/s);
+    expect(await panel.locator('section p').first().textContent()).toBe(detail.description);
+    expect(await panel.locator('h2,h3').allTextContents()).toEqual(['施皮茨城堡','场地特色','地点','图集']);
+    expect(await panel.innerText()).not.toMatch(/参考价|起步价|€|报价/);
+    expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').count()).toBeGreaterThan(1);
+    await panel.locator('[data-carousel] img:not([aria-hidden=true])').first().evaluate(img => img.decode());
+    expect(await panel.innerText()).not.toMatch(/\d+ *\/ *3/);
+    const slide = i => page.waitForFunction(i => {
+      const track = document.querySelector('dialog [data-carousel]');
+      return Math.abs(track.scrollLeft - track.clientWidth * (i + 1)) < 1;
+    }, i, { timeout: 6500 });
+    await slide(1);
+    await panel.getByRole('button', { name: '上一张', exact: true }).click();
+    await slide(0);
+    await panel.getByRole('button', { name: '上一张', exact: true }).click();
+    await slide(2);
+    await panel.getByRole('button', { name: '下一张', exact: true }).click();
+    await slide(0);
+    expect(await panel.locator('section #detail-name').evaluate(el => el.getBoundingClientRect().bottom < innerHeight)).toBe(true);
+    const hero = panel.locator('[data-carousel]');
+    const box = await hero.boundingBox();
+    for (const direction of [-1, 1]) {
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + direction * 130, y, { steps: 8 });
+      expect(await hero.evaluate(el => Math.abs(el.scrollLeft % el.clientWidth))).toBeGreaterThan(50);
+      await page.mouse.up();
+      await slide(direction === -1 ? 1 : 0);
+    }
+    // Grab a moving slide without snapping back to the nearest whole page.
+    await panel.getByRole('button', { name: '下一张', exact: true }).click();
+    await page.waitForFunction(() => {
+      const el = document.querySelector('dialog [data-carousel]');
+      return el.scrollLeft > 1.2 * el.clientWidth && el.scrollLeft < 1.75 * el.clientWidth;
+    }, null, { polling: 'raf' });
+    await page.mouse.move(box.x + 240, box.y + 120);
+    await page.mouse.down();
+    const held = await hero.evaluate(el => el.scrollLeft);
+    await page.mouse.move(box.x + 252, box.y + 120);
+    expect(Math.abs(await hero.evaluate(el => el.scrollLeft) - held + 12)).toBeLessThan(3);
+    await page.mouse.move(box.x + 420, box.y + 120);
+    await page.mouse.up();
+    await slide(0);
+    const closeButton = panel.getByRole("button", { name: "关闭详情" });
+    const initialPosition = await closeButton.boundingBox();
+    const gallery = panel.locator('section').filter({ has: page.getByRole('heading', { name: '图集' }) });
+    await gallery.locator('h3').scrollIntoViewIfNeeded();
+    const tiles = gallery.locator('button[aria-label^="查看第"]');
+    await tiles.first().waitFor();
+    expect(await tiles.count()).toBeLessThanOrEqual(6);
+    expect(await tiles.first().evaluate(el => el.clientWidth / el.closest('section').clientWidth)).toBeGreaterThan(0.98);
+    await panel.getByRole('button', { name: '查看第 1 张照片' }).click();
+    await panel.locator("dialog img").evaluate(img => img.decode());
+    await page.keyboard.press('Escape');
+    for (let i = 0; i < Math.ceil(detail.photos.length / 6); i++) {
+      await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await gallery.getByRole('button', { name: '查看第 ' + Math.min((i+1)*6, detail.photos.length) + ' 张照片' }).waitFor();
+    }
+    expect(await gallery.getByRole('button', { name: '查看第 1 张照片' }).count()).toBe(0);
+    expect(await closeButton.boundingBox()).toEqual(initialPosition);
+    await closeButton.click({ trial: true });
+    await gallery.locator('h3').scrollIntoViewIfNeeded();
+    await gallery.getByRole('button', { name: '查看第 1 张照片' }).waitFor();
+    await panel.getByRole('button', { name: '关闭详情' }).click();
+  } finally {
+    await page.close();
+  }
+}, 45000);
+
+test('教堂设计页返回首页，即使上一页为方案页', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    await page.goto(server.url + '/order', { waitUntil: 'domcontentloaded' });
+    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /^返回(首页|上一页)$/ }).click({ timeout: 4000 });
+    await page.waitForURL(new URL(server.url).href, { timeout: 4000, waitUntil: 'domcontentloaded' });
+  } finally { await page.close(); }
+}, 45000);
+
+test('清空编排可取消，确认后刷新仍为空并保留其他场地选择', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 805 } });
+  page.setDefaultTimeout(12000);
+  try {
+    await page.goto(server.url + '/design', {waitUntil:'domcontentloaded'});
+    await page.evaluate(() => {
+      localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]');
+      localStorage.setItem('verra.design.meadow.v1', '["siusi"]');
+    });
+    await page.goto(server.url + '/design?category=venue&style=chapel', {waitUntil:'domcontentloaded'});
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.getByRole('textbox').fill('签名墙');
+    await page.getByRole('textbox').press('Enter');
+    await button("加入编排").click();
+    await page.getByText("签名墙", { exact: true }).first().waitFor();
+    expect(await button("完成").count()).toBe(0);
+    await button('清空').click();
+    await button('取消').click();
+    expect(await page.locator('[data-card]').count()).toBe(2);
+    await button('清空').click();
+    await button('确认清空').click();
+    await button('开始编排').waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await button('开始编排').waitFor();
+    expect(await button('清空').count()).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('verra.design.meadow.v1'))).toBe('["siusi"]');
+  } finally { await page.close(); }
+}, 25000);

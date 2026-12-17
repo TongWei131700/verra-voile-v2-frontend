@@ -137,7 +137,7 @@ test('首页首屏的风格卡与查看更多按目标跳转', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
   for (const [name, path, count] of [
     ['查看更多', '/styles', 2], ['All Styles', '/styles', 1],
-    ['草原', '/design', 1], ['教堂', '/design', 1], ['城堡', '/design', 1],
+    ['草原', '/design', 1], ['教堂', '/design?category=venue&amp;style=chapel', 1], ['城堡', '/design', 1],
   ]) {
     assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
   }
@@ -179,4 +179,33 @@ test('容器镜像支持保存 OTA 配置后从订单逐项返回', { skip: !pro
   } finally {
     await browser.close();
   }
+});
+
+test('教堂目录分批返回不同场地，支持跨页搜索与多国筛选', async () => {
+  const page = async query => (await fetch(origin + basePath + '/api/design/chapels?' + query)).json();
+  const first = await page('');
+  assert.equal(first.items.length, 6);
+  assert.ok(first.total > first.items.length);
+  const second = await page('page=2');
+  assert.equal(new Set([...first.items, ...second.items].map(x => x.id)).size, 12);
+  assert.equal((await page('q=' + second.items[0].id)).items[0].id, second.items[0].id);
+  const matches = await page('country=瑞士&feature=城堡教堂&feature=私人教堂');
+  assert.deepEqual(matches.items.map(item => item.id), ['schloss-spiez']);
+  const filtered = await page('country=瑞士&country=荷兰');
+  assert.deepEqual(new Set(filtered.items.map(x => x.country)), new Set(['瑞士','荷兰']));
+});
+
+test('教堂详情按需返回相册和整处场地容量', async () => {
+  const get = slug => fetch(origin + basePath + '/api/design/chapels/' + slug);
+  const response = await get('schloss-spiez');
+  assert.equal(response.status, 200);
+  const detail = await response.json();
+  const source = 'https://europewedding.cn';
+  const { data } = await (await fetch(source + '/api/products/crawled-venues/schloss-spiez')).json();
+  assert.equal(detail.description, data.description_cn);
+  assert.deepEqual(detail.photos, [...new Set([data.cover_image, ...data.gallery_images].map(path => new URL(path, source).href))]);
+  assert.equal(detail.capacity, 150);
+  assert.equal(detail.price, 8000);
+  assert.equal(detail.groups.length, 4);
+  assert.equal((await get('missing')).status, 404);
 });

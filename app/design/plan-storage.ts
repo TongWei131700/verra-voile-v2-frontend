@@ -1,3 +1,4 @@
+import { meadowKey, meadows } from './mock/meadows';
 import { groups } from './mock/options';
 
 export const planKey = 'verra.design.demo.v1';
@@ -9,4 +10,24 @@ export function readDesignPlan(): string[][] {
     return saved;
   }
   return groups.map(() => []);
+}
+
+// 旧版只保存单个场地 ID，新版按最近加入的顺序保存数组。
+export function readMeadowIds(): string[] {
+  const raw = localStorage.getItem(meadowKey);
+  if (!raw) return [];
+  const values: unknown = raw.startsWith('[') ? JSON.parse(raw) : [raw];
+  if (!Array.isArray(values)) return [];
+  return [...new Set(values.filter(id => meadows.some(place => place.id === id)))];
+}
+
+export type Venue = typeof meadows[number] & { feature?: string };
+export const chapelKey = 'verra.design.chapels.v1';
+export const chapelPath = '/design?category=venue&style=chapel';
+export function readChapels(venues: Venue[]): Venue[] {
+  const stored: unknown = JSON.parse(localStorage.getItem(chapelKey) ?? '[]');
+  if (!Array.isArray(stored)) return [];
+  // Older plans stored entire cards. Only restore the chosen identifiers.
+  const ids = [...new Set(stored.map(item => typeof item === 'string' ? item : item?.id))];
+  return ids.flatMap(id => venues.filter(venue => venue.id === id));
 }
