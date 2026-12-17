@@ -80,7 +80,7 @@ export default function DesignPage() {
     if (reveal && index === undefined) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
   }
 
-  const { bind, preview, suppressClick } = useDrag(main, (item, at) => place(item, at, false));
+  const { bind, preview, suppressClick } = useDrag(main, (item, at) => { if ('group' in item) place(item, at, false); });
   const expanded = editing || !!preview;
   const previous = useRef(expanded);
   useLayoutEffect(() => {

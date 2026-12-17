@@ -1,0 +1,516 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import LocalVideo, { videoPrefix, videoStore } from './components/local-video';
+import { chapelKey, readChapels, type Venue } from './plan-storage';
+import OptionBrowser from './components/option-browser';
+import TagSheet from './components/tag-sheet';
+import DesignDetail from './components/design-detail';
+import { descriptions, ideaImage } from './mock/options';
+import { meadowKey, meadows } from './mock/meadows';
+import { groups, imageFor, photos } from './mock/options';
+import { useIdeaMotion } from './components/use-idea-motion';
+import { useDrag } from './components/use-drag';
+
+import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { publicAsset } from '../../utils/public-asset';
+import { planKey as key, readDesignPlan, readMeadowIds } from './plan-storage';
+
+const lanes = [[0, 2], [1, 3]];
+type Sheet = '全部设计要素' | '主选项' | '灵感';
+
+export default function DesignPage({ meadow, chapel }: {
+  meadow: boolean;
+  chapel?: { venues: Venue[]; preview: Venue[]; features: string[]; countries: string[] };
+}) {
+  const [chapels, setChapels] = useState<Venue[]>([]);
+  const venueMode = meadow || !!chapel;
+  const featured = chapel?.preview ?? meadows;
+  const router = useRouter();
+  const [meadowIds, setLocationIds] = useState<string[]>([]);
+  const [idea, setIdea] = useState<{ value: string; group: number } | null>(null);
+  const [detail, setDetail] = useState<typeof meadows[number] | null>(null);
+  const locations = chapel ? chapels : meadowIds.flatMap(id => meadows.filter(place => place.id === id));
+  const locationIds = locations.map(place => place.id);
+  const cover = locations[0] ?? featured[0];
+  const covers = venueMode ? [(locations[1] ?? featured.find(place => place.id !== cover.id) ?? cover).image, cover.image] : photos;
+  const [plan, setPlan] = useState<string[][]>(() => groups.map(() => []));
+  const [active, setActive] = useState(-1);
+  const [sheet, setSheet] = useState<Sheet>('主选项');
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const main = useIdeaMotion();
+  const mainOption = groups.find(group => group.name === idea?.value);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [videos, setVideos] = useState<Map<string, File>>(new Map());
+  const [submitted, setSubmitted] = useState('');
+  const input = useRef<HTMLTextAreaElement>(null);
+  const folder = useRef<HTMLElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const lastGroup = useRef(-1);
+  const all = plan.flat();
+  const orderKey = key + '.displayOrder';
+  const [order, setOrder] = useState<string[]>([]);
+  const elements = plan.flatMap((items, group) => items.map(value => ({
+    id: group + ':' + value, value, group, image: imageFor(value, group),
+  }))).reverse();
+  for (const location of locations) elements.push({ id: 'venue:' + location.id, value: location.name, group: -1, image: location.image });
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const selected = elements.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+  const addedIdea = idea && selected.find(item => item.group >= 0 && item.value === idea.value);
+  const visibleCards = 3;
+  const overflow = selected.length > visibleCards;
+
+  function saveOrder(ids: string[]) {
+    setOrder(ids);
+    try { localStorage.setItem(orderKey, JSON.stringify(ids)); }
+    catch { setNotice('当前排序仅在本次打开时保留'); }
+  }
+
+  function promote(id: string) {
+    saveOrder([id, ...order.filter(item => item !== id)]);
+  }
+
+  async function importFiles(files: File[]) {
+    const pending = new Map(videos);
+    const errors: string[] = [];
+    for (const file of files) {
+      try {
+        if (/\.(txt|md)$/i.test(file.name)) {
+          if (file.size > 8000) throw new Error('文案最多 2000 字');
+          const text = (await file.text()).trim();
+          const field = input.current;
+          if (!field || !text) throw new Error('文案为空');
+          const value = [field.value, text].filter(Boolean).join('\n');
+          if (value.length > 2000) throw new Error('合并后的文案超过 2000 字');
+          field.value = value;
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
+          if (!file.size) throw new Error('视频为空');
+          const name = videoPrefix + file.name.replace(/[\r\n]/g, ' ');
+          let label = name;
+          for (let i = 2; pending.has(label) || all.includes(label); i++) label = name + ' (' + i + ')';
+          pending.set(label, file);
+        } else throw new Error('请选择 TXT、MD 或视频文件');
+      } catch (e) { errors.push(file.name + '：' + (e instanceof Error ? e.message : '读取失败')); }
+    }
+    setVideos(pending);
+    setNotice(errors.join('；'));
+  }
+
+  const clearDialog = useRef<HTMLDialogElement>(null);
+  function clearPlan() {
+    clearDialog.current?.close();
+    const clips = all.filter(value => value.startsWith(videoPrefix));
+    if (clips.length) void videoStore(store => {
+      for (const clip of clips) store.delete(clip);
+      return store.count();
+    }).catch(() => setNotice('本地视频清理失败'));
+    if (venueMode) saveLocations([]);
+    persistPlan(groups.map(() => []), -1);
+    const removed = new Set(selected.map(item => item.id));
+    saveOrder(order.filter(id => !removed.has(id)));
+    closeEditor();
+  }
+
+  function removeSelected({ group, value, id }: typeof selected[number]) {
+    if (value.startsWith(videoPrefix)) {
+      void videoStore(store => store.delete(value)).catch(() => setNotice('本地视频清理失败'));
+    }
+    if (group === -1) saveLocations(locations.filter(place => 'venue:' + place.id !== id));
+    else change(group, plan[group].filter(item => item !== value));
+    saveOrder(order.filter(item => item !== id));
+    if (selected.length === 1) {
+      if (sheet !== '主选项') dialog.current?.close();
+      closeEditor();
+    }
+  }
+
+  function edit(group: number) {
+    setActive(group);
+    setEditing(true);
+  }
+
+  function closeEditor() {
+    setActive(-1);
+    setEditing(false);
+  }
+
+  useEffect(() => {
+    try {
+      setPlan(readDesignPlan());
+      const ids = JSON.parse(localStorage.getItem(orderKey) ?? '[]');
+      const saved = readMeadowIds();
+      if (Array.isArray(ids) && ids.every(id => typeof id === 'string')) {
+        setOrder(ids.map(id => id === 'venue' && saved.length ? 'venue:' + saved[0] : id));
+      }
+      if (meadow) setLocationIds(saved);
+      if (chapel) setChapels(readChapels(chapel.venues));
+      lastGroup.current = Number(localStorage.getItem(key + '.last') ?? -1);
+    } catch { setNotice('当前浏览器无法读取本地方案'); }
+    finally { setLoaded(true); }
+  }, [meadow, chapel, orderKey]);
+
+  function change(group: number, values: string[]) {
+    const next = plan.map((list, i) => i === group ? values : list);
+    persistPlan(next, group);
+  }
+
+  function persistPlan(next: string[][], group: number) {
+    setPlan(next);
+    lastGroup.current = group;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(key + '.last', String(group));
+    }
+    catch { setNotice('当前方案仅在本次打开时保留'); }
+  }
+
+  function place({ group, value, index }: { group: number; value: string; index?: number }, at?: number, reveal = true) {
+    if (index !== undefined) {
+      const ids = selected.map(item => item.id);
+      const end = at ?? Math.min(visibleCards, ids.length);
+      const [moved] = ids.splice(index, 1);
+      ids.splice(end > index ? end - 1 : end, 0, moved);
+      saveOrder(ids);
+      return;
+    }
+    if (all.includes(value)) return;
+    edit(group);
+    if (plan[group].includes(value)) return;
+    promote(group + ':' + value);
+    change(group, [...plan[group], value]);
+    if (reveal && index === undefined) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  function saveLocations(places: Venue[]) {
+    const ids = places.map(place => place.id);
+    if (chapel) setChapels(places);
+    else setLocationIds(ids);
+    try { localStorage.setItem(chapel ? chapelKey : meadowKey, JSON.stringify(ids)); }
+    catch { setNotice('当前选址仅在本次打开时保留'); }
+  }
+
+  function selectVenue(place?: Venue) {
+    if (!place || locationIds.includes(place.id)) return;
+    saveLocations([place, ...locations]);
+    promote('venue:' + place.id);
+    setEditing(true);
+  }
+
+  const { bind, preview, suppressClick } = useDrag(main, (item, at) => {
+    if ('meadowId' in item) selectVenue(featured.find(place => place.id === item.meadowId));
+    else place(item, at, false);
+  });
+  const expanded = selected.length > 0 || editing || (!!preview && !preview.meadow);
+  const previous = useRef(expanded);
+  useLayoutEffect(() => {
+    if (previous.current === expanded) return;
+    previous.current = expanded;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animations = Array.from(folder.current?.querySelectorAll(':scope > :is(h1, div, button)') ?? [],
+      el => el.animate([
+        { opacity: 0.35, transform: `translateY(${expanded ? 8 : -6}px)` },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 240, easing: 'ease-out' }));
+    return () => animations.forEach(animation => animation.cancel());
+  }, [expanded]);
+
+  function open(kind: Sheet) {
+    setBrowserOpen(kind === '主选项');
+    setSheet(kind);
+    dialog.current?.showModal();
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }
+
+  function heading(kind: '主选项' | '灵感') {
+    return <div className="mt-2 flex h-[42px] max-h-[60px] grow-[0.18] items-center justify-between">
+      <h2 className="font-semibold">{kind === '灵感' ? '推荐灵感' : kind}</h2>
+      <button className="py-3 text-xs text-slate-500" aria-label={'查看全部' + kind} onClick={() => open(kind)}>查看全部　›</button>
+    </div>;
+  }
+
+  function categories() {
+    return <div data-categories className={'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
+      {venueMode ? featured.map(place => {
+        const { id, image, name } = place;
+        return (
+        <button key={id} aria-haspopup="dialog" aria-pressed={locationIds.includes(id)}
+          style={{ touchAction: 'pan-x' }}
+          {...bind({ meadowId: id, value: name, image })}
+          className="relative select-none overflow-hidden rounded-xl bg-white text-center aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+          onClick={event => {
+            if (event.detail && suppressClick.current) return;
+            setDetail(place);
+          }}>
+          <Image unoptimized={!!chapel} src={image} alt="" draggable={false} width={420} height={300} sizes="29vw" className="h-0 min-h-14 w-full flex-1 object-cover" />
+          {locationIds.includes(id) && <span aria-hidden="true" className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-teal-800 text-white ring-2 ring-white">✓</span>}
+          <span className="w-full truncate px-1 py-2.5 text-sm font-semibold">{name}</span>
+        </button>
+        );
+      }) : groups.map(({ name, image }, i) => <button key={name} aria-haspopup="dialog" aria-pressed={all.includes(name)}
+        {...bind({ group: i, value: name, image })}
+        className={'overflow-hidden rounded-xl bg-white font-semibold aria-pressed:ring-1 aria-pressed:ring-teal-500' +
+          ' touch-pan-x select-none'}
+        onClick={event => {
+          if (event.detail && suppressClick.current) return;
+          setIdea({ value: name, group: i });
+        }}>
+        <img src={image} alt="" draggable={false} className={'w-full object-cover ' + 'min-h-[72px] h-0 flex-1'} />
+        <span className="block py-2.5 text-[clamp(14px,3.85vw,15px)]">{name}</span>
+      </button>)}
+      {venueMode && (
+        <button type="button" aria-haspopup="dialog" onClick={() => open('主选项')}
+          className="justify-center gap-3 rounded-xl bg-white text-sm font-semibold text-neutral-950 active:bg-neutral-100">
+          <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-black text-white">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12h16m-6-6 6 6-6 6" />
+            </svg>
+          </span>
+          查看更多
+        </button>
+      )}
+    </div>;
+  }
+
+  return <main ref={main} onClick={event => {
+    if (!(event.target as Element).closest('button, a, input, dialog, [data-drop], form')) closeEditor();
+  }} className="relative flex min-h-dvh w-full flex-col bg-[linear-gradient(#e6f5df,#f7f6fd_330px)] px-[13px] pt-3.5 text-sm text-[#15171a] [&_button]:cursor-pointer">
+    {covers.map((src, i) => <Image unoptimized={!!chapel} key={src} width={180} height={184} sizes="90px" src={src} alt="" draggable={false}
+      className={'absolute h-[92px] w-[90px] rounded-2xl border-[5px] border-white object-cover ' +
+        (i ? 'left-[min(25%,108px)] top-6 rotate-[15deg]' : 'left-8 top-9 -rotate-[8deg]')} />)}
+    <header className="relative flex h-11 items-start justify-between">
+      <button aria-label={chapel ? '返回首页' : '返回上一页'} className="grid size-9 place-items-center rounded-full bg-white shadow-sm"
+        onClick={() => !chapel && window.history.length > 1 ? router.back() : router.replace('/')}>
+        <img src={publicAsset('/order/back.svg')} alt="" width={20} height={20}/>
+      </button>
+      <Link className="rounded-full bg-white px-4 py-2 shadow-sm" href={chapel ? '/order?source=design&style=chapel' : meadow ? '/order?source=design&style=meadow' : '/order?source=design'}>我的方案</Link>
+    </header>
+    <section data-drop ref={folder} className={'relative isolate rounded-2xl bg-white px-5 pb-5 drop-shadow-sm ' +
+      'flex min-h-[198px] grow-[1.5] flex-col justify-evenly pt-[clamp(48px,7dvh,80px)]' + (preview?.over ? ' ring-2 ring-teal-500' : '')}
+      style={{ background: 'linear-gradient(transparent 60px,white 61px)' }}>
+      <svg aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 w-full" height="100%" style={{ maxHeight: 310 }} viewBox="0 0 364 234" preserveAspectRatio="none">
+        <defs><linearGradient id="sky" x2="0" y2="1"><stop stopColor="#e5faff"/><stop offset=".9" stopColor="white"/></linearGradient></defs>
+        <path fill="url(#sky)" d="M0 54Q0 38 16 38H137C169 38 173 0 205 0H348Q364 0 364 16V218Q364 234 348 234H16Q0 234 0 218Z"/>
+      </svg>
+      <small className="absolute right-4 top-2.5 text-xs text-[#527880]">欧婚纪 · 婚礼设计</small>
+      {!loaded ? <div aria-busy="true" /> : !expanded ? <>
+        <h1 className="break-words text-xl font-semibold">{chapel ? '设计您的教堂风格场地' : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
+        {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800">
+          {preview?.meadow ? (preview.over ? '松开选择' : '拖到这里选择') + preview.value : chapel ? '选择心仪的教堂，规划您的婚礼仪式' : '选择一处草地，作为婚礼的背景'}
+        </p>}
+        <div className="mt-3 flex items-center justify-between">
+          <svg width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
+          <button className="rounded-full bg-neutral-950 px-5 py-2.5 text-[13px] text-white"
+            onClick={() => edit(plan[lastGroup.current]?.length ? lastGroup.current : plan.findIndex(list => list.length))}>
+            开始编排<span aria-hidden="true"> →</span>
+          </button>
+        </div>
+      </> : <>
+        <div className="mb-3 flex items-center justify-between">
+          <h1 className="flex items-center gap-2 text-[17px] font-semibold">
+            {venueMode ? '我的编排' : groups[active]?.name ?? '我的编排'}
+          </h1>
+          {selected.length > 0 && <button className="ml-auto mr-4 text-xs text-teal-800" onClick={() => open('全部设计要素')}>全部设计要素</button>}
+          {selected.length > 0 && <button className="mr-3 py-2 text-xs text-[#a64139]" onClick={() => clearDialog.current?.showModal()}>清空</button>}
+          {editing && (!chapel || !selected.length) && <button className="text-teal-800" onClick={closeEditor}>{selected.length ? '完成' : '收起'}</button>}
+        </div>
+        {selected.length ? <div data-plan-row className="grid grid-cols-4 gap-2.5 pt-3">
+          {selected.slice(0, visibleCards).map((item, index) => {
+            const { value, group, image, id } = item;
+            const stack = overflow && index === visibleCards - 1;
+            const dragProps = bind({ group, value, image, index });
+            return <div key={id} data-card={index}
+              {...dragProps}
+              onClick={event => {
+                if (event.detail && suppressClick.current) return;
+                if (stack) open('全部设计要素');
+                else if (chapel && group === -1) setDetail(locations.find(place => 'venue:' + place.id === id) ?? null);
+              }}
+              className={'relative isolate select-none rounded-xl touch-none ' +
+                (preview?.at === index ? 'ring-2 ring-teal-500' : '')}>
+              {stack && selected.slice(visibleCards, visibleCards + 2).map((older, depth) =>
+                <div key={older.id} aria-hidden="true" className="absolute inset-x-1 -z-10 h-2/3 overflow-hidden rounded-xl border-2 border-white shadow-md"
+                  style={{ top: depth ? -13 : -7, transform: depth ? 'rotate(-4deg)' : 'rotate(5deg)', zIndex: -1 - depth }}>
+                  <img src={older.image} alt="" draggable={false} className="size-full object-cover" />
+                </div>)}
+              <div className="h-full overflow-hidden rounded-xl bg-white text-center shadow-sm">
+                {value.startsWith(videoPrefix) ? <LocalVideo source={value} className="aspect-[87/76] max-h-[148px] w-full bg-black object-cover" /> :
+                  <img src={image} alt="" draggable={false} className="aspect-[87/76] max-h-[148px] w-full bg-slate-100 object-cover"/>}
+                <span title={value} className="flex h-10 items-center justify-center px-1 text-[clamp(12px,3.25vw,13px)] font-semibold leading-4"><span className="line-clamp-2 break-all">{value === '用鲜花布置迎宾区' ? '迎宾花艺' : value}</span></span>
+              </div>
+              {stack && <button aria-label="展开全部设计要素" className="absolute inset-0 rounded-xl text-white">
+                <span className="absolute bottom-[44px] left-1 rounded-full bg-black/65 px-2 py-0.5 text-xs">+{selected.length - visibleCards} ›</span>
+              </button>}
+              <button data-remove aria-label={'移除' + value} className="absolute right-1 top-1 size-6 rounded-full bg-white/90 text-base" onClick={event => {
+                event.stopPropagation();
+                removeSelected(item);
+              }}>×</button>
+            </div>;
+          })}
+          <button aria-label="加入更多" className="flex w-full flex-col items-center justify-around rounded-xl border border-dashed border-[#91b9bc] bg-white/60 text-[clamp(12px,3.25vw,13px)] text-[#477677]" onClick={() => open('灵感')}>
+            <span className="text-2xl">＋</span>加入更多
+          </button>
+        </div> : (
+          <button className="min-h-[84px] w-full grow rounded-xl border border-dashed border-[#91b9bc] bg-white/80 text-[#477677]" onClick={() => open('灵感')}>
+            ＋ 拖入或点选下方环节
+          </button>
+        )}
+      </>}
+    </section>
+    {heading('主选项')}
+    {categories()}
+    {heading('灵感')}
+    {lanes.map(([first, second]) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex w-max gap-3 px-[13px]">
+      {[first,second].flatMap(i => groups[i].ideas.map(value => {
+        const added = all.includes(value);
+        const item = { value, group: active < 0 ? i : active, image: ideaImage };
+        return <button key={value} {...bind(item)} aria-haspopup="dialog" aria-pressed={added} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+          onClick={event => { if (!event.detail || !suppressClick.current) setIdea(item); }}>{value}<span aria-hidden="true" className={added ? 'font-semibold' : 'text-slate-400'}>{added ? '✓' : '→'}</span></button>;
+      }))}
+      </div>
+    </div>)}
+    <footer className="sticky bottom-0 mt-auto bg-gradient-to-t from-[#f7f6fd] via-[#f7f6fd] to-transparent pt-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <input ref={picker} hidden type="file" multiple accept=".txt,.md,video/*,.mov,.m4v" onChange={event => {
+        const files = Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value = '';
+        void importFiles(files);
+      }} />
+      {!!videos.size && <div className="mb-2 flex gap-3 overflow-x-auto rounded-xl bg-white p-2">
+        {Array.from(videos, ([label, file]) => <div key={label} className="w-48 shrink-0">
+          <LocalVideo source={file} controls className="h-24 w-full rounded-lg bg-black" />
+          <div className="flex items-center gap-1"><span className="flex-1 truncate text-xs">{file.name}</span>
+            <button aria-label={'移除附件' + file.name} className="size-8" onClick={() => {
+              const next = new Map(videos);
+              next.delete(label);
+              setVideos(next);
+            }}>×</button>
+          </div>
+        </div>)}
+      </div>}
+      <form className="flex cursor-text items-center gap-2 rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-teal-700"
+        onClick={event => { if (event.target === event.currentTarget) input.current?.focus(); }}
+        onSubmit={event => {
+          event.preventDefault();
+          const field = input.current;
+          const value = [field?.value.trim(), ...videos.keys()].filter(Boolean).join('\n');
+          if (!field || !value) return field?.focus();
+          setSubmitted(value);
+          field.blur();
+        }}>
+        <button type="button" aria-label="上传文案或视频" title="上传文案或视频" className="px-1 text-2xl" onClick={() => picker.current?.click()}>＋</button>
+        <textarea ref={input} aria-label="自定义环节" rows={1} enterKeyHint="send"
+          className="max-h-32 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 outline-none"
+          placeholder="写下你的婚礼想法" maxLength={2000} required={!videos.size}
+          onInput={event => {
+            const field = event.currentTarget;
+            field.style.height = 'auto';
+            field.style.height = field.scrollHeight + 'px';
+          }}
+          onKeyDown={event => {
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }} />
+        <button type="submit" aria-label="发送" className="size-9 rounded-full bg-black text-xl text-white">↑</button>
+      </form>
+      {notice && <p role="status">{notice}</p>}
+    </footer>
+    {preview && <div className={'pointer-events-none fixed z-10 -translate-x-1/2 -translate-y-full overflow-hidden rounded-xl shadow-lg ' +
+      (preview.image ? 'w-[87px] bg-white pb-2 text-center font-semibold' : 'bg-black px-4 py-2 text-white')} style={{ left: preview.x, top: preview.y }}>
+      {preview.image && <img alt="" src={preview.image} className="mb-2 h-[76px] w-full object-cover" />}
+      {preview.value}
+    </div>}
+    {submitted && <TagSheet text={submitted} existing={selected.map(item => item.value)}
+      close={() => setSubmitted('')} confirm={async values => {
+        const attachments = [...videos].filter(([label]) => values.includes(label));
+        if (attachments.length) await videoStore(store => {
+          for (const [label, file] of attachments) store.put(file, label);
+          return store.count();
+        });
+        setVideos(new Map());
+        setNotice('');
+        const next = plan.map(list => [...list]);
+        const ids: string[] = [];
+        let last = 3;
+        for (const value of values) {
+          if (selected.some(item => item.value === value)) continue;
+          const group = groups.findIndex(item => item.ideas.includes(value));
+          last = group < 0 ? 3 : group;
+          next[last].push(value);
+          ids.unshift(last + ':' + value);
+        }
+        persistPlan(next, last);
+        saveOrder([...ids, ...order.filter(id => !ids.includes(id))]);
+        edit(last);
+        setSubmitted('');
+        if (input.current) {
+          input.current.value = '';
+          input.current.style.height = '';
+        }
+        requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
+      }} />}
+    <dialog ref={clearDialog} aria-labelledby="clear-title" className="fixed inset-0 m-auto w-[min(320px,90vw)] rounded-3xl bg-white p-6 text-[#15171a] backdrop:bg-slate-950/45">
+      <h2 id="clear-title" className="text-lg font-semibold">清空我的编排？</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-600">将移除当前编排中的全部 {selected.length} 项{all.length > 0 ? '，包括其他风格共用的设计要素' : ''}。清空后无法恢复。</p>
+      <div className="mt-5 flex gap-3">
+        <button className="h-11 flex-1 rounded-full bg-neutral-100" onClick={() => clearDialog.current?.close()}>取消</button>
+        <button className="h-11 flex-1 rounded-full bg-[#a64139] text-white" onClick={clearPlan}>确认清空</button>
+      </div>
+    </dialog>
+    {idea && <DesignDetail name={idea.value} image={mainOption?.image ?? ideaImage} hint={mainOption?.name ?? "白色花廊与户外婚礼仪式区"}
+      label={mainOption ? '主选项' : '推荐灵感 · ' + groups.find(group => group.ideas.includes(idea.value))?.name}
+      description={mainOption?.hint ?? descriptions[idea.value]} added={!!addedIdea} onClose={() => setIdea(null)}
+      onToggle={() => {
+        dialog.current?.close();
+        if (addedIdea) removeSelected(addedIdea);
+        else place(idea);
+      }} />}
+    {detail && <DesignDetail key={detail.id} chapelSlug={chapel ? detail.id : undefined} {...detail} label={detail.country + ' · ' + detail.local}
+      added={locationIds.includes(detail.id)} onClose={() => setDetail(null)}
+      onToggle={() => {
+        const inCatalog = !!chapel && dialog.current?.open && sheet === '主选项';
+        if (!inCatalog) dialog.current?.close();
+        const venue = selected.find(item => item.id === 'venue:' + detail.id);
+        if (venue) removeSelected(venue);
+        else selectVenue(detail);
+        if (!inCatalog) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
+      }} />}
+    <dialog ref={dialog} onClose={() => setBrowserOpen(false)} aria-label={sheet === '灵感' ? '推荐灵感' : sheet} className={'fixed inset-x-0 bottom-0 top-auto mx-auto w-full rounded-t-3xl bg-[#f7f7fb] px-4 text-[#202330] backdrop:bg-slate-900/35 ' +
+        (sheet === '主选项' ? 'h-[75dvh] max-h-none max-w-[640px] overflow-hidden open:flex open:flex-col' : 'max-h-[86dvh] max-w-none pb-8')}
+      onClick={event => { if (event.target === dialog.current && event.clientY < event.currentTarget.getBoundingClientRect().top) dialog.current?.close(); }}>
+      <div className="sticky top-0 flex items-center justify-between bg-[#f7f7fb] py-4">
+        <h2 className="text-lg font-semibold">{sheet === '灵感' ? '推荐灵感' : sheet === '主选项' ? '全部主选项' : sheet}</h2>
+        <button aria-label="关闭" className="size-9 text-xl" onClick={() => dialog.current?.close()}>×</button>
+      </div>
+      {sheet === '全部设计要素' ? <ol className="grid gap-2">
+        {selected.map((item, index) => <li key={item.id} className="flex items-center gap-3 rounded-xl bg-white p-2">
+          {item.value.startsWith(videoPrefix) ? <LocalVideo controls source={item.value} className="w-1/3 rounded-lg bg-black" /> :
+            <img src={item.image} alt="" className="size-14 rounded-lg object-cover"/>}
+          <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{item.value}</span>
+          {index > 0 && <button className="p-2 text-xs text-teal-800" onClick={() => {
+            promote(item.id);
+            dialog.current?.close();
+          }}>置顶</button>}
+          <button aria-label={'移除' + item.value} className="size-9 text-lg text-slate-500" onClick={() => removeSelected(item)}>×</button>
+        </li>)}
+      </ol> : sheet === '主选项' ? (
+        browserOpen && <OptionBrowser chapel={chapel && { countries: chapel.countries, features: chapel.features, ids: locationIds, show: setDetail }} meadow={venueMode} selected={meadow ? locations.map(place => place.name) : all}
+          show={i => meadow ? setDetail(meadows[i]) : setIdea({ value: groups[i].name, group: i })} />
+      ) : groups.map(({ name, ideas }, i) => <div key={name} className="mb-4">
+        <h3 className="mb-2 text-[13px] text-slate-600">{name}</h3>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{ideas.map(value => {
+            const group = active < 0 ? i : active;
+            const added = all.includes(value);
+            return <button key={value} aria-haspopup="dialog" aria-pressed={added} className="flex items-center justify-between rounded-xl bg-white p-2.5 text-left text-[13px] aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+              onClick={() => setIdea({ value, group })}>{value}<span>{added ? '✓' : '＋'}</span></button>;
+          })}</div>
+      </div>)}
+    </dialog>
+  </main>;
+}
