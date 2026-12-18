@@ -3,22 +3,29 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others --names next,less --passthrough-arguments \"next dev {@}\" \"npm run styles:watch\" --",
+    "openspec": "openspec",
+    "spec:check": "openspec validate --all --strict --no-interactive",
+    "dev": "node scripts/local-postgres.mjs --persistent --port=3000",
+    "dev:web": "concurrently --kill-others --names next,less --passthrough-arguments \"next dev {@}\" \"npm run styles:watch\" --",
     "build": "next build",
     "start": "next start",
-    "predev": "npm run styles:build",
+    "predev:web": "npm run styles:build",
     "prebuild": "npm run styles:build",
-    "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css && lessc app/ota/styles/ota.less .generated/styles/ota.module.css",
-    "styles:watch": "chokidar \"app/{home,ota}/**/*.less\" -c \"npm run styles:build\"",
-    "test": "npm run graphql:check && npm run build && node scripts/local-postgres.mjs",
+    "styles:build": "node -e \"require('node:fs').mkdirSync('.generated/styles', { recursive: true })\" && lessc app/home/styles/home.less .generated/styles/home.module.css && lessc app/home/styles/hero.less .generated/styles/hero.module.css && lessc app/ota/styles/ota.less .generated/styles/ota.module.css && lessc app/styles/styles/directory.less .generated/styles/directory.module.css",
+    "styles:watch": "chokidar \"app/{home,ota,styles}/**/*.less\" -c \"npm run styles:build\"",
+    "test": "node --test test/public-cache.test.mjs test/styles-data.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
     "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "test:smoke": "node --test test/home.test.mjs",
+    "api:generate": "node docs/api/build.mjs",
+    "api:check": "npm run graphql:check && node docs/api/build.mjs --check",
     "graphql:generate": "node scripts/graphql-codegen.mjs",
     "graphql:check": "node scripts/graphql-codegen.mjs --check",
     "db:migrate": "node db/migrate.mjs",
     "db:import": "node db/import-catalog.mjs",
     "db:import:ota": "node db/import-ota.mjs",
-    "preview:db": "node scripts/local-postgres.mjs --preview"
+    "preview:db": "node scripts/local-postgres.mjs --preview",
+    "dev:db": "node scripts/local-postgres.mjs --persistent --port=3000",
+    "db:import:chapels": "node db/import-chapels.mjs"
   },
   "dependencies": {
     "graphql": "16.15.0",
@@ -28,6 +35,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@fission-ai/openspec": "2.4.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.4",
     "@types/pg": "8.23.1",

@@ -4,14 +4,14 @@
   min-height: 100svh;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  padding-block: 35px 52px;
-  gap: 126px;
+  padding-block: 35px calc(18px + var(--tab-space));
+  gap: clamp(16px, calc(100svh - 610px), 126px);
   overflow: clip;
   color: @ivory;
   background: #16231b;
 
   @media (min-width: @wide) {
-    padding-block: 53px 94px;
+    padding-block: 53px calc(32px + var(--tab-space));
   }
 }
 
@@ -70,18 +70,21 @@
 
 .explore {
   @media (min-width: @wide) {
-    max-width: 544px;
+    max-width: 722px;
   }
 }
 
 .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   border-top: 1px solid rgb(255 248 232 / 34%);
   padding-top: 14px;
-  margin-bottom: 14px;
+  margin-bottom: 24px;
 
   @media (min-width: @wide) {
     padding-top: 15px;
-    margin-bottom: 24px;
   }
 }
 
@@ -104,6 +107,13 @@
   scroll-padding-inline: @gutter;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 
   @media (min-width: @wide) {
     margin-inline: 0;
@@ -188,5 +198,49 @@
     min-width: 220px;
     min-height: 48px;
     margin: 24px 0 0;
+  }
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-block: -4px;
+  flex: none;
+  font-size: 12px;
+
+  span {
+    padding: 6px 14px;
+    border: 1px solid fade(@ivory, 24%);
+    border-radius: 99px;
+    background: fade(#29332a, 85%);
+  }
+}
+
+.allStyles {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  outline-offset: -4px;
+  span { color: #d9c69d; }
+  span:first-child {
+    border: 1px solid fade(#d9c69d, 70%);
+    border-radius: 50%;
+    width: 46px;
+    line-height: 44px;
+    text-align: center;
+    font-size: 25px;
+    margin-bottom: 14px;
+  }
+  span:last-child { font-family: @latin-serif; }
+}
+
+@media (min-width: @wide) {
+  .hero[id="venues"] .heroPhoto {
+    object-position: center 13%;
   }
 }

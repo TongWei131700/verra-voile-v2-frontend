@@ -1,0 +1,1010 @@
+import { beforeAll, afterAll, test, expect } from '@jest/globals';
+import { chromium } from 'playwright-core';
+import { startNextServer } from './support/next-server.cjs';
+
+let browser, server;
+beforeAll(async () => {
+  server = process.env.DESIGN_TEST_URL ? { url: process.env.DESIGN_TEST_URL } : await startNextServer();
+  browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
+});
+afterAll(async () => {
+  await browser?.close();
+  await server?.close?.();
+});
+
+test('婚礼编排可拖入、追加、换位、自定义、保存并移除', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 790 } });
+  try {
+    expect((await page.goto(server.url + '/design')).status()).toBe(200);
+    const button = name => page.getByRole('button', { name, exact: true });
+    expect(await button('开始编排').count()).toBe(1);
+    await button('查看全部主选项').click();
+    await page.getByRole('dialog').getByText('迎宾签到').click();
+    await button('用鲜花布置迎宾区').dragTo(page.locator('[data-drop]'));
+    await button('加入更多').click();
+    await page.getByRole('dialog').getByText('复古迎宾牌').click();
+    const cards = page.locator('[data-card]');
+    expect(await cards.first().innerText()).toContain('复古迎宾牌');
+    await cards.first().dragTo(cards.nth(1), { targetPosition: { x: 68, y: 60 } });
+    expect(await cards.first().innerText()).toContain('迎宾花艺');
+    await page.getByRole('textbox').fill('签名墙');
+    await page.getByRole('textbox').press('Enter');
+    await button('完成').click();
+    expect(await button('继续编排').count()).toBe(1);
+    await page.reload();
+    expect(await button('添加自定义环节').count()).toBe(0);
+    await page.getByRole('link', { name: '我的方案' }).click();
+    await page.waitForURL(server.url + '/order?source=design', { timeout: 3000 });
+    await page.getByText('签名墙', { exact: false }).waitFor();
+    expect(await page.locator('main').innerText()).toMatch(/复古迎宾牌.*用鲜花布置迎宾区.*签名墙/s);
+    await page.getByRole('link', { name: '返回编排' }).click();
+    await button('继续编排').click();
+    expect(await cards.count()).toBe(3);
+    await button('移除签名墙').click();
+    expect(await cards.count()).toBe(2);
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.locator('main img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    }
+  } finally { await page.close(); }
+});
+
+test('高屏将剩余高度分配给文件夹和主选项，输入栏靠底', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(server.url + '/design');
+    const sizes = [];
+    for (const height of [700, 800, 900]) {
+      await page.setViewportSize({ width: 430, height });
+      const folder = await page.locator('[data-drop]').boundingBox();
+      const photo = await page.getByRole('button', { name: '迎宾签到' }).locator('img').boundingBox();
+      const form = await page.locator('footer form').boundingBox();
+      expect(height - form.y - form.height).toBeCloseTo(24, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+      sizes.push([folder.height, photo.height]);
+    }
+    for (let i = 1; i < sizes.length; i++) {
+      expect(sizes[i][0]).toBeGreaterThan(sizes[i - 1][0]);
+      expect(sizes[i][1]).toBeGreaterThan(sizes[i - 1][1]);
+    }
+  } finally { await page.close(); }
+});
+
+test('主选项展示三张并露出下一张，横滑可选末项', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    await page.goto(server.url + '/design');
+    const last = page.getByRole('button', { name: '自由创意', exact: true });
+    const rail = last.locator('..');
+    const bounds = await rail.boundingBox();
+    const edge = bounds.x + bounds.width;
+    const card = await last.boundingBox();
+    expect(card.x).toBeLessThan(edge);
+    expect(card.x + card.width).toBeGreaterThan(edge);
+    await rail.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    expect((await last.boundingBox()).x + card.width).toBeLessThanOrEqual(edge);
+    await last.click();
+    expect(await page.locator('h1').innerText()).toBe('自由创意');
+  } finally { await page.close(); }
+});
+
+test('两行灵感自动横移，操作和减少动态效果时暂停', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
+  try {
+    await page.goto(server.url + '/design');
+    const card = page.getByRole('button', { name: '草坪婚礼', exact: true });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-ideas]'))
+      .filter(el => el.getAnimations({ subtree: true }).some(a => a.playState === 'running')).length === 2,
+      null, { timeout: 3000 });
+    const positions = await card.evaluate(async el => {
+      const samples = [];
+      for (let i = 0; i < 15; i++) {
+        await new Promise(requestAnimationFrame);
+        samples.push(el.getBoundingClientRect().left);
+      }
+      return samples;
+    });
+    expect(positions.some(x => !Number.isInteger(x))).toBe(true);
+    expect(positions.at(-1)).toBeLessThan(positions[0]);
+    await page.mouse.move(60, (await card.boundingBox()).y + 10);
+    const x = (await card.boundingBox()).x;
+    await page.waitForTimeout(400);
+    expect((await card.boundingBox()).x).toBe(x);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(800);
+    expect((await card.boundingBox()).x).toBe(x);
+  } finally { await page.close(); }
+});
+
+test('主选项可拖入当前编排，保留原图、去重，点击仍切换分类', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
+  try {
+    await page.goto(server.url + '/design');
+    const source = name => page.getByRole('button', { name, exact: true });
+    const drop = page.locator('[data-drop]');
+    await source('迎宾签到').dragTo(drop);
+    const cards = drop.locator('[data-card]');
+    expect(await cards.count()).toBe(1);
+    const second = source('婚礼仪式');
+    await second.dragTo(drop);
+    await second.dragTo(drop);
+    expect(await cards.count()).toBe(2);
+    expect(await cards.first().locator('img').getAttribute('src')).toBe(await second.locator('img').getAttribute('src'));
+    await second.click();
+    expect(await page.locator('h1').innerText()).toBe('婚礼仪式');
+  } finally { await page.close(); }
+});
+
+test('首页仅在主动编排或上拖时切换，取消拖动恢复引导', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
+  try {
+    await page.goto(server.url + '/design');
+    const start = page.getByRole('button', { name: '开始编排' });
+    const title = page.locator('h1');
+    const card = page.getByRole('button', { name: '婚礼仪式', exact: true });
+    await card.hover();
+    const box = await card.boundingBox();
+    await page.mouse.down();
+    await page.mouse.move(box.x + 8, box.y + box.height / 2);
+    expect(await start.count()).toBe(1);
+    await page.mouse.move(box.x + 8, box.y - 30);
+    expect(await title.innerText()).toBe('我的编排');
+    await page.mouse.up();
+    expect(await start.count()).toBe(1);
+    await start.click();
+    expect(await title.innerText()).toBe('我的编排');
+    await page.getByText('收起', { exact: true }).click();
+    expect(await start.count()).toBe(1);
+  } finally { await page.close(); }
+});
+
+test('已选区单行堆叠，最近添加优先，旧项可查、可移除', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
+  try {
+    await page.goto(server.url + '/design');
+    const input = page.getByRole('textbox');
+    const cards = page.locator('[data-card]');
+    const add = page.getByRole('button', { name: '加入更多' });
+    for (const value of ['甲','乙','丙','丁','戊']) {
+      await input.fill(value);
+      await input.press('Enter');
+      expect(await cards.first().innerText()).toContain(value);
+    }
+    expect(await cards.count()).toBe(3);
+    await page.locator('[data-drop]').evaluate(folder =>
+      Promise.all(folder.getAnimations({ subtree: true }).map(animation => animation.finished))
+    );
+    expect((await add.boundingBox()).y).toBeCloseTo((await cards.first().boundingBox()).y, 0);
+    const front = await cards.last().boundingBox();
+    const layers = cards.last().locator('[aria-hidden="true"]');
+    const middle = await layers.first().boundingBox();
+    const back = await layers.last().boundingBox();
+    expect(front.y - middle.y).toBeGreaterThan(9);
+    expect(middle.y - back.y).toBeGreaterThan(6);
+    expect(middle.x + middle.width).toBeLessThan((await add.boundingBox()).x);
+    await page.getByRole('button', { name: '查看全部已选环节' }).click();
+    const dialog = page.getByRole('dialog');
+    expect(await dialog.innerText()).toMatch(/戊.*丁.*丙.*乙.*甲/s);
+    await dialog.getByRole('button', { name: '移除乙' }).click();
+    expect(await dialog.innerText()).not.toContain('乙');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '移除戊' }).click();
+    expect(await cards.first().innerText()).toContain('丁');
+  } finally { await page.close(); }
+});
+
+test('设计页返回上一个页面', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(server.url + '/order');
+    await page.goto(server.url + '/design');
+    await page.getByRole('button', { name: '返回上一页' }).click({ timeout: 3000 });
+    await page.waitForURL(server.url + '/order', { timeout: 3000 });
+  } finally { await page.close(); }
+});
+
+test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
+  try {
+    const home = await page.goto(server.url + '/');
+    const entry = page.getByRole('list', { name: '婚礼场地风格' }).first().locator('li a[href*="/design?category=venue&style="]');
+    expect(await entry.count()).toBe(3);
+    await entry.first().click({ position: { x: 30, y: 25 } });
+    await page.waitForURL(server.url + '/design?category=venue&style=meadow');
+    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.waitForURL(home.url());
+    expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/styles"]').count()).toBeGreaterThan(0);
+  } finally { await page.close(); }
+});
+
+test('设计页和底部面板占满窗口，横滑不撑宽页面', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(server.url + '/design');
+    for (const width of [320, 516, 768, 1280]) {
+      await page.setViewportSize({ width, height: 805 });
+      expect((await page.locator('main').boundingBox()).width).toBe(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.getByRole('button', { name: '查看全部主选项' }).click();
+      expect((await page.getByRole('dialog').boundingBox()).width).toBe(width);
+      await page.keyboard.press('Escape');
+    }
+  } finally { await page.close(); }
+});
+
+test('移动端拖动时页面、编排区和主选项保持原位，松手后恢复滚动', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true });
+  try {
+    await page.goto(server.url + '/design');
+    const source = page.getByRole('button', { name: '婚礼仪式', exact: true });
+    await page.getByRole('button', { name: '开始编排' }).click();
+    await page.getByRole("heading", { name: "我的编排" }).waitFor({ timeout: 3000 });
+    await page.evaluate(() => window.scrollTo(0, 35));
+    const position = () => source.evaluate(el => [scrollY, el.getBoundingClientRect().top,
+      document.querySelector('[data-drop]').getBoundingClientRect().top]);
+    const before = await position();
+    expect(before[0]).toBeGreaterThan(0);
+    const box = await source.boundingBox();
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => session.send('Input.dispatchTouchEvent', {
+      type, touchPoints: x == null ? [] : [{ x, y }],
+    });
+    const x = box.x + 30, y = box.y + 40;
+    await touch('touchStart', x, y);
+    await touch('touchMove', x, y - 30);
+    await touch('touchMove', x, 18);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await position()).toEqual(before);
+    await touch('touchCancel');
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).overflowY !== 'hidden');
+    await touch('touchStart', x, y);
+    await touch('touchMove', x, y - 35);
+    await touch('touchMove', x, 150);
+    await touch('touchEnd');
+    await page.locator('[data-card]').first().waitFor({ timeout: 2000 });
+    expect(await page.evaluate(() => scrollY)).toBe(before[0]);
+    await page.waitForFunction(() => getComputedStyle(document.documentElement).overflowY !== 'hidden');
+    const rail = page.locator('[data-categories]');
+    const updated = await source.boundingBox();
+    const rowY = updated.y + 30;
+    await touch('touchStart', x + 80, rowY);
+    await touch('touchMove', x + 40, rowY);
+    await touch('touchMove', x - 100, rowY);
+    await touch('touchEnd');
+    await page.waitForFunction(() => document.querySelector('[data-categories]').scrollLeft > 0, null, { timeout: 2000 });
+    expect(await rail.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  } finally { await page.close(); }
+});
+
+test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏价格', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    const response = page.waitForResponse(r => r.url().endsWith('/api/design/chapels/schloss-spiez'));
+    await page.getByText('施皮茨城堡', { exact: true }).first().click();
+    const panel = page.locator('dialog[aria-labelledby="detail-name"]');
+    await panel.getByText('仪式空间', { exact: true }).waitFor();
+    expect(await panel.locator("section p").first().textContent()).toMatch(/^施皮茨城堡 — /);
+    const detail = await (await response).json();
+    expect(detail.groups[0].subtitle).toBe("Ceremony Spaces");
+    expect(await panel.locator("[data-carousel] img:not([aria-hidden=true])").first().getAttribute("src")).toBe(detail.photos[0]);
+    expect(detail.description).toMatch(/^施皮茨城堡 — .{100,}/s);
+    expect(await panel.locator('section p').first().textContent()).toBe(detail.description);
+    expect(await panel.locator('h2,h3').allTextContents()).toEqual(['施皮茨城堡','场地特色','地点','图集']);
+    expect(await panel.innerText()).not.toMatch(/参考价|起步价|€|报价/);
+    expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').count()).toBeGreaterThan(1);
+    await panel.locator('[data-carousel] img:not([aria-hidden=true])').first().evaluate(img => img.decode());
+    expect(await panel.innerText()).not.toMatch(/\d+ *\/ *3/);
+    const slide = i => page.waitForFunction(i => {
+      const track = document.querySelector('dialog [data-carousel]');
+      return Math.abs(track.scrollLeft - track.clientWidth * (i + 1)) < 1;
+    }, i, { timeout: 6500 });
+    await slide(1);
+    await panel.getByRole('button', { name: '上一张', exact: true }).click();
+    await slide(0);
+    await panel.getByRole('button', { name: '上一张', exact: true }).click();
+    await slide(2);
+    await panel.getByRole('button', { name: '下一张', exact: true }).click();
+    await slide(0);
+    expect(await panel.locator('section #detail-name').evaluate(el => el.getBoundingClientRect().bottom < innerHeight)).toBe(true);
+    const hero = panel.locator('[data-carousel]');
+    const box = await hero.boundingBox();
+    for (const direction of [-1, 1]) {
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + direction * 130, y, { steps: 8 });
+      expect(await hero.evaluate(el => Math.abs(el.scrollLeft % el.clientWidth))).toBeGreaterThan(50);
+      await page.mouse.up();
+      await slide(direction === -1 ? 1 : 0);
+    }
+    // Grab a moving slide without snapping back to the nearest whole page.
+    await panel.getByRole('button', { name: '下一张', exact: true }).click();
+    await page.waitForFunction(() => {
+      const el = document.querySelector('dialog [data-carousel]');
+      return el.scrollLeft > 1.2 * el.clientWidth && el.scrollLeft < 1.75 * el.clientWidth;
+    }, null, { polling: 'raf' });
+    await page.mouse.move(box.x + 240, box.y + 120);
+    await page.mouse.down();
+    const held = await hero.evaluate(el => el.scrollLeft);
+    await page.mouse.move(box.x + 252, box.y + 120);
+    expect(Math.abs(await hero.evaluate(el => el.scrollLeft) - held + 12)).toBeLessThan(3);
+    await page.mouse.move(box.x + 420, box.y + 120);
+    await page.mouse.up();
+    await slide(0);
+    const closeButton = panel.getByRole("button", { name: "关闭详情" });
+    const initialPosition = await closeButton.boundingBox();
+    const gallery = panel.locator('section').filter({ has: page.getByRole('heading', { name: '图集' }) });
+    await gallery.locator('h3').scrollIntoViewIfNeeded();
+    const tiles = gallery.locator('button[aria-label^="查看第"]');
+    await tiles.first().waitFor();
+    expect(await tiles.count()).toBeLessThanOrEqual(6);
+    expect(await tiles.first().evaluate(el => el.clientWidth / el.closest('section').clientWidth)).toBeGreaterThan(0.98);
+    await panel.getByRole('button', { name: '查看第 1 张照片' }).click();
+    await panel.locator("dialog img").evaluate(img => img.decode());
+    await page.keyboard.press('Escape');
+    for (let i = 0; i < Math.ceil(detail.photos.length / 6); i++) {
+      await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await gallery.getByRole('button', { name: '查看第 ' + Math.min((i+1)*6, detail.photos.length) + ' 张照片' }).waitFor();
+    }
+    expect(await gallery.getByRole('button', { name: '查看第 1 张照片' }).count()).toBe(0);
+    expect(await closeButton.boundingBox()).toEqual(initialPosition);
+    await closeButton.click({ trial: true });
+    await gallery.locator('h3').scrollIntoViewIfNeeded();
+    await gallery.getByRole('button', { name: '查看第 1 张照片' }).waitFor();
+    await panel.getByRole('button', { name: '关闭详情' }).click();
+  } finally {
+    await page.close();
+  }
+}, 20000);
+
+test('直接打开教堂设计页返回首页，不误用历史记录', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    await page.goto(server.url + '/order', { waitUntil: 'domcontentloaded' });
+    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /^返回(首页|上一页)$/ }).click({ timeout: 4000 });
+    await page.waitForURL(new URL(server.url).href, { timeout: 4000, waitUntil: 'domcontentloaded' });
+  } finally { await page.close(); }
+}, 20000);
+
+test('清空编排可取消，确认后刷新仍为空并保留其他场地选择', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 805 } });
+  page.setDefaultTimeout(4500);
+  try {
+    await page.goto(server.url + '/design', {waitUntil:'domcontentloaded'});
+    await page.evaluate(() => {
+      localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]');
+      localStorage.setItem('verra.design.meadow.v1', '["siusi"]');
+    });
+    await page.goto(server.url + '/design?category=venue&style=chapel', {waitUntil:'domcontentloaded'});
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.getByRole('textbox').fill('签名墙');
+    await page.getByRole('textbox').press('Enter');
+    await button("加入编排").click();
+    await page.getByText("签名墙", { exact: true }).first().waitFor();
+    expect(await button("完成").count()).toBe(0);
+    await button('清空').click();
+    await button('取消').click();
+    expect(await page.locator('[data-card]').count()).toBe(2);
+    await button('清空').click();
+    await button('确认清空').click();
+    await button('开始编排').waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await button('开始编排').waitFor();
+    expect(await button('清空').count()).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('verra.design.meadow.v1'))).toBe('["siusi"]');
+  } finally { await page.close(); }
+}, 25000);
+
+test('原站七个板块均可从风格卡进入、查看详情并独立保存', async () => {
+  const page = await browser.newPage({ viewport: {width: 390, height: 805} });
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(server.url + '/', {waitUntil: 'domcontentloaded'});
+    const urls = [];
+    for (const id of ['venues','wedding-team','flowers','dresses','photography','wine','travel-photo']) {
+      const cards = page.locator('#' + id + ' li a[href*="/design?category="][href*="style="]');
+      expect(await cards.count()).toBe(3);
+      urls.push(await cards.first().evaluate(el => el.href));
+    }
+    for (const url of urls) {
+      await page.goto(url, {waitUntil:'domcontentloaded'});
+      await page.getByRole('button',{name:/开始编排/}).waitFor();
+      expect(await page.locator('[data-ideas] button[data-original-id]').count()).toBeGreaterThan(0);
+      const card = page.locator('[data-categories] button').first();
+      const title = (await card.innerText()).trim();
+      await card.click();
+      const panel = page.locator('dialog[aria-labelledby="detail-name"]');
+      await panel.locator('section p').first().waitFor();
+      expect(await panel.locator('#detail-name').innerText()).toBe(title);
+      expect((await panel.locator('section p').first().innerText()).length).toBeGreaterThan(3);
+      await panel.getByRole('button',{name:'加入',exact:true}).click();
+      await page.getByRole('link',{name:'我的方案'}).click();
+      await page.waitForURL(/\/order\?/);
+      await page.locator('section li').filter({hasText:title}).first().waitFor();
+      await page.getByRole('link',{name:'返回编排'}).click();
+      await page.locator('[data-card]').first().waitFor();
+      expect(await page.locator('[data-card]').count()).toBe(1);
+    }
+  } finally { await page.close(); }
+}, 240000);
+
+test('主选项骨架屏在团队列表返回后切换为卡片', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    await page.goto(server.url + '/design?category=wedding-team&style=luxury');
+    const pending = new Promise(resolve => page.route(/\/api\/.*[?&]page=1$/, route => resolve(route)));
+    await page.getByRole('button', { name: '查看全部主选项' }).click();
+    const route = await pending;
+    const dialog = page.getByRole('dialog', { name: '主选项' });
+    const skeleton = dialog.getByRole('status', { name: '正在加载选项' });
+    expect(await skeleton.isVisible()).toBe(true);
+    expect(await dialog.innerText()).not.toContain('加载中');
+    const box = await skeleton.locator('> div').first().boundingBox();
+    await route.continue();
+    const card = dialog.locator('button[aria-haspopup="dialog"][aria-pressed]').first();
+    await card.waitFor({ timeout: 5000 });
+    expect(await card.boundingBox()).toEqual(box);
+    expect(await skeleton.count()).toBe(0);
+  } finally { await page.close(); }
+});
+
+test('设计页返回对应首页板块并对齐视口顶部', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    for (const category of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
+      const style = category === 'wedding-team' ? '&style=intimate' : '';
+      await page.goto(server.url + '/design?category=' + category + style);
+      await page.getByRole('button', { name: '返回首页' }).click({ timeout: 4000 });
+      await page.waitForURL(server.url + '/#' + category, { timeout: 3000 });
+      await page.waitForFunction(id => {
+        const section = document.getElementById(id);
+        return section && Math.abs(section.getBoundingClientRect().top) < 2;
+      }, category, { timeout: 3000 });
+    }
+  } finally { await page.close(); }
+}, 45000);
+
+test('方案按配置分组显示数量和图文明细，可折叠', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  try {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]');
+      localStorage.setItem('verra.design.chapels.v1.plan', JSON.stringify([[], [], ['香槟塔','切婚礼蛋糕'], []]));
+    });
+    await page.goto(server.url + '/order?source=design&category=venue&style=chapel');
+    await page.getByText('Schloss Spiez', { exact: true }).waitFor({ timeout: 4000 });
+    const panel = page.locator('details');
+    expect(await panel.locator('li').count()).toBe(3);
+    const designLink = panel.getByRole('link', { name: /场地.*继续设计/ });
+    expect(await designLink.count()).toBe(1);
+    expect(await designLink.innerText()).toBe('场地');
+    expect(await designLink.locator('svg').count()).toBe(1);
+    const cancel = panel.getByRole('button', {name:'取消选择'}).first();
+    expect(await cancel.locator('svg').count()).toBe(1);
+    expect(await cancel.innerText()).toBe('');
+    for (const control of [cancel, designLink]) {
+      expect((await control.locator('svg').boundingBox()).width).toBe(16);
+      expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await panel.getByRole('region', { name: '场地', exact: true }).locator('h3').allTextContents()).toEqual(['主选项1', '灵感选项2']);
+    expect(await panel.locator('section').filter({has: page.locator('h3', {hasText:'灵感选项'})}).last().innerText()).toContain('香槟塔');
+    await panel.locator('summary').click();
+    expect(await panel.getByText('香槟塔').isVisible()).toBe(false);
+    await panel.locator('summary').click();
+    expect(await panel.getByText('香槟塔').isVisible()).toBe(true);
+    expect(await panel.locator('li img').count()).toBe(3);
+    const venue = panel.getByRole('button', { name: /施皮茨城堡/ });
+    expect(await venue.count()).toBe(1);
+    await venue.click();
+    const detail = page.getByRole('dialog');
+    await detail.locator('section p').first().waitFor({ timeout: 5000 });
+    expect(await detail.locator('#detail-name').innerText()).toBe('施皮茨城堡');
+    await detail.getByRole('button', { name: '关闭详情' }).click();
+    expect(await venue.evaluate(el => el === document.activeElement)).toBe(true);
+    await panel.getByRole('button', { name: /香槟塔/ }).click();
+    expect(await detail.innerText()).toContain('注入香槟');
+    await page.keyboard.press('Escape');
+    await venue.click();
+    await detail.getByRole('button', { name: '取消', exact: true }).click();
+    await page.reload();
+    await panel.getByText('香槟塔').waitFor({ timeout: 4000 });
+    expect(await venue.count()).toBe(0);
+    expect(await panel.locator('h3').allTextContents()).toEqual(['灵感选项2']);
+    const row = panel.locator('li').filter({ hasText: '香槟塔' });
+    await row.getByRole('button', {name:'取消选择'}).click({timeout:2000});
+    await row.getByText('保留').click();
+    await row.getByRole('button', {name:'取消选择'}).click();
+    await row.getByText('确认移除').click();
+    await page.reload();
+    await panel.getByText('切婚礼蛋糕').waitFor();
+    expect(await row.count()).toBe(0);
+    await designLink.click();
+    await page.waitForURL(url => url.searchParams.get('style') === 'chapel' && url.pathname.endsWith('/design'), { timeout: 4000 });
+  } finally { await page.close(); }
+});
+
+test('跨分类方案同时保留教堂和团队，取消团队不影响场地', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  page.setDefaultTimeout(6000);
+  try {
+    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    await page.evaluate(() => localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]'));
+    const card = page.locator('[data-categories] button').first();
+    const name = (await card.innerText()).trim();
+    await card.click();
+    await page.getByRole('button', {name:'加入', exact:true}).click();
+    await page.getByRole('link', {name:'我的方案'}).click();
+    await page.getByRole('region', {name:'婚礼团队'}).getByText(name, {exact:false}).first().waitFor();
+    const castle = page.getByText('Schloss Spiez', {exact:true});
+    await castle.waitFor();
+    await page.goto(server.url + '/order?source=design&category=venue&style=chapel');
+    await page.getByRole('region', {name:'婚礼团队'}).getByText(name, {exact:false}).first().click();
+    await page.getByRole('button', {name:'取消', exact:true}).click();
+    await page.reload();
+    await castle.waitFor();
+    expect(await page.getByRole('region', {name:'婚礼团队'}).count()).toBe(0);
+  } finally { await page.close(); }
+}, 30000);
+
+test('灵感对话可连续发送并保留跨轮选择', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 790 } });
+  page.setDefaultTimeout(3500);
+  try {
+    await page.goto(server.url + '/design?category=dresses&style=mermaid');
+    const input = page.getByRole('textbox');
+    await input.fill('想要蕾丝鱼尾裙');
+    await input.press('Enter');
+    const dialog = page.getByRole('dialog');
+    const field = dialog.getByRole('textbox');
+    await field.waitFor();
+    expect(await dialog.innerText()).not.toContain('想要蕾丝鱼尾裙');
+    await dialog.getByRole('status').waitFor();
+    const lace = dialog.getByRole('button', { name: /蕾丝/ });
+    await lace.click();
+    await field.fill('再加珍珠和长拖尾');
+    await field.press('Enter');
+    await dialog.getByRole('status').waitFor();
+    expect(await dialog.getByRole('button', { name: /珍珠/ }).count()).toBe(0);
+    expect(await field.inputValue()).toBe('');
+    await dialog.getByRole('button', { name: /珍珠/ }).waitFor();
+    expect(await dialog.innerText()).not.toContain('再加珍珠和长拖尾');
+    expect(await lace.getAttribute('aria-pressed')).toBe('false');
+    await field.fill('不要珍珠，换成刺绣');
+    await field.press('Enter');
+    await dialog.getByRole('button', { name: /刺绣/ }).waitFor();
+    expect(await dialog.getByRole('button', { name: /珍珠/ }).getAttribute('aria-pressed')).toBe('false');
+    await dialog.getByText('加入编排').click();
+    await page.getByText('长拖尾', { exact: true }).first().waitFor();
+  } finally { await page.close(); }
+});
+
+test('模块隔离：礼服标签不会出现在场地，方案保留归属', async () => {
+  const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  page.setDefaultTimeout(4500);
+  try {
+    const dress = server.url + '/design?category=dresses&style=mermaid';
+    await page.addInitScript(() => localStorage.setItem('verra.design.demo.v1', JSON.stringify([[], [], [], ['旧标签']])));
+    await page.goto(dress);
+    const input = page.getByRole('textbox');
+    await input.fill('安静，40人');
+    await input.press('Enter');
+    await page.getByText('加入编排').click();
+    await page.locator('[data-card]').first().waitFor();
+    await page.goto(server.url + '/design?category=venue&style=meadow');
+    await input.waitFor();
+    expect(await page.locator('[data-card]').count()).toBe(0);
+    await input.fill('靠湖');
+    await input.press('Enter');
+    await page.getByText('加入编排').click();
+    await page.getByText('我的方案').click();
+    for (const [name, label] of [['礼服','安静'],['场地','靠湖']]) {
+      await page.getByRole('region',{ name, exact:true }).getByText(label,{exact:true}).first().waitFor();
+    }
+    expect(await page.getByRole('region',{name:'婚礼编排'}).count()).toBe(0);
+    expect(await page.getByText('旧标签').count()).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('verra.design.demo.v1'))).toContain('旧标签');
+    await page.goto(dress);
+    await page.getByText('安静',{exact:true}).first().waitFor();
+    expect(await page.locator('[data-card]').count()).toBe(2);
+  } finally { await page.close(); }
+}, 25000);
+
+test('私密婚礼点击输入框直接打开空白灵感面板', async () => {
+  const page = await browser.newPage({viewport:{width:516,height:805}});
+  page.setDefaultTimeout(3500);
+  try {
+    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    const open = page.getByRole('textbox',{name:'自定义环节'});
+    const panel = page.getByRole('dialog');
+    await open.click();
+    await panel.getByText('您只管描述您的梦中婚礼',{exact:true}).waitFor();
+    expect(await panel.locator('[aria-pressed]').count()).toBe(0);
+    expect(await panel.getByRole('status').count()).toBe(0);
+    expect(await panel.getByText('加入编排').count()).toBe(0);
+    await panel.locator('picture img').waitFor();
+    expect(await panel.locator('picture img').evaluate(img => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
+    const field = panel.getByRole('textbox');
+    await field.fill('安静，40人');
+    await field.press('Enter');
+    await panel.getByText('加入编排').click();
+    await page.locator('[data-card]').first().waitFor();
+    await open.click();
+    await panel.getByText('您只管描述您的梦中婚礼',{exact:true}).waitFor();
+    expect(await panel.locator('[aria-pressed]').count()).toBe(0);
+  } finally { await page.close(); }
+});
+
+test('自定义标签在编排与方案中使用各模块首页主图', async () => {
+  const page = await browser.newPage({ viewport: {width:516,height:805} });
+  page.setDefaultTimeout(4500);
+  try {
+    const cases = [['flowers','summer','floral'],['dresses','mermaid','wedding-dress']];
+    await page.addInitScript(items => {
+      for (const [category] of items) localStorage.setItem('verra.design.catalog.' + category + '.plan', JSON.stringify([[],[],[],[category]]));
+    }, cases);
+    for (const [category,style,cover] of cases) {
+      await page.goto(server.url + '/design?category=' + category + '&style=' + style);
+      const img = page.locator('[data-card] img').first();
+      expect(await img.getAttribute('src')).toContain('/home/hero/cover-' + cover + '.jpg');
+      await img.evaluate(el => el.decode());
+      await img.click();
+      const sheet = page.getByRole('dialog',{name:'您的灵感'});
+      await sheet.getByText(category,{exact:true}).waitFor({timeout:1800});
+      expect((await sheet.boundingBox()).height).toBeCloseTo(805 * 0.7, 0);
+      expect((await sheet.locator('img').boundingBox()).height).toBeCloseTo(805 * 0.36, 0);
+      expect(await sheet.locator('img').count()).toBe(1);
+      expect(await sheet.locator('img').getAttribute('src')).toBe(await img.getAttribute('src'));
+      await sheet.locator('img').evaluate(el => el.decode());
+      expect(await sheet.locator('input, textarea').count()).toBe(0);
+      const cancel = sheet.getByRole('button',{name:'取消', exact:true});
+      const box = await cancel.boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(805);
+      await sheet.getByRole('button',{name:'关闭详情'}).click();
+      expect(await page.locator('[data-card]').count()).toBe(1);
+      await img.click();
+      await cancel.click();
+      await page.getByText('开始编排',{exact:false}).first().waitFor();
+      expect(await page.locator('[data-card]').count()).toBe(0);
+      await page.reload();
+      await img.waitFor();
+    }
+    await page.getByText('我的方案').click();
+    for (const [category,,cover] of cases) {
+      const img = page.locator('li').filter({hasText:category}).locator('img');
+      expect(await img.getAttribute('src')).toContain('/home/hero/cover-' + cover + '.jpg');
+    }
+  } finally { await page.close(); }
+}, 25000);
+
+test('首页底栏固定显示三个入口，不遮挡旅拍与页脚', async () => {
+  const page = await browser.newPage({viewport:{width:516,height:805}, reducedMotion:'reduce'});
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(server.url + '/#travel-photo');
+    const nav = page.getByRole('navigation',{name:'主导航'});
+    expect(await nav.getByRole('link').allTextContents()).toEqual(['首页','我的方案','我的']);
+    const bar = await nav.boundingBox();
+    expect(bar.x).toBeGreaterThanOrEqual(14);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(791);
+    expect(await nav.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('gradient');
+    const back = await page.locator('#travel-photo a[href="#home"]').boundingBox();
+    expect(back.y + back.height).toBeLessThanOrEqual(bar.y);
+    await nav.getByText('首页').click();
+    await page.waitForFunction(() => scrollY < 2);
+    await nav.getByText('我的方案').click();
+    await page.getByRole('heading',{name:'我的方案'}).waitFor();
+    await nav.getByText('我的',{exact:true}).click();
+    await page.getByRole('heading',{name:'注册信息'}).waitFor();
+    await page.getByRole('heading',{name:'我的账单'}).waitFor();
+    expect(await page.getByRole('heading',{name:'我的方案'}).count()).toBe(0);
+    expect(await nav.locator('[aria-current]').innerText()).toBe('我的');
+    await nav.getByText('首页').click();
+    await page.locator('#venues').waitFor();
+  } finally { await page.close(); }
+},25000);
+
+test('个人账户注册、刷新、退出和重新登录', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(5000);
+  const name = '灵感✨@' + crypto.randomUUID();
+  const password = '1';
+  try {
+    await page.goto(server.url + '/?tab=mine');
+    const button = name => page.getByRole('button',{name,exact:true});
+    const fill = async secret => {
+      await page.getByLabel('用户名',{exact:true}).fill(name);
+      await page.getByLabel('密码',{exact:true}).fill(secret);
+    };
+    const guest = button('暂未登录');
+    await guest.waitFor({timeout:2000});
+    expect(await button('登录账户').count()).toBe(0);
+    await guest.click();
+    await page.getByRole('dialog').getByRole('button',{name:'关闭'}).click();
+    await guest.click();
+    await button('注册').click();
+    await fill(password);
+    await page.getByLabel('确认密码').fill(password);
+    await button('创建账户').click();
+    await page.getByText(name,{exact:true}).waitFor();
+    await page.reload();
+    await button('退出登录').click();
+    await guest.click();
+    await button('注册').click();
+    await fill(password);
+    await page.getByLabel('确认密码').fill(password);
+    await button('创建账户').click();
+    const suggestion = page.getByRole('button',{name:/使用推荐用户名/});
+    await suggestion.click();
+    const alternative = await page.getByLabel('用户名',{exact:true}).inputValue();
+    expect(alternative).not.toBe(name);
+    expect(alternative.startsWith(name)).toBe(true);
+    await button('登录').click();
+    await fill('wrong-' + password);
+    await button('登录账户').click();
+    await page.getByText('用户名或密码不正确').waitFor();
+    await fill(password);
+    await button('登录账户').click();
+    await page.getByText(name,{exact:true}).waitFor();
+    await button('退出登录').click();
+    await page.reload();
+    await guest.waitFor();
+    expect(await page.getByRole('dialog').count()).toBe(0);
+  } finally { await page.close(); }
+},30000);
+
+test('方案加载期间骨架与真实缩略图对齐，标题不跳动', async () => {
+  const page = await browser.newPage({viewport:{width:516,height:805},reducedMotion:'reduce'});
+  page.setDefaultTimeout(4000);
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem('verra.design.chapels.v1','["schloss-spiez"]');
+      localStorage.setItem('verra.design.catalog.flowers.plan', JSON.stringify([[],[],[],['鲜艳']]));
+    });
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/design/chapels?*',async route => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(server.url+'/?tab=plans',{waitUntil:'domcontentloaded'});
+    const status = page.getByRole('status',{name:'正在读取方案'});
+    const thumbs = status.locator('[data-placeholder]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-placeholder]').length === 2);
+    const positions = nodes => nodes.evaluateAll(list=>list.map(node=>Math.round(node.getBoundingClientRect().top)));
+    const before = await positions(thumbs);
+    expect(before.length).toBe(2);
+    const summary = await page.getByRole('heading',{name:'我的方案'}).boundingBox();
+    release();
+    await page.getByText('Schloss Spiez',{exact:true}).waitFor();
+    expect(await positions(page.locator('main li img'))).toEqual(before);
+    expect(await page.getByRole('heading',{name:'我的方案'}).boundingBox()).toEqual(summary);
+    expect(await status.count()).toBe(0);
+    expect(await page.getByRole('link',{name:/^返回/}).count()).toBe(0);
+    const quotes = page.getByRole('button',{name:/报价商家/});
+    expect(await page.getByRole('heading',{name:'商家报价'}).count()).toBe(2);
+    expect(await quotes.count()).toBe(5);
+    expect(await page.getByText('设计与报价').count()).toBe(0);
+    await page.getByRole('button',{name:'收起场地'}).click();
+    expect(await quotes.count()).toBe(2);
+    expect(await page.getByRole('link',{name:'场地，继续设计'}).isVisible()).toBe(true);
+    await page.getByRole('button',{name:'展开场地'}).click();
+    expect(await quotes.count()).toBe(5);
+    expect(await page.getByRole('button',{name:'查看更多'}).count()).toBe(1);
+    const price = quotes.first().getByText('28,000',{exact:true});
+    expect(await price.evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 87, 51)');
+    const left = await quotes.first().boundingBox();
+    const right = await quotes.nth(1).boundingBox();
+    expect(right.y).toBe(left.y);
+    expect((await quotes.nth(2).boundingBox()).y).toBe(left.y);
+    expect(left.width).toBeLessThan(160);
+    expect((await quotes.nth(3).boundingBox()).width).toBeCloseTo(left.width, 0);
+    expect(right.x).toBeGreaterThan(left.x);
+    await quotes.nth(1).click();
+    await page.getByRole('dialog',{name:'湖岸花园'}).getByRole('button',{name:'关闭'}).click();
+    await quotes.first().click();
+    const merchant = page.getByRole('dialog',{name:'云畔庄园'});
+    await merchant.getByText('仅为示例，不计入账单。').waitFor();
+    await merchant.getByText('报价说明').waitFor();
+    await merchant.getByText(/仪式场地租用/).waitFor();
+    await merchant.getByText('商家介绍').waitFor();
+    await merchant.getByRole('button',{name:'关闭'}).click();
+    await page.getByRole('button',{name:'查看更多'}).first().click();
+    const list = page.getByRole('dialog',{name:'报价商家'});
+    const rows = list.locator('button[aria-haspopup="dialog"]');
+    const prices = async () => (await rows.allTextContents()).map(text => text.match(/¥[0-9,]+/)[0]);
+    const sortBy = name => list.getByRole('button',{name}).click();
+    await sortBy('价格从高到低');
+    expect(await prices()).toEqual(['¥32,000','¥28,000','¥23,800','¥19,800']);
+    await sortBy('价格从低到高');
+    expect(await prices()).toEqual(['¥19,800','¥23,800','¥28,000','¥32,000']);
+    await rows.first().click();
+    await page.getByRole('dialog',{name:'白石庭院'}).getByText(/庭院租用/).first().waitFor();
+    await page.keyboard.press('Escape');
+    await list.waitFor();
+    expect((await prices())[0]).toBe('¥19,800');
+    await sortBy('默认排序');
+    expect(await prices()).toEqual(['¥28,000','¥23,800','¥32,000','¥19,800']);
+    await list.getByRole('button',{name:'关闭'}).click();
+    await quotes.nth(3).click();
+    await page.getByRole('dialog',{name:'花序工作室'}).getByText(/新娘手捧花/).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    await page.goto(server.url+'/order?source=design&category=venue&style=chapel');
+    await page.getByText('Schloss Spiez',{exact:true}).waitFor();
+    expect(await quotes.count()).toBe(0);
+    expect(await page.getByRole('link',{name:'返回编排'}).count()).toBe(1);
+  } finally { await page.close(); }
+});
+
+test('方案入口返回原页面，刷新后仍保留来源', async () => {
+  const page = await browser.newPage({viewport:{width:516,height:805}});
+  page.setDefaultTimeout(3500);
+  try {
+    await page.addInitScript(() => localStorage.setItem('verra.design.chapels.v1.plan', JSON.stringify([[],[],[],['花门']])));
+    const order = '/order?source=design&category=venue&style=chapel';
+    for (const [path, name] of [[order,'返回编排'],[order,/场地.*继续设计/],['/?tab=plans',/场地.*继续设计/]]) {
+      await page.goto(server.url + path);
+      await page.getByRole('link',{name}).click();
+      await page.waitForURL(url => url.pathname.endsWith('/design'));
+      await page.reload();
+      await page.getByRole('button',{name:'返回我的方案'}).click();
+      await page.waitForURL(server.url + path);
+    }
+  } finally { await page.close(); }
+},30000);
+
+test('我的方案角标按商家去重，进入即清零并仅提示新报价', async () => {
+  const page = await browser.newPage({viewport:{width:516,height:805}});
+  page.setDefaultTimeout(3000);
+  try {
+    await page.goto(server.url + '/');
+    await page.evaluate(() => {
+      for (const key of ['verra.design.chapels.v1','verra.design.catalog.venue','verra.design.catalog.flowers']) {
+        localStorage.setItem(key+'.plan',JSON.stringify([[],[],[],['安静','鲜艳']]));
+      }
+    });
+    await page.reload();
+    const badge = page.locator('nav [data-quote-count]');
+    await badge.filter({hasText:/^6$/}).waitFor();
+    await page.locator('nav').getByText('我的方案').click();
+    await page.getByRole('heading',{name:'商家报价'}).first().waitFor();
+    expect(await badge.count()).toBe(0);
+    await page.locator('nav').getByText('首页').click();
+    await page.locator('#venues').waitFor();
+    await page.reload();
+    await page.evaluate(() => {
+      localStorage.setItem('verra.design.catalog.wine.plan',JSON.stringify([[],[],[],['红酒']]));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await badge.filter({hasText:/^2$/}).waitFor();
+    await page.goto(server.url + '/?tab=plans');
+    await page.getByText('长桌宴会').waitFor();
+    expect(await badge.count()).toBe(0);
+  } finally { await page.close(); }
+});
+
+test('首页屏外图片延迟请求，图片未完成时单击即可进入设计', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const images = [];
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route('**/*', async route => {
+      if (route.request().resourceType() !== 'image') return route.continue();
+      images.push(decodeURIComponent(route.request().url()));
+      await pending;
+      await route.abort();
+    });
+    await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#venues img').first().waitFor({timeout:3000});
+    expect(images.some(url => /cover-team|uploads\/crawled/.test(url))).toBe(false);
+    expect(images.find(url => url.includes('cover-destination'))).not.toContain('w=3840');
+    await page.locator('#venues a[href*="style=meadow"]').tap();
+    await page.waitForURL('**/design?category=venue&style=meadow', {waitUntil:'commit', timeout:10000});
+    release();
+    await page.goto(server.url + '/#wedding-team', {waitUntil:'domcontentloaded'});
+    await page.locator('#wedding-team li img').first().waitFor({timeout:5000});
+  } finally { release(); await page.close(); }
+});
+
+test('设计跳转不等网络响应就显示骨架，单次点击只发起一次导航', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  let requests = 0;
+  try {
+    await page.route('**/design?**', async route => {
+      requests++;
+      await pending;
+      await route.continue();
+    });
+    await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#venues a[href*="style=meadow"]').tap();
+    const skeleton = page.getByRole('status',{name:'设计页加载中'});
+    await skeleton.waitFor({timeout:1000});
+    expect(await skeleton.innerText()).toBe('');
+    expect(await skeleton.locator('[data-skeleton-card]').count()).toBe(4);
+    expect(await skeleton.locator('[class*="animate-spin"]').count()).toBe(0);
+    release();
+    await page.getByRole('button', {name:'返回首页'}).waitFor({timeout:8000});
+    expect(await skeleton.count()).toBe(0);
+    expect(requests).toBe(1);
+  } finally { release(); await page.close(); }
+});
+
+test('方案空态提供设计入口，窄屏按钮不被底栏遮挡', async () => {
+  const page = await browser.newPage({viewport:{width:320,height:568}});
+  try {
+    await page.goto(server.url+'/?tab=plans');
+    const start = page.getByRole('link',{name:'开始设计',exact:true});
+    await start.waitFor({timeout:3000});
+    for (const [width,height] of [[320,568],[516,805]]) {
+      await page.setViewportSize({width,height});
+      const box = await start.boundingBox();
+      expect(box.y+box.height).toBeLessThan((await page.locator('nav').boundingBox()).y);
+    }
+    await start.click();
+    await page.locator('#venues').waitFor();
+  } finally { await page.close(); }
+});
+
+test('首页横滑卡片隐藏滚动条并保留横向滚动', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  try {
+    await page.goto(server.url + '/');
+    const track = page.locator('#venue-preview ul');
+    const styles = await track.evaluate(node => [
+      getComputedStyle(node).scrollbarWidth,
+      getComputedStyle(node, '::-webkit-scrollbar').display,
+      getComputedStyle(node).overflowX,
+    ]);
+    expect(styles).toEqual(['none','none','auto']);
+    await track.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+    expect(await track.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  } finally { await page.close(); }
+});
+
+test('设计页隐藏滚动条且保留横滑和弹窗滚动', async () => {
+  const page = await browser.newPage({viewport:{width:320,height:568}});
+  try {
+    for (const path of ['/design','/design?category=venue&style=chapel']) {
+      await page.goto(server.url + path);
+      const rail = page.locator('[data-categories]').first();
+      await rail.waitFor();
+      expect(await rail.evaluate(el => { el.scrollLeft = el.scrollWidth; return el.scrollLeft; })).toBeGreaterThan(0);
+      await page.getByRole('button',{name:'查看全部主选项'}).click();
+      await page.locator('dialog[open]').first().waitFor();
+      const visible = await page.evaluate(() => [...document.querySelectorAll('html,body,main,main *,dialog,dialog *')]
+        .filter(el => el === document.documentElement || el.matches('dialog,textarea') || /auto|scroll/.test(getComputedStyle(el).overflow))
+        .filter(el => getComputedStyle(el).scrollbarWidth !== 'none' || getComputedStyle(el,'::-webkit-scrollbar').display !== 'none')
+        .map(el => el.tagName));
+      expect(visible).toEqual([]);
+    }
+  } finally { await page.close(); }
+});
+
+test('全站滚动条隐藏且页面仍可滚动', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:720}});
+  try {
+    for (const path of ['/', '/?tab=plans', '/?tab=mine', '/styles', '/listing', '/ota', '/order']) {
+      await page.goto(server.url + path, {waitUntil:'domcontentloaded'});
+      const exposed = await page.evaluate(() => Array.from(document.querySelectorAll('*'))
+        .filter(el => el === document.documentElement || el.matches('dialog,textarea') || /auto|scroll/.test(getComputedStyle(el).overflow))
+        .filter(el => getComputedStyle(el).scrollbarWidth !== 'none' || getComputedStyle(el,'::-webkit-scrollbar').display !== 'none')
+        .map(el => el.tagName));
+      expect({path,exposed}).toEqual({path,exposed:[]});
+      if (path === '/') {
+        await page.mouse.wheel(0, 720);
+        await page.waitForFunction(() => window.scrollY > 0, null, {timeout:2000});
+      }
+    }
+  } finally { await page.close(); }
+},30000);

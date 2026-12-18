@@ -1,0 +1,1183 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "欧婚纪 · 发布管理器 b641969",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/verravoile-release"
+    },
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/access": {
+      "get": {
+        "operationId": "access",
+        "summary": "读取当前身份",
+        "description": "无会话也返回 200。只有 admin 为 true 才可操作。",
+        "security": [
+          {},
+          {
+            "operator": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Identity"
+                },
+                "example": {
+                  "login": null,
+                  "admin": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "令牌登录",
+        "description": "令牌模式下可用。remember 仅接受布尔 true 开启七天会话，其余按八小时处理。托管模式拒绝非管理员。",
+        "security": [
+          {
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_]{20,300}$"
+                  },
+                  "remember": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              },
+              "example": {
+                "token": "EXAMPLE_NOT_A_REAL_TOKEN",
+                "remember": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Identity"
+                },
+                "example": {
+                  "login": "example",
+                  "admin": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "退出登录",
+        "description": "移除会话并清除 Cookie。",
+        "security": [
+          {
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/branches": {
+      "get": {
+        "operationId": "branches",
+        "summary": "可选分支",
+        "description": "pr 为关联的 PR 编号。已合并后删除的源分支仍可能在清单中。",
+        "security": [
+          {
+            "operator": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "pr": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "pr"
+                    ]
+                  }
+                },
+                "example": [
+                  {
+                    "name": "main",
+                    "pr": null
+                  }
+                ]
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/review/{number}": {
+      "get": {
+        "operationId": "review",
+        "summary": "读取 PR 审批",
+        "description": "number 为正整数。核对 head、merged、approved 和 blocked，执行前服务端再次检查。",
+        "security": [
+          {
+            "operator": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999999999
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                },
+                "example": {
+                  "number": 15,
+                  "branch": "example",
+                  "title": "示例",
+                  "url": "https://example.org/pull/15",
+                  "files": 2,
+                  "additions": 10,
+                  "deletions": 1,
+                  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "merged": false,
+                  "merge_sha": null,
+                  "reviewers": [],
+                  "approved": false,
+                  "blocked": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "operationId": "status",
+        "summary": "读取生产状态",
+        "description": "任务运行时 state 可为空。轮询 job.running，结束后检查 job.ok 和 message。",
+        "security": [
+          {
+            "operator": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                },
+                "example": {
+                  "project": "示例",
+                  "url": "https://example.org",
+                  "state": null,
+                  "job": {
+                    "action": "stage",
+                    "running": true,
+                    "message": "正在执行"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/action": {
+      "post": {
+        "operationId": "action",
+        "summary": "提交发布操作",
+        "description": "stage 的 value 传 PR 编号字符串。rollback 传十二位小写十六进制版本号。publish 开始放量，advance 提升比例，pause 暂停，promote 全量。后四者省略 value 或传空字符串。避免重复提交。",
+        "security": [
+          {
+            "operator": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              },
+              "example": {
+                "action": "stage",
+                "value": "15"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已受理，需轮询",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "外部服务或状态读取失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/actions/deploy": {
+      "get": {
+        "operationId": "getSourceDeployment",
+        "summary": "查询源码部署",
+        "description": "仅限配置匹配的 GitHub Actions 工作流。使用对应工作流身份查询。任务结束核对 ok，镜像成功时核对 sha 和 digest。",
+        "security": [
+          {
+            "actions": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "部署任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "running": true,
+                  "message": "正在执行"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postSourceDeployment",
+        "summary": "启动源码部署",
+        "description": "仅限配置匹配的 GitHub Actions 工作流。必须使用空请求体。",
+        "security": [
+          {
+            "actions": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "部署任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "running": true,
+                  "message": "正在执行"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据版本或部署任务冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/actions/deploy-image": {
+      "get": {
+        "operationId": "getImageDeployment",
+        "summary": "查询Docker 镜像部署",
+        "description": "仅限配置匹配的 GitHub Actions 工作流。使用对应工作流身份查询。任务结束核对 ok，镜像成功时核对 sha 和 digest。",
+        "security": [
+          {
+            "actions": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "部署任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "running": true,
+                  "message": "正在执行"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postImageDeployment",
+        "summary": "启动Docker 镜像部署",
+        "description": "仅限配置匹配的 GitHub Actions 工作流。严格匹配五个字段，最多 4800 字节。",
+        "security": [
+          {
+            "actions": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "imageDigest": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "imageId": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "archiveId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,19}$"
+                  },
+                  "archiveSha": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "archiveToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{20,4096}$"
+                  }
+                },
+                "required": [
+                  "imageDigest",
+                  "imageId",
+                  "archiveId",
+                  "archiveSha",
+                  "archiveToken"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "部署任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                },
+                "example": {
+                  "running": true,
+                  "message": "正在执行"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据版本或部署任务冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "operator": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "verra_operator"
+      },
+      "csrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token"
+      },
+      "actions": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "GitHub Actions OIDC"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OK": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "Identity": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "admin": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "login",
+          "admin"
+        ]
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "files": {
+            "type": "integer"
+          },
+          "additions": {
+            "type": "integer"
+          },
+          "deletions": {
+            "type": "integer"
+          },
+          "head": {
+            "type": "string"
+          },
+          "merged": {
+            "type": "boolean"
+          },
+          "merge_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "branch",
+          "title",
+          "url",
+          "files",
+          "additions",
+          "deletions",
+          "head",
+          "merged",
+          "merge_sha",
+          "reviewers",
+          "approved",
+          "blocked"
+        ]
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "stable": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "candidate": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "percent": {
+                    "type": "integer"
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "releases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "history": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "metrics": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "errors": {
+                        "type": "integer"
+                      },
+                      "minimum": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "errors",
+                      "minimum"
+                    ]
+                  }
+                },
+                "required": [
+                  "stable",
+                  "candidate",
+                  "percent",
+                  "since",
+                  "releases",
+                  "history",
+                  "metrics"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "job": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  },
+                  "state": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "action",
+                  "running",
+                  "message"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "project",
+          "url",
+          "state",
+          "job"
+        ]
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "sha": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "running",
+          "message"
+        ]
+      },
+      "Action": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "stage"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,9}$"
+              }
+            },
+            "required": [
+              "action",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "rollback"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{12}$"
+              }
+            },
+            "required": [
+              "action",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "enum": [
+                  "publish",
+                  "advance",
+                  "pause",
+                  "promote"
+                ]
+              },
+              "value": {
+                "const": ""
+              }
+            },
+            "required": [
+              "action"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

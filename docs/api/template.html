@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>欧婚纪 2.0 · 接口手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f3;color:#20382f;font:15px/1.7 system-ui,"PingFang SC",sans-serif}header{background:#15382d;color:#fff8e8;padding:36px 6%}header small{color:#e0ce9e;letter-spacing:.2em}h1{margin:8px 0;font:32px/1.5 Georgia,serif}main{display:grid;grid-template-columns:235px minmax(0,1fr);gap:40px;width:min(1120px,92%);margin:auto}nav{position:sticky;top:18px;align-self:start;padding-top:22px}a{color:inherit;text-decoration:none}nav a{display:block;border-bottom:1px solid #d3dfd6;padding:12px 4px}a:hover,summary{color:#12614b}article{border:1px solid #dde3da;border-radius:12px;background:white;margin:18px 0;padding:20px;scroll-margin-top:20px}section{padding-top:8px}h3{margin:0 0 14px;overflow-wrap:anywhere}h2{margin-bottom:8px}b{display:inline-block;background:#e6f2e9;color:#24664b;font:600 12px monospace;padding:5px 9px;margin-right:10px;border-radius:5px}pre,code{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.65 monospace}pre{background:#19342e;color:#fff9ec;padding:16px;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e4e9e3;text-align:left;vertical-align:top;padding:8px;overflow-wrap:anywhere}th{width:31%}summary{padding:8px 0;cursor:pointer}input{width:100%;padding:12px;border-radius:8px;border:1px solid #95ab9d;font:inherit}#count{color:#536e62;font-size:13px}footer{padding:40px 0}article:target{border-color:#97834e}
+@media(max-width:760px){main{display:block}nav{position:static}nav a{display:inline-block;margin-right:10px;font-size:13px}article{padding:12px}h1{font-size:26px}pre{font-size:12px}th,td{padding:6px 3px}}
+@media print{nav,script{display:none}main{display:block}article{break-inside:avoid}pre{color:black;background:white}}
+</style>
+<header><small>VERRA VOILE　 /　 API REFERENCE</small><h1>欧婚纪 2.0 · 接口手册</h1>主站 GraphQL　 /　 OTA 数据管理　 /　 发布管理</header>
+<main><nav><input type="search" id="filter" aria-label="搜索接口" placeholder="搜索路径、字段或错误码"><div id="count" role="status"></div><!--nav--></nav>
+<div><!--content--><footer>文档变更记录　·　2026-12-15　首次收录主站、OTA 管理和发布接口。示例仅供联调。</footer></div></main>
+<script>
+const filter=document.querySelector('#filter');
+filter.oninput=()=>{
+ const key=filter.value.trim().toLowerCase();
+ let total=0;
+ for(const section of document.querySelectorAll('section')){
+  const all=section.querySelector('h2').textContent.toLowerCase().includes(key);
+  for(const item of section.querySelectorAll('article')){
+   item.hidden=!all&&!item.textContent.toLowerCase().includes(key);
+   if(!item.hidden)total++;
+  }
+  section.hidden=!section.querySelector('article:not([hidden])');
+ }
+ document.querySelector('#count').textContent=key?total+' 条匹配':'';
+ for(const link of document.querySelectorAll('nav a'))link.style.display=document.querySelector(link.hash).hidden?'none':'';
+};
+</script></html>

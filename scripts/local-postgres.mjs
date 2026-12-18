@@ -1,10 +1,10 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
@@ -13,11 +13,13 @@ import { migrate } from '../db/migrate.mjs';
 import { importCatalog } from '../db/import-catalog.mjs';
 import { importOtaVenue } from '../db/import-ota.mjs';
 
+import { importChapels } from '../db/import-chapels.mjs';
+const persistent = process.argv.includes('--persistent');
 const exec = promisify(execFile);
 const containerImage = process.argv.find(arg => arg.startsWith('--container-image='))?.slice(18);
-const preview = process.argv.includes('--preview');
+const preview = persistent || process.argv.includes('--preview');
 const previewPort = process.argv.find(arg => arg.startsWith('--port='))?.slice(7) ?? '3045';
-const folder = await mkdtemp(join(tmpdir(), 'verra-postgres-'));
+const folder = persistent ? join(homedir(),'Library','Application Support','VerraVoile','local-pg') : await mkdtemp(join(tmpdir(), 'verra-postgres-'));
 async function freePort() {
   const socket = createServer().listen(0, '127.0.0.1');
   await once(socket, 'listening');
@@ -27,10 +29,15 @@ async function freePort() {
 }
 
 const port = await freePort();
-const password = randomBytes(18).toString('hex');
+await mkdir(folder,{recursive:true,mode:0o700});
+const secret = join(folder,'password');
+if (!existsSync(secret)) await writeFile(secret,randomBytes(18).toString('hex'),{mode:0o600,flag:'wx'});
+const password = await readFile(secret,'utf8');
 const postgres = new EmbeddedPostgres({
   databaseDir: join(folder, 'data'),
   port, user: 'postgres', password, persistent: true, autoRehydrateSymlinks: true,
+  authMethod: 'scram-sha-256',
+  postgresFlags: ['-c','listen_addresses=127.0.0.1','-c','unix_socket_directories='],
   onLog: () => {},
 });
 const databaseUrl = `postgresql://postgres:${password}@127.0.0.1:${port}/postgres`;
@@ -49,7 +56,7 @@ process.on('SIGINT', stopChild);
 process.on('SIGTERM', stopChild);
 
 try {
-  await postgres.initialise();
+  if (!existsSync(join(folder,'data','PG_VERSION'))) await postgres.initialise();
   await postgres.start();
   started = true;
   const catalog = JSON.parse(await readFile(new URL('../db/data/venue-catalog.json', import.meta.url), 'utf8'));
@@ -62,9 +69,12 @@ try {
   const pool = new pg.Pool({ connectionString: databaseUrl });
   try {
     await migrate(pool);
-    await importCatalog(pool, catalog);
+    const seed = !persistent || !(await pool.query('SELECT 1 FROM venue_styles LIMIT 1')).rowCount;
+    if (seed) await importCatalog(pool, catalog);
     const ota = JSON.parse(await readFile(new URL('../db/data/ota-pascalette.json', import.meta.url), 'utf8'));
-    await importOtaVenue(pool, ota);
+    if (seed) await importOtaVenue(pool, ota);
+    await importChapels(pool);
+    if (persistent) console.log((await pool.query('SELECT count(*) AS profiles FROM venue_design_profiles')).rows);
   } finally {
     await pool.end();
   }
@@ -72,7 +82,9 @@ try {
   if (preview && env.OTA_ADMIN_PASSWORD) env.OTA_ADMIN_DATABASE_URL = databaseUrl;
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
-  if (containerImage) {
+  if (persistent && process.argv.includes('--check')) {
+    console.log('Database checked');
+  } else if (containerImage) {
     const port = await freePort();
     const origin = 'http://127.0.0.1:' + port;
     const { stdout } = await exec('docker', [
@@ -85,6 +97,8 @@ try {
     } finally {
       await exec('docker', ['stop', container]);
     }
+  } else if (persistent) {
+    process.exitCode = await run('npm', ['run','dev:web','--','--hostname','127.0.0.1','--port',previewPort], env);
   } else if (preview) {
     process.exitCode = await run(process.execPath, [
       'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', previewPort,
@@ -96,5 +110,5 @@ try {
   }
 } finally {
   if (started) await postgres.stop();
-  await rm(folder, { recursive: true, force: true });
+  if (!persistent) await rm(folder, { recursive: true, force: true });
 }

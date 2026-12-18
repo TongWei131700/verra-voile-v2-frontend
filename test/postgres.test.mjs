@@ -29,14 +29,19 @@ test('DB-01/02/03 重跑迁移和正式目录导入保持 ID，坏批次原子�
   await migrate(database);
   await migrate(database);
   await importCatalog(database, catalog);
+  const revision = async () => BigInt((await database.query('SELECT revision FROM catalog_revision')).rows[0].revision);
+  const before = await revision();
   const initial = await database.query('SELECT id, name FROM venues ORDER BY id');
   await importCatalog(database, catalog);
   expect((await database.query('SELECT id, name FROM venues ORDER BY id')).rows).toEqual(initial.rows);
 
+  const committed = await revision();
+  expect(committed).toBeGreaterThan(before);
   const invalid = structuredClone(catalog);
   invalid.styles[0].venues[0].name = '应回滚的名字';
   invalid.styles[0].venues[1].photos = ['file:///invalid'];
   await expect(importCatalog(database, invalid)).rejects.toThrow('Invalid catalog image');
   expect((await database.query('SELECT id, name FROM venues ORDER BY id')).rows).toEqual(initial.rows);
+  expect(await revision()).toBe(committed);
   await expect(database.query('INSERT INTO venue_styles(slug,name,description,compact_description,summary,icon_key,hero_url,position,is_default) SELECT slug || \'-dup\',name,description,compact_description,summary,icon_key,hero_url,99,true FROM venue_styles WHERE is_default')).rejects.toMatchObject({ code: '23505' });
 });

@@ -1,0 +1,913 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "欧婚纪 · OTA 数据管理（开发分支）",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    },
+    {
+      "url": "/verravoile"
+    }
+  ],
+  "paths": {
+    "/api/admin/ota": {
+      "get": {
+        "operationId": "readOtaAdmin",
+        "summary": "读取场地清单或文档",
+        "description": "不传 key 返回已发布的场地清单。传 configuration 读取配置，传场地 slug 读取详情。revision 是字符串，初始为 0，history 按新到旧最多十条。",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "example": "configuration"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "清单或完整文档",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string",
+                            "maxLength": 120,
+                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name"
+                        ]
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  ]
+                },
+                "example": {
+                  "key": "configuration",
+                  "revision": "21",
+                  "data": [
+                    {
+                      "id": "venue",
+                      "name": "场地",
+                      "options": [
+                        {
+                          "id": 1,
+                          "title": "花园",
+                          "question": "是否安排花园仪式？",
+                          "imageUrl": "/ota/configuration/1.jpg"
+                        }
+                      ]
+                    }
+                  ],
+                  "history": [
+                    {
+                      "id": "21",
+                      "at": "2026-12-15T03:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "密码错误或登录已失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "未配置或暂时不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "writeOtaAdmin",
+        "summary": "登录、退出或保存完整文档",
+        "description": "login 和 logout 返回 ok。save 必须携带管理员 Cookie、原 revision 和完整 data，成功返回新文档。409 时重新读取并人工合并。保存会替换整组数据，不能只提交差异。",
+        "security": [
+          {},
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "http://localhost:3000"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Login"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Logout"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Save"
+                  }
+                ]
+              },
+              "examples": {
+                "login": {
+                  "value": {
+                    "action": "login",
+                    "password": "<管理员密码>"
+                  }
+                },
+                "logout": {
+                  "value": {
+                    "action": "logout"
+                  }
+                },
+                "save": {
+                  "value": {
+                    "action": "save",
+                    "key": "configuration",
+                    "revision": "20",
+                    "data": [
+                      {
+                        "id": "venue",
+                        "name": "场地",
+                        "options": [
+                          {
+                            "id": 1,
+                            "title": "花园",
+                            "question": "是否安排花园仪式？",
+                            "imageUrl": "/ota/configuration/1.jpg"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "会话操作结果或保存后的文档",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OK"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  ]
+                },
+                "example": {
+                  "key": "configuration",
+                  "revision": "21",
+                  "data": [
+                    {
+                      "id": "venue",
+                      "name": "场地",
+                      "options": [
+                        {
+                          "id": 1,
+                          "title": "花园",
+                          "question": "是否安排花园仪式？",
+                          "imageUrl": "/ota/configuration/1.jpg"
+                        }
+                      ]
+                    }
+                  ],
+                  "history": [
+                    {
+                      "id": "21",
+                      "at": "2026-12-15T03:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、请求大小或格式错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "密码错误或登录已失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "来源、身份或权限不符",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "路由或资源不存在，或请求媒体类型不受支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "数据版本或部署任务冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "请求体过大",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "需要 application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "业务字段校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "请求过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "未配置或暂时不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "admin": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "verra_ota_admin"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OK": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "Configuration": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "模块 ID",
+              "minLength": 1,
+              "maxLength": 6000,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "description": "模块名称",
+              "minLength": 1,
+              "maxLength": 6000
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "description": "卡片 ID"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "卡片名称",
+                    "minLength": 1,
+                    "maxLength": 6000
+                  },
+                  "question": {
+                    "type": "string",
+                    "description": "咨询问题",
+                    "minLength": 1,
+                    "maxLength": 6000
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "description": "卡片图片。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址",
+                    "minLength": 1,
+                    "maxLength": 6000
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "question",
+                  "imageUrl"
+                ],
+                "description": "配置卡片"
+              },
+              "minItems": 1,
+              "maxItems": 150,
+              "description": "卡片"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "options"
+          ],
+          "description": "模块"
+        },
+        "minItems": 1,
+        "maxItems": 150,
+        "description": "配置模块"
+      },
+      "Venue": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "中文名称",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "originalName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 6000,
+            "description": "原文名称"
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "国家代码",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "region": {
+            "type": "string",
+            "description": "地区",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "city": {
+            "type": "string",
+            "description": "城市",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "tagline": {
+            "type": "string",
+            "description": "封面简介",
+            "minLength": 1,
+            "maxLength": 6000
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "介绍段落",
+              "minLength": 1,
+              "maxLength": 6000
+            },
+            "minItems": 1,
+            "maxItems": 150,
+            "description": "场地介绍"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "名称",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "english": {
+                  "type": "string",
+                  "description": "英文名称",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": "条目",
+                    "minLength": 1,
+                    "maxLength": 6000
+                  },
+                  "minItems": 1,
+                  "maxItems": 150,
+                  "description": "特色条目"
+                }
+              },
+              "required": [
+                "name",
+                "english",
+                "items"
+              ],
+              "description": "特色分组"
+            },
+            "minItems": 1,
+            "maxItems": 150,
+            "description": "场地特色"
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "street": {
+                "type": "string",
+                "description": "街道地址",
+                "minLength": 1,
+                "maxLength": 6000
+              },
+              "locality": {
+                "type": "string",
+                "description": "地区与邮编",
+                "minLength": 1,
+                "maxLength": 6000
+              }
+            },
+            "required": [
+              "street",
+              "locality"
+            ],
+            "description": "地址"
+          },
+          "mapUrl": {
+            "type": "string",
+            "description": "地图链接",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "^https://"
+          },
+          "websiteUrl": {
+            "type": "string",
+            "description": "官网链接",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "^https://"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "来源链接",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "^https://"
+          },
+          "cover": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址",
+                "minLength": 1,
+                "maxLength": 6000
+              },
+              "alt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 6000,
+                "description": "替代文字"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "宽度（像素）"
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "高度（像素）"
+              }
+            },
+            "required": [
+              "url",
+              "width",
+              "height"
+            ],
+            "description": "封面"
+          },
+          "portrait": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址",
+                "minLength": 1,
+                "maxLength": 6000
+              },
+              "alt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 6000,
+                "description": "替代文字"
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "宽度（像素）"
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647,
+                "description": "高度（像素）"
+              }
+            },
+            "required": [
+              "url",
+              "width",
+              "height"
+            ],
+            "description": "头像"
+          },
+          "gallery": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址",
+                  "minLength": 1,
+                  "maxLength": 6000
+                },
+                "alt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 6000,
+                  "description": "替代文字"
+                },
+                "width": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647,
+                  "description": "宽度（像素）"
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647,
+                  "description": "高度（像素）"
+                }
+              },
+              "required": [
+                "url",
+                "width",
+                "height"
+              ],
+              "description": "图集照片"
+            },
+            "minItems": 1,
+            "maxItems": 150,
+            "description": "图集"
+          }
+        },
+        "required": [
+          "name",
+          "countryCode",
+          "region",
+          "city",
+          "tagline",
+          "about",
+          "features",
+          "address",
+          "mapUrl",
+          "websiteUrl",
+          "sourceUrl",
+          "cover",
+          "portrait",
+          "gallery"
+        ],
+        "description": "场地详情"
+      },
+      "Document": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "const": "configuration"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Configuration"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "at"
+                  ]
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "key",
+              "data",
+              "revision",
+              "history"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "not": {
+                  "const": "configuration"
+                }
+              },
+              "data": {
+                "$ref": "#/components/schemas/Venue"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "at"
+                  ]
+                },
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "key",
+              "data",
+              "revision",
+              "history"
+            ]
+          }
+        ]
+      },
+      "Save": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "save"
+              },
+              "key": {
+                "const": "configuration"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Configuration"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              }
+            },
+            "required": [
+              "action",
+              "key",
+              "data",
+              "revision"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "const": "save"
+              },
+              "key": {
+                "type": "string",
+                "maxLength": 120,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "not": {
+                  "const": "configuration"
+                }
+              },
+              "data": {
+                "$ref": "#/components/schemas/Venue"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              }
+            },
+            "required": [
+              "action",
+              "key",
+              "data",
+              "revision"
+            ]
+          }
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "const": "login"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "password"
+        ]
+      },
+      "Logout": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "const": "logout"
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  }
+}

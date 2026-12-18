@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { GraphQLError } from 'graphql';
-import { database } from './database';
+import { cachedPublic, database } from './database';
 import { publicAsset } from '../utils/public-asset';
 import type { ListingVenuesInput } from '../graphql/generated';
 
@@ -8,7 +8,11 @@ function image(url: string, alt = '') {
   return { url: url.startsWith('/') ? publicAsset(url as `/${string}`) : url, alt };
 }
 
-export async function homeStyleCards() {
+export function homeStyleCards() {
+  return cachedPublic('homeStyleCards', 30, loadHomeStyleCards);
+}
+
+async function loadHomeStyleCards() {
   const { rows } = await database().query(`
     SELECT card.*, style.slug AS target
     FROM home_style_cards card
@@ -21,7 +25,11 @@ export async function homeStyleCards() {
   }));
 }
 
-export async function listingStyles() {
+export function listingStyles() {
+  return cachedPublic('listingStyles', 30, loadListingStyles);
+}
+
+async function loadListingStyles() {
   const { rows } = await database().query(`
     SELECT style.*, COALESCE(options.countries, '[]') AS countries
     FROM venue_styles style
@@ -67,6 +75,12 @@ export async function listingVenues({ input }: { input: ListingVenuesInput }) {
       invalidInput('Invalid cursor');
     }
   }
+  const load = () => loadPage(styleSlug, countryCode, search, sort, first, offset, scope);
+  return search || offset ? load() : cachedPublic(`listing:${scope}:${first}`, 5, load);
+}
+
+async function loadPage(styleSlug: string, countryCode: string | null, search: string,
+  sort: ListingVenuesInput['sort'], first: number, offset: number, scope: string) {
   const pool = database();
   const { rows: styles } = await pool.query('SELECT id FROM venue_styles WHERE slug = $1 AND published', [styleSlug]);
   if (!styles.length) invalidInput('Unknown venue style');

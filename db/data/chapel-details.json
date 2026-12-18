@@ -1,0 +1,1170 @@
+[
+  {
+    "slug": "schloss-spiez",
+    "sourceUrl": "https://europewedding.cn/destinations/schloss-spiez",
+    "name": "施皮茨城堡",
+    "originalName": "Schloss Spiez",
+    "country": "瑞士",
+    "city": "施皮茨",
+    "style": "chapel",
+    "editorialFeature": "城堡教堂",
+    "capacityRaw": "Up to 150 guests",
+    "venueMaxCandidate": 150,
+    "chapelSeats": null,
+    "priceFrom": 8000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-000.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-001.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-002.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-003.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-005.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-007.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-004.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-006.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-spiez/ss-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式空间",
+        "items": [
+          "城堡教堂，湖山全景",
+          "城堡公园户外仪式",
+          "历史祭坛与管风琴"
+        ]
+      },
+      {
+        "title": "接待空间",
+        "items": [
+          "花园大厅（Gartensaal）",
+          "城堡公园户外餐前酒会",
+          "城堡露台，全景视野"
+        ]
+      },
+      {
+        "title": "服务",
+        "items": [
+          "专属婚礼协调员",
+          "内部餐饮合作伙伴",
+          "适合摄影的场地"
+        ]
+      },
+      {
+        "title": "位置",
+        "items": [
+          "距施皮茨火车站步行5分钟",
+          "距伯尔尼和因特拉肯交通便利",
+          "免费停车"
+        ]
+      }
+    ],
+    "address": "Schlossstrasse 16, 3700 Spiez, Switzerland",
+    "map": "https://www.google.com/maps/search/Schloss%20Spiez%2C%20%E6%96%BD%E7%9A%AE%E8%8C%A8%2C%20%E7%91%9E%E5%A3%AB",
+    "code": "CH"
+  },
+  {
+    "slug": "orchardleigh-estate",
+    "sourceUrl": "https://europewedding.cn/destinations/orchardleigh-estate",
+    "name": "奥查德利庄园",
+    "originalName": "Orchardleigh Estate",
+    "country": "英国",
+    "city": "弗罗姆",
+    "style": "chapel",
+    "editorialFeature": "烛光岛屿教堂",
+    "capacityRaw": "60-250",
+    "venueMaxCandidate": 250,
+    "chapelSeats": null,
+    "priceFrom": 8889,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-003.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-004.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-005.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-006.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-008.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-010.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-007.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-009.jpg",
+      "https://europewedding.cn/uploads/crawled/orchardleigh-estate/oce-011.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "婚礼场地",
+        "items": [
+          "烛光岛屿教堂",
+          "庄园花园与湖畔仪式区",
+          "60-250 人独享使用"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "Orchardleigh 城堡（12 间客房）",
+          "Mutry Lodge（7 间客房）",
+          "船屋新婚套房",
+          "8-70 间华丽客房"
+        ]
+      },
+      {
+        "title": "餐饮与服务",
+        "items": [
+          "专属婚礼协调员",
+          "免费品酒（2 位）",
+          "DJ 与乐队设施",
+          "庄园内餐厅"
+        ]
+      },
+      {
+        "title": "休闲活动",
+        "items": [
+          "免费高尔夫与钓鱼",
+          "射击活动",
+          "直升机/豪车接送",
+          "烟花与彩纸欢迎"
+        ]
+      }
+    ],
+    "address": "Orchardleigh House, Frome, BA11 2PB",
+    "map": "https://www.google.com/maps/search/Orchardleigh%20Estate%2C%20%E5%BC%97%E7%BD%97%E5%A7%86%2C%20%E8%8B%B1%E5%9B%BD",
+    "code": "GB"
+  },
+  {
+    "slug": "alsos-nimfon",
+    "sourceUrl": "https://europewedding.cn/destinations/alsos-nimfon",
+    "name": "宁芙丛林",
+    "originalName": "Alsos Nimfon",
+    "country": "希腊",
+    "city": "奥罗波斯",
+    "style": "chapel",
+    "editorialFeature": "石砌小教堂",
+    "capacityRaw": "50-850",
+    "venueMaxCandidate": 850,
+    "chapelSeats": null,
+    "priceFrom": 5700,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-000.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-055.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-056.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-001.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-003.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-006.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-002.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-004.jpg",
+      "https://europewedding.cn/uploads/crawled/alsos-nimfon/an-007.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式与宴会空间",
+        "items": [
+          "玻璃幕墙宴会厅（可切换室内/户外）",
+          "室内可容纳500位就座宾客",
+          "户外可容纳750位宾客",
+          "石砌教堂——圣康斯坦丁诺斯与埃莱尼",
+          "户外舞池",
+          "石材迎宾酒吧",
+          "休息区配凉亭床"
+        ]
+      },
+      {
+        "title": "住宿与便利设施",
+        "items": [
+          "豪华套房（含私人花园）",
+          "10间休息室 + 1间无障碍卫生间",
+          "全套卫浴设施",
+          "小厨房、空调、平板电视",
+          "轮椅无障碍通行",
+          "私人停车场（闭路监控）",
+          "备用发电机"
+        ]
+      },
+      {
+        "title": "服务与餐饮",
+        "items": [
+          "桌椅、餐具、玻璃器皿、桌布",
+          "场地布置与清理",
+          "婚礼蛋糕",
+          "蛋糕切分与甜点服务",
+          "专业服务器团队",
+          "开放式酒吧 / 签名饮品",
+          "大理石与可丽耐自助餐台"
+        ]
+      },
+      {
+        "title": "户外特色",
+        "items": [
+          "30,000㎡私人庄园",
+          "马拉松纳斯湖景观",
+          "私人泳池",
+          "郁郁葱葱的花园",
+          "户外鸡尾酒吧",
+          "舞池与休息区",
+          "繁茂树木与自然景观"
+        ]
+      }
+    ],
+    "address": "Palea Ethniki Odos Athinon Thessalonikis, Oropos",
+    "map": "https://www.google.com/maps/search/Alsos%20Nimfon%2C%20%E5%A5%A5%E7%BD%97%E6%B3%A2%E6%96%AF%2C%20%E5%B8%8C%E8%85%8A",
+    "code": "GR"
+  },
+  {
+    "slug": "kasteel-de-haar",
+    "sourceUrl": "https://europewedding.cn/destinations/kasteel-de-haar",
+    "name": "德哈尔城堡",
+    "originalName": "Kasteel de Haar",
+    "country": "荷兰",
+    "city": "哈泽伊伦斯",
+    "style": "chapel",
+    "editorialFeature": "彩窗教堂",
+    "capacityRaw": "95 guests",
+    "venueMaxCandidate": 95,
+    "chapelSeats": null,
+    "priceFrom": 10795,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/kasteel-de-haar/kd-001.jpg",
+      "https://europewedding.cn/uploads/crawled/kasteel-de-haar/kd-002.jpg",
+      "https://europewedding.cn/uploads/crawled/kasteel-de-haar/kd-003.jpg",
+      "https://europewedding.cn/uploads/crawled/kasteel-de-haar/kd-004.jpg",
+      "https://europewedding.cn/uploads/crawled/kasteel-de-haar/kd-005.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "设施服务",
+        "items": [
+          "专属婚礼团队",
+          "城堡花园",
+          "英式景观公园",
+          "专属摄影场地"
+        ]
+      },
+      {
+        "title": "餐饮",
+        "items": [
+          "马车厅晚宴",
+          "咖啡茶点招待",
+          "婚礼蛋糕服务"
+        ]
+      },
+      {
+        "title": "活动空间",
+        "items": [
+          "城堡教堂",
+          "玫瑰花园",
+          "罗马花园",
+          "浪漫桥",
+          "马车厅"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "马车师小屋准备间",
+          "周边酒店推荐",
+          "新娘准备套房"
+        ]
+      }
+    ],
+    "address": "Kasteellaan 1, 3455 RR Haarzuilens",
+    "map": "https://www.google.com/maps/search/Kasteel%20de%20Haar%2C%20%E5%93%88%E6%B3%BD%E4%BC%8A%E4%BC%A6%E6%96%AF%2C%20%E8%8D%B7%E5%85%B0",
+    "code": "NL"
+  },
+  {
+    "slug": "buergenstock-resort",
+    "sourceUrl": "https://europewedding.cn/destinations/buergenstock-resort",
+    "name": "布尔根施托克度假村",
+    "originalName": "Bürgenstock Resort",
+    "country": "瑞士",
+    "city": "奥布布尔根",
+    "style": "chapel",
+    "editorialFeature": "悬崖教堂",
+    "capacityRaw": "Up to 300 guests",
+    "venueMaxCandidate": 300,
+    "chapelSeats": null,
+    "priceFrom": 20000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-000.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-001.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-002.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-003.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-005.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-007.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-004.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-006.jpg",
+      "https://europewedding.cn/uploads/crawled/buergenstock-resort/bs-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式空间",
+        "items": [
+          "悬崖教堂，湖景全景",
+          "湖景宴会厅（室内）",
+          "宫殿大厅（大型宴会厅）",
+          "钻石穹顶（户外星空帐篷）"
+        ]
+      },
+      {
+        "title": "接待与餐饮",
+        "items": [
+          "米其林星级餐厅可选",
+          "Spices Kitchen 开放厨房体验",
+          "湖景酒吧与休息室",
+          "Verbena 餐厅与酒吧"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "5家酒店共167间客房与套房",
+          "总统套房，全景视野",
+          "湖景套房，配私人露台"
+        ]
+      },
+      {
+        "title": "休闲活动",
+        "items": [
+          "高山水疗中心，无边际泳池",
+          "高山高尔夫球场（18洞）",
+          "私人缆车至湖岸",
+          "哈梅特施万德电梯（欧洲最高）"
+        ]
+      }
+    ],
+    "address": "Bürgenstock, 6363 Obbürgen, Switzerland",
+    "map": "https://www.google.com/maps/search/B%C3%BCrgenstock%20Resort%2C%20%E5%A5%A5%E5%B8%83%E5%B8%83%E5%B0%94%E6%A0%B9%2C%20%E7%91%9E%E5%A3%AB",
+    "code": "CH"
+  },
+  {
+    "slug": "villa-di-maiano",
+    "sourceUrl": "https://europewedding.cn/destinations/villa-di-maiano",
+    "name": "马亚诺别墅",
+    "originalName": "Villa di Maiano",
+    "country": "意大利",
+    "city": "菲耶索莱",
+    "style": "chapel",
+    "editorialFeature": "私人小教堂",
+    "capacityRaw": "2-300",
+    "venueMaxCandidate": 300,
+    "chapelSeats": null,
+    "priceFrom": 10000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-000.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-001.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-002.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-003.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-005.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-007.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-004.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-006.jpg",
+      "https://europewedding.cn/uploads/crawled/villa-di-maiano/vdm-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "婚礼场地",
+        "items": [
+          "意大利花园",
+          "私人小教堂",
+          "挂毯厅",
+          "红色厅",
+          "宴会厅",
+          "马车厅",
+          "台球厅",
+          "全景露台"
+        ]
+      },
+      {
+        "title": "婚礼服务",
+        "items": [
+          "仪式接待会",
+          "室内/室外选择",
+          "婚礼策划协助"
+        ]
+      },
+      {
+        "title": "历史特色",
+        "items": [
+          "15世纪壁画",
+          "古董家具",
+          "精美挂毯收藏"
+        ]
+      },
+      {
+        "title": "位置与景观",
+        "items": [
+          "佛罗伦萨全景",
+          "菲耶索莱山丘",
+          "托斯卡纳田园风光"
+        ]
+      }
+    ],
+    "address": "Via del Salviatino 1, Fiesole, Florence",
+    "map": "https://www.google.com/maps/search/Villa%20di%20Maiano%2C%20%E8%8F%B2%E8%80%B6%E7%B4%A2%E8%8E%B1%2C%20%E6%84%8F%E5%A4%A7%E5%88%A9",
+    "code": "IT"
+  },
+  {
+    "slug": "zoetry-mallorca",
+    "sourceUrl": "https://europewedding.cn/destinations/zoetry-mallorca",
+    "name": "Zoëtry马略卡酒店",
+    "originalName": "Zoëtry Mallorca",
+    "country": "西班牙",
+    "city": "尤赫马霍尔",
+    "style": "chapel",
+    "editorialFeature": "新哥特式教堂",
+    "capacityRaw": "300",
+    "venueMaxCandidate": 300,
+    "chapelSeats": null,
+    "priceFrom": 8000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_01.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_02.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_03.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_04.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_06.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_08.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_05.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_07.jpeg",
+      "https://europewedding.cn/uploads/crawled/zoetry-mallorca/zm_09.jpeg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式与宴会场地",
+        "items": [
+          "新哥特式教堂",
+          "15世纪风车",
+          "优雅宴会厅",
+          "帐篷装饰区"
+        ]
+      },
+      {
+        "title": "餐饮服务",
+        "items": [
+          "定制婚礼菜单",
+          "专业厨师团队",
+          "精致餐桌布置"
+        ]
+      },
+      {
+        "title": "设施与服务",
+        "items": [
+          "90间翻新客房",
+          "14世纪庄园建筑",
+          "婚礼协调师",
+          "迷人花园",
+          "个性化套餐"
+        ]
+      }
+    ],
+    "address": null,
+    "map": "https://www.google.com/maps/search/Zo%C3%ABtry%20Mallorca%2C%20%E5%B0%A4%E8%B5%AB%E9%A9%AC%E9%9C%8D%E5%B0%94%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  },
+  {
+    "slug": "dragsholm-slot",
+    "sourceUrl": "https://europewedding.cn/destinations/dragsholm-slot",
+    "name": "德拉格斯霍尔姆城堡",
+    "originalName": "Dragsholm Slot",
+    "country": "丹麦",
+    "city": "赫勒乌",
+    "style": "chapel",
+    "editorialFeature": "城堡教堂",
+    "capacityRaw": "120",
+    "venueMaxCandidate": 120,
+    "chapelSeats": null,
+    "priceFrom": 18000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-001.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-002.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-003.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-004.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-006.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-008.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-005.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-007.jpg",
+      "https://europewedding.cn/uploads/crawled/dragsholm-slot/ds-009.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "设施服务",
+        "items": [
+          "米其林星级餐厅",
+          "城堡教堂",
+          "免费停车"
+        ]
+      },
+      {
+        "title": "餐饮",
+        "items": [
+          "三家餐厅",
+          "鸡尾酒吧",
+          "酒窖"
+        ]
+      },
+      {
+        "title": "活动空间",
+        "items": [
+          "城堡宴会厅",
+          "优雅露台",
+          "葡萄园"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "41间特色客房",
+          "蜜月套房"
+        ]
+      }
+    ],
+    "address": "Dragsholm Allé 1, 4534 Hørve, Denmark",
+    "map": "https://www.google.com/maps/search/Dragsholm%20Slot%2C%20%E8%B5%AB%E5%8B%92%E4%B9%8C%2C%20%E4%B8%B9%E9%BA%A6",
+    "code": "DK"
+  },
+  {
+    "slug": "la-masia-alt-penedes",
+    "sourceUrl": "https://europewedding.cn/destinations/la-masia-alt-penedes",
+    "name": "拉马西亚庄园",
+    "originalName": "La Masia Alt Penedès",
+    "country": "西班牙",
+    "city": "巴塞罗那·蓬顿斯",
+    "style": "chapel",
+    "editorialFeature": "罗马式小教堂",
+    "capacityRaw": "50",
+    "venueMaxCandidate": 50,
+    "chapelSeats": null,
+    "priceFrom": 50,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-000.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-001.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-002.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-003.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-005.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-007.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-004.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-006.jpg",
+      "https://europewedding.cn/uploads/crawled/la-masia-alt-penedes/lm-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "婚礼场地",
+        "items": [
+          "50米长带顶棚露台，攀援玫瑰环绕",
+          "壮美山景全景",
+          "花园帐篷区域，可容纳50位宾客",
+          "11世纪罗马式小教堂",
+          "量身定制的活动策划"
+        ]
+      },
+      {
+        "title": "住宿设施",
+        "items": [
+          "4间双人客房",
+          "可容纳最多8位客人",
+          "乡村风格与自然环境"
+        ]
+      },
+      {
+        "title": "餐饮与服务",
+        "items": [
+          "有机本地美食定制",
+          "注重细节和装饰",
+          "适合亲密小型婚礼"
+        ]
+      }
+    ],
+    "address": "Cami Sant Joan, s/n, La Masia Alt Penedes, Pontons, 08738",
+    "map": "https://www.google.com/maps/search/La%20Masia%20Alt%20Pened%C3%A8s%2C%20%E5%B7%B4%E5%A1%9E%E7%BD%97%E9%82%A3%C2%B7%E8%93%AC%E9%A1%BF%E6%96%AF%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  },
+  {
+    "slug": "schloss-fall-keila-joa",
+    "sourceUrl": "https://europewedding.cn/destinations/schloss-fall-keila-joa",
+    "name": "凯拉-约阿瀑布庄园",
+    "originalName": "Keila-Joa Schloss Fall",
+    "country": "爱沙尼亚",
+    "city": "凯拉-约阿",
+    "style": "chapel",
+    "editorialFeature": "私人教堂",
+    "capacityRaw": "120",
+    "venueMaxCandidate": 120,
+    "chapelSeats": null,
+    "priceFrom": 7000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-001.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-002.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-003.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-004.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-006.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-008.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-005.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-007.jpg",
+      "https://europewedding.cn/uploads/crawled/schloss-fall-keila-joa/sf-009.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "设施服务",
+        "items": [
+          "免费停车",
+          "博物馆",
+          "免费无线网络"
+        ]
+      },
+      {
+        "title": "餐饮",
+        "items": [
+          "私人晚宴",
+          "宴会餐饮",
+          "定制菜单"
+        ]
+      },
+      {
+        "title": "活动空间",
+        "items": [
+          "私人教堂",
+          "大宴会厅",
+          "花园活动区"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "5间城堡套房",
+          "14间高级客房"
+        ]
+      }
+    ],
+    "address": "Pargi allee 5, Keila-Joa, Harju maakond 76701, Estonia",
+    "map": "https://www.google.com/maps/search/Keila-Joa%20Schloss%20Fall%2C%20%E5%87%AF%E6%8B%89-%E7%BA%A6%E9%98%BF%2C%20%E7%88%B1%E6%B2%99%E5%B0%BC%E4%BA%9A",
+    "code": "EE"
+  },
+  {
+    "slug": "castell-de-peralada",
+    "sourceUrl": "https://europewedding.cn/destinations/castell-de-peralada",
+    "name": "佩拉拉达城堡",
+    "originalName": "Castell de Peralada",
+    "country": "西班牙",
+    "city": "佩拉拉达",
+    "style": "chapel",
+    "editorialFeature": "私人礼拜堂",
+    "capacityRaw": "600",
+    "venueMaxCandidate": 600,
+    "chapelSeats": null,
+    "priceFrom": 10000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-001.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-002.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-003.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-004.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-006.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-008.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-005.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-007.jpg",
+      "https://europewedding.cn/uploads/crawled/castell-de-peralada-009.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "城堡特色",
+        "items": [
+          "14世纪历史城堡",
+          "米其林5星美食",
+          "专属活动经理",
+          "无供应商排他性"
+        ]
+      },
+      {
+        "title": "婚礼空间",
+        "items": [
+          "教堂仪式区",
+          "花园仪式区",
+          "大宴会厅(600人)",
+          "小观景厅",
+          "观景露台"
+        ]
+      },
+      {
+        "title": "服务设施",
+        "items": [
+          "可容纳600位宾客",
+          "室外300位宾客",
+          "品酒与高尔夫活动",
+          "5星酒店住宿",
+          "水疗中心"
+        ]
+      }
+    ],
+    "address": null,
+    "map": "https://www.google.com/maps/search/Castell%20de%20Peralada%2C%20%E4%BD%A9%E6%8B%89%E6%8B%89%E8%BE%BE%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  },
+  {
+    "slug": "quinta-do-boiro",
+    "sourceUrl": "https://europewedding.cn/destinations/quinta-do-boiro",
+    "name": "金塔多博伊罗",
+    "originalName": "Quinta do Boiro",
+    "country": "葡萄牙",
+    "city": "阿伦克尔",
+    "style": "chapel",
+    "editorialFeature": "庄园小教堂",
+    "capacityRaw": "100-200",
+    "venueMaxCandidate": 200,
+    "chapelSeats": null,
+    "priceFrom": 7000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-000.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-001.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-002.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-003.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-005.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-007.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-004.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-006.jpg",
+      "https://europewedding.cn/uploads/crawled/quinta-do-boiro/qdb-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式空间",
+        "items": [
+          "葡萄园露台",
+          "小教堂",
+          "花园仪式区",
+          "室内宴会厅"
+        ]
+      },
+      {
+        "title": "户外空间",
+        "items": [
+          "9公顷葡萄园",
+          "梯田景观",
+          "开阔花园",
+          "泳池区",
+          "庭院"
+        ]
+      },
+      {
+        "title": "住宿与服务",
+        "items": [
+          "新娘套房",
+          "多容量客房",
+          "个性化接待服务",
+          "每场仅接待一场活动"
+        ]
+      }
+    ],
+    "address": "Pereiro de Palhacana, 2580-252 Alenquer",
+    "map": "https://www.google.com/maps/search/Quinta%20do%20Boiro%2C%20%E9%98%BF%E4%BC%A6%E5%85%8B%E5%B0%94%2C%20%E8%91%A1%E8%90%84%E7%89%99",
+    "code": "PT"
+  },
+  {
+    "slug": "rosersbergs-slott",
+    "sourceUrl": "https://europewedding.cn/destinations/rosersbergs-slott",
+    "name": "罗瑟斯贝里城堡",
+    "originalName": "Rosersbergs Slott",
+    "country": "瑞典",
+    "city": "锡格蒂纳",
+    "style": "chapel",
+    "editorialFeature": "小礼拜堂",
+    "capacityRaw": "200",
+    "venueMaxCandidate": 200,
+    "chapelSeats": null,
+    "priceFrom": 12000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-001.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-002.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-003.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-004.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-006.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-008.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-005.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-007.jpg",
+      "https://europewedding.cn/uploads/crawled/rosersbergs-slott/rs-009.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "设施服务",
+        "items": [
+          "会议设施",
+          "免费停车",
+          "花园"
+        ]
+      },
+      {
+        "title": "餐饮",
+        "items": [
+          "城堡餐厅",
+          "法式风味",
+          "定制宴会"
+        ]
+      },
+      {
+        "title": "活动空间",
+        "items": [
+          "皇家大厅",
+          "5000平方米活动空间",
+          "小礼拜堂"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "63间客房",
+          "湖景客房"
+        ]
+      }
+    ],
+    "address": "Slottsvägen 203, 195 95 Rosersberg, Sweden",
+    "map": "https://www.google.com/maps/search/Rosersbergs%20Slott%2C%20%E9%94%A1%E6%A0%BC%E8%92%82%E7%BA%B3%2C%20%E7%91%9E%E5%85%B8",
+    "code": "SE"
+  },
+  {
+    "slug": "masia-cabellut",
+    "sourceUrl": "https://europewedding.cn/destinations/masia-cabellut",
+    "name": "卡贝卢特庄园",
+    "originalName": "Masia Cabellut",
+    "country": "西班牙",
+    "city": "罗多尼亚",
+    "style": "chapel",
+    "editorialFeature": "林间小教堂",
+    "capacityRaw": "50-200人",
+    "venueMaxCandidate": 200,
+    "chapelSeats": null,
+    "priceFrom": 16000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-000.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-001.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-002.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-003.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-005.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-007.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-004.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-006.jpg",
+      "https://europewedding.cn/uploads/crawled/masia-cabellut/mc-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式场地",
+        "items": [
+          "葡萄园仪式区",
+          "杏仁树花园",
+          "魔法森林",
+          "Santa Cristina小教堂"
+        ]
+      },
+      {
+        "title": "服务",
+        "items": [
+          "外部餐饮(推荐供应商)",
+          "葡萄酒品鉴",
+          "橄榄油品鉴",
+          "婚礼策划",
+          "最低2晚住宿"
+        ]
+      },
+      {
+        "title": "设施",
+        "items": [
+          "无边泳池",
+          "停车场",
+          "新娘化妆间",
+          "无障碍入口"
+        ]
+      }
+    ],
+    "address": "43812 Rodonyà, Tarragona",
+    "map": "https://www.google.com/maps/search/Masia%20Cabellut%2C%20%E7%BD%97%E5%A4%9A%E5%B0%BC%E4%BA%9A%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  },
+  {
+    "slug": "chateau-de-veves",
+    "sourceUrl": "https://europewedding.cn/destinations/chateau-de-veves",
+    "name": "韦夫城堡",
+    "originalName": "Château de Vêves",
+    "country": "比利时",
+    "city": "乌耶",
+    "style": "chapel",
+    "editorialFeature": "城堡礼拜堂",
+    "capacityRaw": "150",
+    "venueMaxCandidate": 150,
+    "chapelSeats": null,
+    "priceFrom": 10000,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-001.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-002.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-003.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-004.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-006.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-008.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-005.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-007.jpg",
+      "https://europewedding.cn/uploads/crawled/chateau-de-veves/cv-009.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "设施服务",
+        "items": [
+          "免费停车场",
+          "花园",
+          "导览服务"
+        ]
+      },
+      {
+        "title": "餐饮",
+        "items": [
+          "定制宴会餐饮",
+          "外部餐饮可带入"
+        ]
+      },
+      {
+        "title": "活动空间",
+        "items": [
+          "城堡大厅",
+          "小礼拜堂",
+          "花园仪式区"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "周边酒店推荐",
+          "新郎新娘准备室"
+        ]
+      }
+    ],
+    "address": "Rue de Furfooz 3, 5561 Celles, Belgium",
+    "map": "https://www.google.com/maps/search/Ch%C3%A2teau%20de%20V%C3%AAves%2C%20%E4%B9%8C%E8%80%B6%2C%20%E6%AF%94%E5%88%A9%E6%97%B6",
+    "code": "BE"
+  },
+  {
+    "slug": "villa-medicea-di-lilliano",
+    "sourceUrl": "https://europewedding.cn/destinations/villa-medicea-di-lilliano",
+    "name": "美第奇利利亚诺别墅",
+    "originalName": "Villa Medicea di Lilliano",
+    "country": "意大利",
+    "city": "巴尼奥阿里波利",
+    "style": "chapel",
+    "editorialFeature": "庄园小教堂",
+    "capacityRaw": "2-150",
+    "venueMaxCandidate": 150,
+    "chapelSeats": null,
+    "priceFrom": 2500,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-000.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-001.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-002.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-003.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-005.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-007.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-004.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-006.jpg",
+      "https://europewedding.cn/uploads/crawled/medici-villa/mv-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "婚礼场地",
+        "items": [
+          "小教堂",
+          "谷仓宴会厅",
+          "柠檬房",
+          "美第奇花园",
+          "全景露台",
+          "庭院"
+        ]
+      },
+      {
+        "title": "住宿",
+        "items": [
+          "La Corte 别墅",
+          "La Torre 别墅群",
+          "La Torre 套房",
+          "Peruzzi 城市公寓",
+          "6栋独立别墅"
+        ]
+      },
+      {
+        "title": "餐饮与服务",
+        "items": [
+          "有机葡萄酒庄",
+          "橄榄油品鉴",
+          "私人厨师服务",
+          "酒窖参观"
+        ]
+      },
+      {
+        "title": "休闲体验",
+        "items": [
+          "葡萄园",
+          "橄榄园",
+          "酿酒体验",
+          "野餐体验",
+          "距佛罗伦萨20分钟"
+        ]
+      }
+    ],
+    "address": "Via di Lilliano, 1, 50012 Bagno a Ripoli FI, Italy",
+    "map": "https://www.google.com/maps/search/Villa%20Medicea%20di%20Lilliano%2C%20%E5%B7%B4%E5%B0%BC%E5%A5%A5%E9%98%BF%E9%87%8C%E6%B3%A2%E5%88%A9%2C%20%E6%84%8F%E5%A4%A7%E5%88%A9",
+    "code": "IT"
+  },
+  {
+    "slug": "casa-benigalip",
+    "sourceUrl": "https://europewedding.cn/destinations/casa-benigalip",
+    "name": "贝尼加利普庄园",
+    "originalName": "Casa Benigalip",
+    "country": "西班牙",
+    "city": "佩戈, 阿利坎特",
+    "style": "chapel",
+    "editorialFeature": "十九世纪教堂",
+    "capacityRaw": "850",
+    "venueMaxCandidate": 850,
+    "chapelSeats": null,
+    "priceFrom": 5500,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_01.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_02.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_03.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_04.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_06.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_08.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_05.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_07.jpg",
+      "https://europewedding.cn/uploads/crawled/casa-benigalip/cb_09.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式与宴会场地",
+        "items": [
+          "主花园(450人)",
+          "橄榄园(850人)",
+          "外部凉棚(400人)",
+          "19世纪小教堂",
+          "Albero y Piedra石矿区"
+        ]
+      },
+      {
+        "title": "餐饮服务",
+        "items": [
+          "设计厨房",
+          "凉棚配套餐饮办公室",
+          "定制婚礼菜单"
+        ]
+      },
+      {
+        "title": "设施与服务",
+        "items": [
+          "18世纪庄园建筑",
+          "50000m²占地",
+          "300m²柚木庭院",
+          "300+车位停车场",
+          "木壁炉与石墙"
+        ]
+      }
+    ],
+    "address": null,
+    "map": "https://www.google.com/maps/search/Casa%20Benigalip%2C%20%E4%BD%A9%E6%88%88%2C%20%E9%98%BF%E5%88%A9%E5%9D%8E%E7%89%B9%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  },
+  {
+    "slug": "la-cartuja-de-cazalla",
+    "sourceUrl": "https://europewedding.cn/destinations/la-cartuja-de-cazalla",
+    "name": "卡萨利亚加尔都西修道院",
+    "originalName": "La Cartuja de Cazalla",
+    "country": "西班牙",
+    "city": "卡萨利亚-德拉谢拉",
+    "style": "chapel",
+    "editorialFeature": "修道院教堂",
+    "capacityRaw": "40-1500人",
+    "venueMaxCandidate": 1500,
+    "chapelSeats": null,
+    "priceFrom": 6500,
+    "currency": "EUR",
+    "priceUnit": null,
+    "photoUrls": [
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-000.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-001.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-002.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-003.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-005.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-007.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-004.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-006.jpg",
+      "https://europewedding.cn/uploads/crawled/la-cartuja-de-cazalla/cart-008.jpg"
+    ],
+    "review": "pending",
+    "groups": [
+      {
+        "title": "仪式与宴会场地",
+        "items": [
+          "古老教堂(320人)",
+          "大型回廊(300人)",
+          "宴会厅(100人)",
+          "中世纪厨房(80人)",
+          "大型花园(1500人)"
+        ]
+      },
+      {
+        "title": "餐饮服务",
+        "items": [
+          "Zelancatering合作餐饮",
+          "美食教堂(餐饮用途)"
+        ]
+      },
+      {
+        "title": "设施与服务",
+        "items": [
+          "20公顷私人庄园",
+          "场内24人住宿",
+          "矿物温泉泳池",
+          "星空认证天文阳台",
+          "停车场"
+        ]
+      }
+    ],
+    "address": null,
+    "map": "https://www.google.com/maps/search/La%20Cartuja%20de%20Cazalla%2C%20%E5%8D%A1%E8%90%A8%E5%88%A9%E4%BA%9A-%E5%BE%B7%E6%8B%89%E8%B0%A2%E6%8B%89%2C%20%E8%A5%BF%E7%8F%AD%E7%89%99",
+    "code": "ES"
+  }
+]

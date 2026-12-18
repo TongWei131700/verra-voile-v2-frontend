@@ -14,7 +14,7 @@ type HomeStyleCard {
   image: ImageAsset!
   """从 1 起的展示位。"""
   position: Int!
-  """为空时使用 listing 的默认风格。"""
+  """首页无目标风格时进入 /styles 风格目录。"""
   targetStyleSlug: String
 }
 

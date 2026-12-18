@@ -1,0 +1,200 @@
+[
+  {
+    "id": "schloss-spiez",
+    "name": "施皮茨城堡",
+    "local": "Schloss Spiez",
+    "country": "瑞士",
+    "image": "/design/chapels/schloss-spiez.jpg",
+    "hint": "施皮茨城堡场地实景",
+    "description": "图恩湖畔的城堡教堂可眺望阿尔卑斯山。仪式结束后，可以沿城堡花园拍摄合影。",
+    "source": "https://europewedding.cn/destinations/schloss-spiez",
+    "feature": "城堡教堂"
+  },
+  {
+    "id": "orchardleigh-estate",
+    "name": "奥查德利庄园",
+    "local": "Orchardleigh Estate",
+    "country": "英国",
+    "image": "/design/chapels/orchardleigh-estate.jpg",
+    "hint": "奥查德利庄园场地实景",
+    "description": "庄园内的圣玛丽教堂坐落在小岛上。烛光仪式适合搭配亲友围坐的小型庆祝。",
+    "source": "https://europewedding.cn/destinations/orchardleigh-estate",
+    "feature": "烛光岛屿教堂"
+  },
+  {
+    "id": "alsos-nimfon",
+    "name": "宁芙丛林",
+    "local": "Alsos Nimfon",
+    "country": "希腊",
+    "image": "/design/chapels/alsos-nimfon.jpg",
+    "hint": "宁芙丛林场地实景",
+    "description": "林间的石砌小教堂与户外活动区相连，可以把仪式和花园聚会安排在同一处。",
+    "source": "https://europewedding.cn/destinations/alsos-nimfon",
+    "feature": "石砌小教堂"
+  },
+  {
+    "id": "kasteel-de-haar",
+    "name": "德哈尔城堡",
+    "local": "Kasteel de Haar",
+    "country": "荷兰",
+    "image": "/design/chapels/kasteel-de-haar.jpg",
+    "hint": "德哈尔城堡场地实景",
+    "description": "城堡教堂以彩色玻璃窗为特色。仪式后可以在玫瑰园和桥边拍照。",
+    "source": "https://europewedding.cn/destinations/kasteel-de-haar",
+    "feature": "彩窗教堂"
+  },
+  {
+    "id": "buergenstock-resort",
+    "name": "布尔根施托克度假村",
+    "local": "Bürgenstock Resort",
+    "country": "瑞士",
+    "image": "/design/chapels/buergenstock-resort.jpg",
+    "hint": "布尔根施托克度假村场地实景",
+    "description": "悬崖上的教堂面向湖光山色，适合将山间仪式与度假村晚宴结合。",
+    "source": "https://europewedding.cn/destinations/buergenstock-resort",
+    "feature": "悬崖教堂"
+  },
+  {
+    "id": "villa-di-maiano",
+    "name": "马亚诺别墅",
+    "local": "Villa di Maiano",
+    "country": "意大利",
+    "image": "/design/chapels/villa-di-maiano.jpg",
+    "hint": "马亚诺别墅场地实景",
+    "description": "私人小教堂与意式花园、露台相邻，可以从室内仪式过渡到户外酒会。",
+    "source": "https://europewedding.cn/destinations/villa-di-maiano",
+    "feature": "私人小教堂"
+  },
+  {
+    "id": "zoetry-mallorca",
+    "name": "Zoëtry马略卡酒店",
+    "local": "Zoëtry Mallorca",
+    "country": "西班牙",
+    "image": "/design/chapels/zoetry-mallorca.jpeg",
+    "hint": "Zoëtry马略卡酒店场地实景",
+    "description": "庄园内的 La Gran Cristiana 是一座新哥特式教堂，可作为仪式或迎宾酒会的场景。",
+    "source": "https://europewedding.cn/destinations/zoetry-mallorca",
+    "feature": "新哥特式教堂"
+  },
+  {
+    "id": "dragsholm-slot",
+    "name": "德拉格斯霍尔姆城堡",
+    "local": "Dragsholm Slot",
+    "country": "丹麦",
+    "image": "/design/chapels/dragsholm-slot.jpg",
+    "hint": "德拉格斯霍尔姆城堡场地实景",
+    "description": "城堡内设教堂、客房和餐厅，适合将仪式、晚宴与亲友住宿安排在一起。",
+    "source": "https://europewedding.cn/destinations/dragsholm-slot",
+    "feature": "城堡教堂"
+  },
+  {
+    "id": "la-masia-alt-penedes",
+    "name": "拉马西亚庄园",
+    "local": "La Masia Alt Penedès",
+    "country": "西班牙",
+    "image": "/design/chapels/la-masia-alt-penedes.jpg",
+    "hint": "拉马西亚庄园场地实景",
+    "description": "庄园保留着一座十一世纪的罗马式小教堂，可以用石墙和自然光作为仪式背景。",
+    "source": "https://europewedding.cn/destinations/la-masia-alt-penedes",
+    "feature": "罗马式小教堂"
+  },
+  {
+    "id": "schloss-fall-keila-joa",
+    "name": "凯拉-约阿瀑布庄园",
+    "local": "Keila-Joa Schloss Fall",
+    "country": "爱沙尼亚",
+    "image": "/design/chapels/schloss-fall-keila-joa.jpg",
+    "hint": "凯拉-约阿瀑布庄园场地实景",
+    "description": "庄园内设私人教堂，附近有瀑布景观，适合把仪式与户外旅拍连在一起。",
+    "source": "https://europewedding.cn/destinations/schloss-fall-keila-joa",
+    "feature": "私人教堂"
+  },
+  {
+    "id": "castell-de-peralada",
+    "name": "佩拉拉达城堡",
+    "local": "Castell de Peralada",
+    "country": "西班牙",
+    "image": "/design/chapels/castell-de-peralada.jpg",
+    "hint": "佩拉拉达城堡场地实景",
+    "description": "城堡内的 Iglesia del Carmen 是私人礼拜堂，可搭配花园迎宾。",
+    "source": "https://europewedding.cn/destinations/castell-de-peralada",
+    "feature": "私人礼拜堂"
+  },
+  {
+    "id": "quinta-do-boiro",
+    "name": "金塔多博伊罗",
+    "local": "Quinta do Boiro",
+    "country": "葡萄牙",
+    "image": "/design/chapels/quinta-do-boiro.jpg",
+    "hint": "金塔多博伊罗场地实景",
+    "description": "庄园内设小教堂，适合计划宗教仪式的新人进一步咨询。",
+    "source": "https://europewedding.cn/destinations/quinta-do-boiro",
+    "feature": "庄园小教堂"
+  },
+  {
+    "id": "rosersbergs-slott",
+    "name": "罗瑟斯贝里城堡",
+    "local": "Rosersbergs Slott",
+    "country": "瑞典",
+    "image": "/design/chapels/rosersbergs-slott.jpg",
+    "hint": "罗瑟斯贝里城堡场地实景",
+    "description": "皇家城堡内有小礼拜堂和大厅，可分别规划仪式与宴席。",
+    "source": "https://europewedding.cn/destinations/rosersbergs-slott",
+    "feature": "小礼拜堂"
+  },
+  {
+    "id": "masia-cabellut",
+    "name": "卡贝卢特庄园",
+    "local": "Masia Cabellut",
+    "country": "西班牙",
+    "image": "/design/chapels/masia-cabellut.jpg",
+    "hint": "卡贝卢特庄园场地实景",
+    "description": "庄园的 Santa Cristina 小教堂与周边林地为婚礼提供室内外两种场景。",
+    "source": "https://europewedding.cn/destinations/masia-cabellut",
+    "feature": "林间小教堂"
+  },
+  {
+    "id": "chateau-de-veves",
+    "name": "韦夫城堡",
+    "local": "Château de Vêves",
+    "country": "比利时",
+    "image": "/design/chapels/chateau-de-veves.jpg",
+    "hint": "韦夫城堡场地实景",
+    "description": "城堡提供小礼拜堂、大厅和花园仪式区，可按天气选择仪式空间。",
+    "source": "https://europewedding.cn/destinations/chateau-de-veves",
+    "feature": "城堡礼拜堂"
+  },
+  {
+    "id": "villa-medicea-di-lilliano",
+    "name": "美第奇利利亚诺别墅",
+    "local": "Villa Medicea di Lilliano",
+    "country": "意大利",
+    "image": "/design/chapels/villa-medicea-di-lilliano.jpg",
+    "hint": "美第奇利利亚诺别墅场地实景",
+    "description": "托斯卡纳别墅内有小教堂与谷仓宴会厅，适合把仪式和晚宴安排在庄园内。",
+    "source": "https://europewedding.cn/destinations/villa-medicea-di-lilliano",
+    "feature": "庄园小教堂"
+  },
+  {
+    "id": "casa-benigalip",
+    "name": "贝尼加利普庄园",
+    "local": "Casa Benigalip",
+    "country": "西班牙",
+    "image": "/design/chapels/casa-benigalip.jpg",
+    "hint": "贝尼加利普庄园场地实景",
+    "description": "庄园保留了十九世纪的小教堂，也有适合宾客聚会的户外凉棚。",
+    "source": "https://europewedding.cn/destinations/casa-benigalip",
+    "feature": "十九世纪教堂"
+  },
+  {
+    "id": "la-cartuja-de-cazalla",
+    "name": "卡萨利亚加尔都西修道院",
+    "local": "La Cartuja de Cazalla",
+    "country": "西班牙",
+    "image": "/design/chapels/la-cartuja-de-cazalla.jpg",
+    "hint": "卡萨利亚加尔都西修道院场地实景",
+    "description": "历史修道院保留了古老教堂，另有用于餐饮的空间。具体仪式安排需向场地方确认。",
+    "source": "https://europewedding.cn/destinations/la-cartuja-de-cazalla",
+    "feature": "修道院教堂"
+  }
+]

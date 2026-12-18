@@ -1,5 +1,7 @@
 # Verra Voile 2.0
 
+[前后端接口文档](docs/api/README.md) · [离线手册](docs/api/index.html) · [OTA OpenAPI](docs/api/ota-admin.openapi.json) · [发布管理 OpenAPI](docs/api/release.openapi.json)
+
 The `web-app/` directory is the Next.js App Router project for the web UI and server-side code.
 
 Use Node.js 24 and run `npm ci` followed by `npm run dev`.

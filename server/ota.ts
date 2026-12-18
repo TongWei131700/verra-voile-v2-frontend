@@ -1,10 +1,11 @@
 import type { OtaVenue } from '../graphql/generated';
-import { database } from './database';
+import { cachedPublic, database } from './database';
 
 const slugPattern = /^(?=.{1,120}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function otaVenue(input: { slug: string }) {
-  return readOtaVenue(input.slug);
+  if (!slugPattern.test(input.slug)) return Promise.resolve(null);
+  return cachedPublic('ota:' + input.slug, 10, () => readOtaVenue(input.slug));
 }
 
 export async function readOtaVenue(slug: string, connection?: Pick<ReturnType<typeof database>, 'query'>): Promise<OtaVenue | null> {

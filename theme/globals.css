@@ -9,10 +9,6 @@
   --font-serif: "Songti SC", "Noto Serif CJK SC", serif;
 }
 
-html:has(#style-picker) {
-  scrollbar-gutter: stable;
-}
-
 html:has(#style-picker[open]) {
   overflow: hidden;
   overscroll-behavior: none;
@@ -26,4 +22,16 @@ html:has(#home) {
   html:has(#home) {
     scroll-behavior: smooth;
   }
+}
+
+/* Hide scrollbar chrome without changing native scrolling or scroll snapping. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }

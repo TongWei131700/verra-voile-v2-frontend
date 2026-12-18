@@ -1,0 +1,1527 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>欧婚纪 2.0 · 接口手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f3;color:#20382f;font:15px/1.7 system-ui,"PingFang SC",sans-serif}header{background:#15382d;color:#fff8e8;padding:36px 6%}header small{color:#e0ce9e;letter-spacing:.2em}h1{margin:8px 0;font:32px/1.5 Georgia,serif}main{display:grid;grid-template-columns:235px minmax(0,1fr);gap:40px;width:min(1120px,92%);margin:auto}nav{position:sticky;top:18px;align-self:start;padding-top:22px}a{color:inherit;text-decoration:none}nav a{display:block;border-bottom:1px solid #d3dfd6;padding:12px 4px}a:hover,summary{color:#12614b}article{border:1px solid #dde3da;border-radius:12px;background:white;margin:18px 0;padding:20px;scroll-margin-top:20px}section{padding-top:8px}h3{margin:0 0 14px;overflow-wrap:anywhere}h2{margin-bottom:8px}b{display:inline-block;background:#e6f2e9;color:#24664b;font:600 12px monospace;padding:5px 9px;margin-right:10px;border-radius:5px}pre,code{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.65 monospace}pre{background:#19342e;color:#fff9ec;padding:16px;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e4e9e3;text-align:left;vertical-align:top;padding:8px;overflow-wrap:anywhere}th{width:31%}summary{padding:8px 0;cursor:pointer}input{width:100%;padding:12px;border-radius:8px;border:1px solid #95ab9d;font:inherit}#count{color:#536e62;font-size:13px}footer{padding:40px 0}article:target{border-color:#97834e}
+@media(max-width:760px){main{display:block}nav{position:static}nav a{display:inline-block;margin-right:10px;font-size:13px}article{padding:12px}h1{font-size:26px}pre{font-size:12px}th,td{padding:6px 3px}}
+@media print{nav,script{display:none}main{display:block}article{break-inside:avoid}pre{color:black;background:white}}
+</style>
+<header><small>VERRA VOILE　 /　 API REFERENCE</small><h1>欧婚纪 2.0 · 接口手册</h1>主站 GraphQL　 /　 OTA 数据管理　 /　 发布管理</header>
+<main><nav><input type="search" id="filter" aria-label="搜索接口" placeholder="搜索路径、字段或错误码"><div id="count" role="status"></div><a href="#start">接入指南</a><a href="#graphql">主站 GraphQL</a><a href="#types">GraphQL 字段字典</a><a href="#ota-admin">欧婚纪 · OTA 数据管理（开发分支）</a><a href="#release">欧婚纪 · 发布管理器 b641969</a></nav>
+<div><section id="start"><h2>接入指南</h2><p>内部联调手册 · 文档版本 1.0.0 · 2026-12-15。请求与响应均为示例。页面离线运行，不向生产服务发送请求。</p><article id="quick"><h3><b>01</b><a href="#quick">选择服务</a></h3><table><tr><th>主站 · 已上线</th><td>POST /api/graphql。生产地址 https://www.europewedding.cn/verravoile/api/graphql 。本地开发从 http://localhost:3000 开始。</td></tr><tr><th>OTA 后台 · 开发分支</th><td>GET / POST /api/admin/ota。带前缀时为 /verravoile/api/admin/ota。未随 0011 发布。</td></tr><tr><th>发布管理 · 独立服务</th><td>https://www.europewedding.cn/verravoile-release 为线上前缀。本地为 http://127.0.0.1:3050 。发布管理器版本 b641969。</td></tr></table><h4>只读查询 · 可直接在终端试用</h4><pre>curl -sS https://www.europewedding.cn/verravoile/api/graphql -H 'Content-Type: application/json' --data '{&quot;query&quot;:&quot;{ listingStyles { defaultStyleSlug } }&quot;}'</pre><pre>{
+  &quot;data&quot;: {
+    &quot;listingStyles&quot;: {
+      &quot;defaultStyleSlug&quot;: &quot;castle&quot;
+    }
+  }
+}</pre></article><article id="flow"><h3><b>02</b><a href="#flow">页面与调用顺序</a></h3><table><tr><th>首页 /</th><td>homeStyleCards → 标题和末尾入口进入 /styles。</td></tr><tr><th>/styles</th><td>并行读取 listingStyles 和 homeStyleCards。按 slug 合并。缺少首页数据时仍展示已开放风格。</td></tr><tr><th>/listing</th><td>listingStyles → listingVenues。style 查询参数是风格 slug，空值或无效值使用默认风格。</td></tr><tr><th>/ota/[slug] → /order</th><td>otaVenue 和 otaConfiguration → 浏览器保存选项 ID → otaOrderSummary。</td></tr><tr><th>匿名草稿</th><td>saveDesignDraft → designDraft。与浏览器保存的 OTA 选项相互独立。</td></tr></table><p>服务端渲染可直接执行同一 GraphQL 操作，浏览器网络面板未必出现对应 POST。响应字段由 selection set 决定。</p></article></section><section id="graphql"><h2>主站 GraphQL</h2><p>POST，Content-Type 为 application/json。JSON 包含必填 query、可选 variables 对象与 operationName。多个操作必须明确选择一个。下列请求可复制为完整 JSON。响应由本地样例数据执行项目操作生成，不代表实时库存。</p><article id="graphql-errors"><h3><b>HTTP</b><a href="#graphql-errors">会话、约束与错误处理</a></h3><table><tr><th>认证</th><td>公开目录可匿名查询。草稿使用 verra_design，HttpOnly、SameSite=Lax，HTTPS 下 Secure，最长 30 天。写请求 Origin 必须匹配 APP_ORIGIN 或服务推导的源。</td></tr><tr><th>400 / 413 / 415</th><td>请求结构无效 / 请求体超过 16 KiB / 非 JSON 或缺少请求体。</td></tr><tr><th>429 · RATE_LIMITED</th><td>每个进程以 60 秒为窗口，每个来源最多 120 次，最多记录 5000 个不同来源。延后重试。</td></tr><tr><th>复杂度</th><td>最多 1000 个词法单元，选择预算 160，深度上限 8。</td></tr><tr><th>200 + errors</th><td>检查 errors 数组及 data。解析和校验错误可能没有 extensions.code。错误包含 path 时可据此定位失败字段。</td></tr><tr><th>BAD_USER_INPUT</th><td>修正分页、筛选、草稿内容或查询复杂度。</td></tr><tr><th>FORBIDDEN / NOT_FOUND</th><td>核对写入来源 / 确认写入草稿的场地仍可用。</td></tr><tr><th>SERVICE_UNAVAILABLE</th><td>服务暂不可用。读操作可稍后重试，写操作先核实当前状态。</td></tr></table><pre>{
+  &quot;errors&quot;: [
+    {
+      &quot;message&quot;: &quot;Invalid cursor&quot;,
+      &quot;extensions&quot;: {
+        &quot;code&quot;: &quot;BAD_USER_INPUT&quot;
+      }
+    }
+  ]
+}</pre></article><article id="homeStyleCards"><h3><b>QUERY</b><a href="#homeStyleCards">homeStyleCards · 首页风格卡片</a></h3><p>按 position 排序。targetStyleSlug 有值时进入对应列表，空值进入 /styles。图片地址已包含部署前缀。</p><pre>query HomePage {
+  homeStyleCards { id title englishTitle position targetStyleSlug image { url alt } }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;HomePage&quot;,
+  &quot;query&quot;: &quot;query HomePage {\n  homeStyleCards { id title englishTitle position targetStyleSlug image { url alt } }\n}&quot;,
+  &quot;variables&quot;: {}
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;homeStyleCards&quot;: [
+      {
+        &quot;id&quot;: &quot;1&quot;,
+        &quot;title&quot;: &quot;城堡&quot;,
+        &quot;englishTitle&quot;: &quot;Castle&quot;,
+        &quot;position&quot;: 1,
+        &quot;targetStyleSlug&quot;: &quot;castle&quot;,
+        &quot;image&quot;: {
+          &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+          &quot;alt&quot;: &quot;城堡&quot;
+        }
+      }
+    ]
+  }
+}</pre></details></article><article id="listingStyles"><h3><b>QUERY</b><a href="#listingStyles">listingStyles · 风格与国家筛选</a></h3><p>defaultStyleSlug 决定主推项。各风格的 countries 仅含该风格的已发布场地所在国家。</p><pre>query ListingStyles {
+  listingStyles {
+    defaultStyleSlug
+    styles { id slug name description compactDescription summary iconKey heroImage { url alt } countries { code name } }
+  }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;ListingStyles&quot;,
+  &quot;query&quot;: &quot;query ListingStyles {\n  listingStyles {\n    defaultStyleSlug\n    styles { id slug name description compactDescription summary iconKey heroImage { url alt } countries { code name } }\n  }\n}&quot;,
+  &quot;variables&quot;: {}
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;listingStyles&quot;: {
+      &quot;defaultStyleSlug&quot;: &quot;castle&quot;,
+      &quot;styles&quot;: [
+        {
+          &quot;id&quot;: &quot;1&quot;,
+          &quot;slug&quot;: &quot;castle&quot;,
+          &quot;name&quot;: &quot;城堡&quot;,
+          &quot;description&quot;: &quot;古堡婚礼&quot;,
+          &quot;compactDescription&quot;: &quot;古堡&quot;,
+          &quot;summary&quot;: &quot;历史建筑 · 古堡婚礼&quot;,
+          &quot;iconKey&quot;: &quot;castle&quot;,
+          &quot;heroImage&quot;: {
+            &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+            &quot;alt&quot;: &quot;城堡&quot;
+          },
+          &quot;countries&quot;: [
+            {
+              &quot;code&quot;: &quot;FR&quot;,
+              &quot;name&quot;: &quot;法国&quot;
+            }
+          ]
+        }
+      ]
+    }
+  }
+}</pre></details></article><article id="listingVenues"><h3><b>QUERY</b><a href="#listingVenues">listingVenues · 筛选与分页</a></h3><p>styleSlug 必填。countryCode 为两位大写字母。search 去首尾空白转小写后最多 100 字符。first 默认 8，范围 1–50。下一页将 endCursor 原样传给 after，改变筛选或排序须清空游标。未知风格返回 BAD_USER_INPUT。</p><pre>query ListingVenues($input: ListingVenuesInput!) {
+  listingVenues(input: $input) {
+    nodes { id slug name originalName country { code name } coverImage { url alt } }
+    totalCount
+    pageInfo { hasNextPage endCursor }
+  }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;ListingVenues&quot;,
+  &quot;query&quot;: &quot;query ListingVenues($input: ListingVenuesInput!) {\n  listingVenues(input: $input) {\n    nodes { id slug name originalName country { code name } coverImage { url alt } }\n    totalCount\n    pageInfo { hasNextPage endCursor }\n  }\n}&quot;,
+  &quot;variables&quot;: {
+    &quot;input&quot;: {
+      &quot;styleSlug&quot;: &quot;castle&quot;,
+      &quot;countryCode&quot;: &quot;FR&quot;,
+      &quot;first&quot;: 8,
+      &quot;sort&quot;: &quot;FEATURED&quot;
+    }
+  }
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;listingVenues&quot;: {
+      &quot;nodes&quot;: [
+        {
+          &quot;id&quot;: &quot;1&quot;,
+          &quot;slug&quot;: &quot;chateau-de-la-pascalette&quot;,
+          &quot;name&quot;: &quot;拉斯卡莱特城堡&quot;,
+          &quot;originalName&quot;: &quot;Château de la Pascalette&quot;,
+          &quot;country&quot;: {
+            &quot;code&quot;: &quot;FR&quot;,
+            &quot;name&quot;: &quot;法国&quot;
+          },
+          &quot;coverImage&quot;: {
+            &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+            &quot;alt&quot;: &quot;城堡&quot;
+          }
+        }
+      ],
+      &quot;totalCount&quot;: 1,
+      &quot;pageInfo&quot;: {
+        &quot;hasNextPage&quot;: false,
+        &quot;endCursor&quot;: null
+      }
+    }
+  }
+}</pre></details></article><article id="designDraft"><h3><b>QUERY</b><a href="#designDraft">designDraft · 读取匿名草稿</a></h3><p>venueId 为场地 ID。无对应会话或没有已保存内容时返回 null。</p><pre>query VenueDesignDraft($venueId: ID!) {
+  designDraft(venueId: $venueId) { venueId notes updatedAt }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;VenueDesignDraft&quot;,
+  &quot;query&quot;: &quot;query VenueDesignDraft($venueId: ID!) {\n  designDraft(venueId: $venueId) { venueId notes updatedAt }\n}&quot;,
+  &quot;variables&quot;: {
+    &quot;venueId&quot;: &quot;1&quot;
+  }
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;designDraft&quot;: {
+      &quot;venueId&quot;: &quot;1&quot;,
+      &quot;notes&quot;: &quot;希望在花园举行仪式&quot;,
+      &quot;updatedAt&quot;: &quot;2026-12-15T03:00:00.000Z&quot;
+    }
+  }
+}</pre></details></article><article id="saveDesignDraft"><h3><b>MUTATION</b><a href="#saveDesignDraft">saveDesignDraft · 保存匿名草稿</a></h3><p>必须同源，保留响应 Cookie。按当前会话与场地覆盖保存。venueId 为不以零开头的 1–18 位十进制数，notes 最多 2000 个 Unicode 码点且不能包含空字符。</p><pre>mutation SaveDesignDraft($input: SaveDesignDraftInput!) {
+  saveDesignDraft(input: $input) { venueId notes updatedAt }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;SaveDesignDraft&quot;,
+  &quot;query&quot;: &quot;mutation SaveDesignDraft($input: SaveDesignDraftInput!) {\n  saveDesignDraft(input: $input) { venueId notes updatedAt }\n}&quot;,
+  &quot;variables&quot;: {
+    &quot;input&quot;: {
+      &quot;venueId&quot;: &quot;1&quot;,
+      &quot;notes&quot;: &quot;希望在花园举行仪式&quot;
+    }
+  }
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;saveDesignDraft&quot;: {
+      &quot;venueId&quot;: &quot;1&quot;,
+      &quot;notes&quot;: &quot;希望在花园举行仪式&quot;,
+      &quot;updatedAt&quot;: &quot;2026-12-15T03:00:00.000Z&quot;
+    }
+  }
+}</pre></details></article><article id="otaVenue"><h3><b>QUERY</b><a href="#otaVenue">otaVenue · 场地详情</a></h3><p>使用场地 slug，不是风格 slug。限 1–120 位小写字母、数字及分段连字符。不存在、未发布或缺少必需媒体时返回 null。</p><pre>query OtaVenue($slug: String!) {
+  otaVenue(slug: $slug) {
+    id slug name originalName country { code name }
+    region city tagline about features { name english items }
+    address { street locality } mapUrl websiteUrl sourceUrl
+    cover { url alt width height }
+    portrait { url alt width height }
+    gallery { url alt width height }
+  }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;OtaVenue&quot;,
+  &quot;query&quot;: &quot;query OtaVenue($slug: String!) {\n  otaVenue(slug: $slug) {\n    id slug name originalName country { code name }\n    region city tagline about features { name english items }\n    address { street locality } mapUrl websiteUrl sourceUrl\n    cover { url alt width height }\n    portrait { url alt width height }\n    gallery { url alt width height }\n  }\n}&quot;,
+  &quot;variables&quot;: {
+    &quot;slug&quot;: &quot;chateau-de-la-pascalette&quot;
+  }
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;otaVenue&quot;: {
+      &quot;id&quot;: &quot;1&quot;,
+      &quot;slug&quot;: &quot;chateau-de-la-pascalette&quot;,
+      &quot;name&quot;: &quot;拉斯卡莱特城堡&quot;,
+      &quot;originalName&quot;: &quot;Château de la Pascalette&quot;,
+      &quot;country&quot;: {
+        &quot;code&quot;: &quot;FR&quot;,
+        &quot;name&quot;: &quot;法国&quot;
+      },
+      &quot;region&quot;: &quot;普罗旺斯&quot;,
+      &quot;city&quot;: &quot;拉隆德莱莫尔&quot;,
+      &quot;tagline&quot;: &quot;十九世纪普罗旺斯庄园，坐拥葡萄园与地中海风光&quot;,
+      &quot;about&quot;: [
+        &quot;拉斯卡莱特城堡坐落在葡萄园与地中海之间，建于十九世纪。庄园保留了普罗旺斯石砌大宅的风貌，面向葡萄园与远处的金色岛屿。&quot;,
+        &quot;婚礼可在三个接待空间举行。开阔的露台适合鸡尾酒会，城堡沙龙可俯瞰葡萄园及海景，城堡下方的拱顶宴会厅则为室内宴会保留了石砌空间的特色。场地可按婚礼需求布置。&quot;,
+        &quot;庄园有 60 个床位，婚礼活动无时间限制。土伦-耶尔机场距城堡约 15 分钟车程。&quot;
+      ],
+      &quot;features&quot;: [
+        {
+          &quot;name&quot;: &quot;接待空间&quot;,
+          &quot;english&quot;: &quot;Reception Spaces&quot;,
+          &quot;items&quot;: [
+            &quot;城堡露台&quot;,
+            &quot;城堡沙龙厅&quot;,
+            &quot;大宴会厅&quot;,
+            &quot;泳池沙滩仪式区&quot;
+          ]
+        },
+        {
+          &quot;name&quot;: &quot;住宿&quot;,
+          &quot;english&quot;: &quot;Accommodation&quot;,
+          &quot;items&quot;: [
+            &quot;5间精品客房&quot;,
+            &quot;6栋度假屋&quot;,
+            &quot;60个床位&quot;
+          ]
+        },
+        {
+          &quot;name&quot;: &quot;自然景观&quot;,
+          &quot;english&quot;: &quot;Landscape &amp; Grounds&quot;,
+          &quot;items&quot;: [
+            &quot;32公顷葡萄园&quot;,
+            &quot;橄榄树林&quot;,
+            &quot;金色岛屿海景&quot;,
+            &quot;普罗旺斯花园&quot;
+          ]
+        },
+        {
+          &quot;name&quot;: &quot;服务与特色&quot;,
+          &quot;english&quot;: &quot;Services &amp; Features&quot;,
+          &quot;items&quot;: [
+            &quot;无时间限制&quot;,
+            &quot;定制婚礼策划&quot;,
+            &quot;有机葡萄酒品鉴&quot;,
+            &quot;个性化空间布置&quot;
+          ]
+        }
+      ],
+      &quot;address&quot;: {
+        &quot;street&quot;: &quot;Route Départementale 559, La Londe-les-Maures, 83250&quot;,
+        &quot;locality&quot;: &quot;拉隆德莱莫尔, Provence 83250, 法国&quot;
+      },
+      &quot;mapUrl&quot;: &quot;https://www.google.com/maps/search/?api=1&amp;query=Ch%C3%A2teau%20de%20la%20Pascalette%2C%20La%20Londe-les-Maures&quot;,
+      &quot;websiteUrl&quot;: &quot;https://chateaupascalette.com/&quot;,
+      &quot;sourceUrl&quot;: &quot;https://europewedding.cn/destinations/chateau-de-la-pascalette&quot;,
+      &quot;cover&quot;: {
+        &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+        &quot;alt&quot;: &quot;城堡&quot;,
+        &quot;width&quot;: 500,
+        &quot;height&quot;: 614
+      },
+      &quot;portrait&quot;: {
+        &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+        &quot;alt&quot;: &quot;城堡&quot;,
+        &quot;width&quot;: 500,
+        &quot;height&quot;: 614
+      },
+      &quot;gallery&quot;: [
+        {
+          &quot;url&quot;: &quot;/home/styles/castle.jpg&quot;,
+          &quot;alt&quot;: &quot;城堡&quot;,
+          &quot;width&quot;: 500,
+          &quot;height&quot;: 614
+        }
+      ]
+    }
+  }
+}</pre></details></article><article id="otaConfiguration"><h3><b>QUERY</b><a href="#otaConfiguration">otaConfiguration · 咨询选项</a></h3><p>返回模块和选项。以选项 id 保存选择，标题仅用于展示。</p><pre>query OtaConfiguration {
+  otaConfiguration {
+    id name
+    options { id title question imageUrl }
+  }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;OtaConfiguration&quot;,
+  &quot;query&quot;: &quot;query OtaConfiguration {\n  otaConfiguration {\n    id name\n    options { id title question imageUrl }\n  }\n}&quot;,
+  &quot;variables&quot;: {}
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;otaConfiguration&quot;: [
+      {
+        &quot;id&quot;: &quot;venue&quot;,
+        &quot;name&quot;: &quot;场地&quot;,
+        &quot;options&quot;: [
+          {
+            &quot;id&quot;: 1,
+            &quot;title&quot;: &quot;花园&quot;,
+            &quot;question&quot;: &quot;是否安排花园仪式？&quot;,
+            &quot;imageUrl&quot;: &quot;/ota/configuration/1.jpg&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre></details></article><article id="otaOrderSummary"><h3><b>QUERY</b><a href="#otaOrderSummary">otaOrderSummary · 设计表汇总</a></h3><p>按配置顺序整理选项，忽略重复或已下架的 ID，跳过空模块。无效场地返回 null。此操作不创建支付订单。</p><pre>query OtaOrderSummary($venueSlug: String!, $optionIds: [Int!]!) {
+  otaOrderSummary(venueSlug: $venueSlug, optionIds: $optionIds) {
+    venueName
+    modules { id name options { id title } }
+  }
+}</pre><details><summary>请求体 · JSON</summary><pre>{
+  &quot;operationName&quot;: &quot;OtaOrderSummary&quot;,
+  &quot;query&quot;: &quot;query OtaOrderSummary($venueSlug: String!, $optionIds: [Int!]!) {\n  otaOrderSummary(venueSlug: $venueSlug, optionIds: $optionIds) {\n    venueName\n    modules { id name options { id title } }\n  }\n}&quot;,
+  &quot;variables&quot;: {
+    &quot;venueSlug&quot;: &quot;chateau-de-la-pascalette&quot;,
+    &quot;optionIds&quot;: [
+      1
+    ]
+  }
+}</pre></details><details><summary>成功响应 · HTTP 200</summary><pre>{
+  &quot;data&quot;: {
+    &quot;otaOrderSummary&quot;: {
+      &quot;venueName&quot;: &quot;拉斯卡莱特城堡&quot;,
+      &quot;modules&quot;: [
+        {
+          &quot;id&quot;: &quot;venue&quot;,
+          &quot;name&quot;: &quot;场地&quot;,
+          &quot;options&quot;: [
+            {
+              &quot;id&quot;: 1,
+              &quot;title&quot;: &quot;花园&quot;
+            }
+          ]
+        }
+      ]
+    }
+  }
+}</pre></details></article></section><section id="types"><h2>GraphQL 字段字典</h2><p>! 表示不可为 null，方括号表示列表。ID 在客户端作为字符串处理。DateTime 为 ISO 8601 时间。VenueSort 的 FEATURED、NAME_ASC、NAME_DESC 分别代表精选、中文名升序、中文名降序。</p><article id="ImageAsset"><h3><b>TYPE</b><a href="#ImageAsset">ImageAsset</a></h3><table><tr><th>url</th><td>String! HTTPS 地址或根据当前部署前缀解析的本站资源。</td></tr><tr><th>alt</th><td>String! 装饰图使用空字符串。</td></tr></table></article><article id="HomeStyleCard"><h3><b>TYPE</b><a href="#HomeStyleCard">HomeStyleCard</a></h3><table><tr><th>id</th><td>ID! </td></tr><tr><th>title</th><td>String! </td></tr><tr><th>englishTitle</th><td>String! </td></tr><tr><th>image</th><td>ImageAsset! </td></tr><tr><th>position</th><td>Int! 从 1 起的展示位。</td></tr><tr><th>targetStyleSlug</th><td>String 首页无目标风格时进入 /styles 风格目录。</td></tr></table></article><article id="Country"><h3><b>TYPE</b><a href="#Country">Country</a></h3><table><tr><th>code</th><td>String! ISO 3166-1 alpha-2 国家代码。</td></tr><tr><th>name</th><td>String! </td></tr></table></article><article id="VenueStyle"><h3><b>TYPE</b><a href="#VenueStyle">VenueStyle</a></h3><table><tr><th>id</th><td>ID! </td></tr><tr><th>slug</th><td>String! </td></tr><tr><th>name</th><td>String! </td></tr><tr><th>description</th><td>String! </td></tr><tr><th>compactDescription</th><td>String! </td></tr><tr><th>summary</th><td>String! </td></tr><tr><th>iconKey</th><td>String! </td></tr><tr><th>heroImage</th><td>ImageAsset! </td></tr><tr><th>countries</th><td>[Country!]! </td></tr></table></article><article id="ListingStyles"><h3><b>TYPE</b><a href="#ListingStyles">ListingStyles</a></h3><table><tr><th>defaultStyleSlug</th><td>String! </td></tr><tr><th>styles</th><td>[VenueStyle!]! </td></tr></table></article><article id="Venue"><h3><b>TYPE</b><a href="#Venue">Venue</a></h3><table><tr><th>id</th><td>ID! </td></tr><tr><th>slug</th><td>String! </td></tr><tr><th>name</th><td>String! 官方中文名，空缺时使用原名。</td></tr><tr><th>originalName</th><td>String </td></tr><tr><th>country</th><td>Country! </td></tr><tr><th>coverImage</th><td>ImageAsset! 官方图库的第一张，图库为空时使用封面。</td></tr></table></article><article id="VenueSort"><h3><b>ENUM</b><a href="#VenueSort">VenueSort</a></h3><pre>[
+  &quot;FEATURED&quot;,
+  &quot;NAME_ASC&quot;,
+  &quot;NAME_DESC&quot;
+]</pre></article><article id="ListingVenuesInput"><h3><b>INPUT</b><a href="#ListingVenuesInput">ListingVenuesInput</a></h3><table><tr><th>styleSlug</th><td>String! </td></tr><tr><th>countryCode</th><td>String </td></tr><tr><th>search</th><td>String </td></tr><tr><th>sort</th><td>VenueSort! = FEATURED </td></tr><tr><th>first</th><td>Int! = 8 每页 1 至 50 条，默认 8 条。</td></tr><tr><th>after</th><td>String </td></tr></table></article><article id="PageInfo"><h3><b>TYPE</b><a href="#PageInfo">PageInfo</a></h3><table><tr><th>hasNextPage</th><td>Boolean! </td></tr><tr><th>endCursor</th><td>String 不透明游标，仅用于相同的风格、筛选和排序。</td></tr></table></article><article id="VenueConnection"><h3><b>TYPE</b><a href="#VenueConnection">VenueConnection</a></h3><table><tr><th>nodes</th><td>[Venue!]! </td></tr><tr><th>totalCount</th><td>Int! 本次筛选在分页前的总数。</td></tr><tr><th>pageInfo</th><td>PageInfo! </td></tr></table></article><article id="DesignDraft"><h3><b>TYPE</b><a href="#DesignDraft">DesignDraft</a></h3><table><tr><th>venueId</th><td>ID! </td></tr><tr><th>notes</th><td>String! </td></tr><tr><th>updatedAt</th><td>DateTime! </td></tr></table></article><article id="SaveDesignDraftInput"><h3><b>INPUT</b><a href="#SaveDesignDraftInput">SaveDesignDraftInput</a></h3><table><tr><th>venueId</th><td>ID! </td></tr><tr><th>notes</th><td>String! 最多 2,000 字符。</td></tr></table></article><article id="OtaVenuePhoto"><h3><b>TYPE</b><a href="#OtaVenuePhoto">OtaVenuePhoto</a></h3><table><tr><th>url</th><td>String! </td></tr><tr><th>alt</th><td>String! </td></tr><tr><th>width</th><td>Int! </td></tr><tr><th>height</th><td>Int! </td></tr></table></article><article id="OtaVenueFeature"><h3><b>TYPE</b><a href="#OtaVenueFeature">OtaVenueFeature</a></h3><table><tr><th>name</th><td>String! </td></tr><tr><th>english</th><td>String! </td></tr><tr><th>items</th><td>[String!]! </td></tr></table></article><article id="OtaVenueAddress"><h3><b>TYPE</b><a href="#OtaVenueAddress">OtaVenueAddress</a></h3><table><tr><th>street</th><td>String! </td></tr><tr><th>locality</th><td>String! </td></tr></table></article><article id="OtaVenue"><h3><b>TYPE</b><a href="#OtaVenue">OtaVenue</a></h3><table><tr><th>id</th><td>ID! </td></tr><tr><th>slug</th><td>String! </td></tr><tr><th>name</th><td>String! </td></tr><tr><th>originalName</th><td>String </td></tr><tr><th>country</th><td>Country! </td></tr><tr><th>region</th><td>String! </td></tr><tr><th>city</th><td>String! </td></tr><tr><th>tagline</th><td>String! </td></tr><tr><th>about</th><td>[String!]! </td></tr><tr><th>features</th><td>[OtaVenueFeature!]! </td></tr><tr><th>address</th><td>OtaVenueAddress! </td></tr><tr><th>mapUrl</th><td>String! </td></tr><tr><th>websiteUrl</th><td>String! </td></tr><tr><th>sourceUrl</th><td>String! </td></tr><tr><th>cover</th><td>OtaVenuePhoto! </td></tr><tr><th>portrait</th><td>OtaVenuePhoto! </td></tr><tr><th>gallery</th><td>[OtaVenuePhoto!]! </td></tr></table></article><article id="OtaConfigurationOption"><h3><b>TYPE</b><a href="#OtaConfigurationOption">OtaConfigurationOption</a></h3><table><tr><th>id</th><td>Int! </td></tr><tr><th>title</th><td>String! </td></tr><tr><th>question</th><td>String! </td></tr><tr><th>imageUrl</th><td>String! </td></tr></table></article><article id="OtaConfigurationModule"><h3><b>TYPE</b><a href="#OtaConfigurationModule">OtaConfigurationModule</a></h3><table><tr><th>id</th><td>ID! </td></tr><tr><th>name</th><td>String! </td></tr><tr><th>options</th><td>[OtaConfigurationOption!]! </td></tr></table></article><article id="OtaOrderSummary"><h3><b>TYPE</b><a href="#OtaOrderSummary">OtaOrderSummary</a></h3><table><tr><th>venueName</th><td>String! </td></tr><tr><th>modules</th><td>[OtaConfigurationModule!]! </td></tr></table></article></section><section id="ota-admin"><h2>欧婚纪 · OTA 数据管理（开发分支）</h2><p>管理员会话 verra_ota_admin 有效 8 小时，HttpOnly、SameSite=Strict。POST 需同源 Origin 和 JSON，最多 512 KiB。进程内 60 秒累计 10 次密码错误后暂时限制登录。先读完整文档，修改副本后连同原版本保存。列表 1–150 项，整数 1–2147483647，文本最多 6000 个 UTF-16 单元。模块 ID 和选项 ID 分别全局唯一。国家代码须已入库。示例只有一项，切勿直接覆盖生产配置。</p><p>错误统一返回 JSON 对象，例如 <code>{"error":"请求来源无效"}</code>。示例凭据不可用。</p><article id="readOtaAdmin"><h3><b>GET</b><a href="#readOtaAdmin">读取场地清单或文档</a></h3><pre>/api/admin/ota</pre><p>不传 key 返回已发布的场地清单。传 configuration 读取配置，传场地 slug 读取详情。revision 是字符串，初始为 0，history 按新到旧最多十条。</p><table><tr><th>认证</th><td>admin</td></tr><tr><th>query · key</th><td>可选 {&quot;type&quot;:&quot;string&quot;,&quot;maxLength&quot;:120,&quot;pattern&quot;:&quot;^[a-z0-9]+(-[a-z0-9]+)*<!--content-->quot;}</td></tr><tr><th>200</th><td>清单或完整文档</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>401</th><td>密码错误或登录已失效</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>503</th><td>未配置或暂时不可用</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;key&quot;: &quot;configuration&quot;,
+  &quot;revision&quot;: &quot;21&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: &quot;venue&quot;,
+      &quot;name&quot;: &quot;场地&quot;,
+      &quot;options&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;title&quot;: &quot;花园&quot;,
+          &quot;question&quot;: &quot;是否安排花园仪式？&quot;,
+          &quot;imageUrl&quot;: &quot;/ota/configuration/1.jpg&quot;
+        }
+      ]
+    }
+  ],
+  &quot;history&quot;: [
+    {
+      &quot;id&quot;: &quot;21&quot;,
+      &quot;at&quot;: &quot;2026-12-15T03:00:00Z&quot;
+    }
+  ]
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;oneOf&quot;: [
+    {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;slug&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;maxLength&quot;: 120,
+            &quot;pattern&quot;: &quot;^[a-z0-9]+(-[a-z0-9]+)*<!--content-->quot;
+          },
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
+        },
+        &quot;required&quot;: [
+          &quot;slug&quot;,
+          &quot;name&quot;
+        ]
+      }
+    },
+    {
+      &quot;$ref&quot;: &quot;#/components/schemas/Document&quot;
+    }
+  ]
+}</pre></details></article><article id="writeOtaAdmin"><h3><b>POST</b><a href="#writeOtaAdmin">登录、退出或保存完整文档</a></h3><pre>/api/admin/ota</pre><p>login 和 logout 返回 ok。save 必须携带管理员 Cookie、原 revision 和完整 data，成功返回新文档。409 时重新读取并人工合并。保存会替换整组数据，不能只提交差异。</p><table><tr><th>认证</th><td>匿名 或 admin</td></tr><tr><th>header · Origin</th><td>必填 {&quot;type&quot;:&quot;string&quot;}</td></tr><tr><th>200</th><td>会话操作结果或保存后的文档</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>401</th><td>密码错误或登录已失效</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>409</th><td>数据版本或部署任务冲突</td></tr><tr><th>413</th><td>请求体过大</td></tr><tr><th>415</th><td>需要 application/json</td></tr><tr><th>422</th><td>业务字段校验失败</td></tr><tr><th>429</th><td>请求过于频繁</td></tr><tr><th>503</th><td>未配置或暂时不可用</td></tr></table><details><summary>请求体与示例</summary><pre>{
+  &quot;schema&quot;: {
+    &quot;oneOf&quot;: [
+      {
+        &quot;$ref&quot;: &quot;#/components/schemas/Login&quot;
+      },
+      {
+        &quot;$ref&quot;: &quot;#/components/schemas/Logout&quot;
+      },
+      {
+        &quot;$ref&quot;: &quot;#/components/schemas/Save&quot;
+      }
+    ]
+  },
+  &quot;examples&quot;: {
+    &quot;login&quot;: {
+      &quot;value&quot;: {
+        &quot;action&quot;: &quot;login&quot;,
+        &quot;password&quot;: &quot;&lt;管理员密码&gt;&quot;
+      }
+    },
+    &quot;logout&quot;: {
+      &quot;value&quot;: {
+        &quot;action&quot;: &quot;logout&quot;
+      }
+    },
+    &quot;save&quot;: {
+      &quot;value&quot;: {
+        &quot;action&quot;: &quot;save&quot;,
+        &quot;key&quot;: &quot;configuration&quot;,
+        &quot;revision&quot;: &quot;20&quot;,
+        &quot;data&quot;: [
+          {
+            &quot;id&quot;: &quot;venue&quot;,
+            &quot;name&quot;: &quot;场地&quot;,
+            &quot;options&quot;: [
+              {
+                &quot;id&quot;: 1,
+                &quot;title&quot;: &quot;花园&quot;,
+                &quot;question&quot;: &quot;是否安排花园仪式？&quot;,
+                &quot;imageUrl&quot;: &quot;/ota/configuration/1.jpg&quot;
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}</pre></details><details><summary>成功响应示例</summary><pre>{
+  &quot;key&quot;: &quot;configuration&quot;,
+  &quot;revision&quot;: &quot;21&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: &quot;venue&quot;,
+      &quot;name&quot;: &quot;场地&quot;,
+      &quot;options&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;title&quot;: &quot;花园&quot;,
+          &quot;question&quot;: &quot;是否安排花园仪式？&quot;,
+          &quot;imageUrl&quot;: &quot;/ota/configuration/1.jpg&quot;
+        }
+      ]
+    }
+  ],
+  &quot;history&quot;: [
+    {
+      &quot;id&quot;: &quot;21&quot;,
+      &quot;at&quot;: &quot;2026-12-15T03:00:00Z&quot;
+    }
+  ]
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;oneOf&quot;: [
+    {
+      &quot;$ref&quot;: &quot;#/components/schemas/OK&quot;
+    },
+    {
+      &quot;$ref&quot;: &quot;#/components/schemas/Document&quot;
+    }
+  ]
+}</pre></details></article><article id="ota-admin-models"><h3><b>OPENAPI</b><a href="#ota-admin-models">数据模型与认证定义</a></h3><details><summary>Error</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;error&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;error&quot;
+  ]
+}</pre></details><details><summary>OK</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;ok&quot;: {
+      &quot;const&quot;: true
+    }
+  },
+  &quot;required&quot;: [
+    &quot;ok&quot;
+  ]
+}</pre></details><details><summary>Configuration</summary><pre>{
+  &quot;type&quot;: &quot;array&quot;,
+  &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;id&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;description&quot;: &quot;模块 ID&quot;,
+        &quot;minLength&quot;: 1,
+        &quot;maxLength&quot;: 6000,
+        &quot;pattern&quot;: &quot;^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}<!--content-->quot;
+      },
+      &quot;name&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;description&quot;: &quot;模块名称&quot;,
+        &quot;minLength&quot;: 1,
+        &quot;maxLength&quot;: 6000
+      },
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;id&quot;: {
+              &quot;type&quot;: &quot;integer&quot;,
+              &quot;minimum&quot;: 1,
+              &quot;maximum&quot;: 2147483647,
+              &quot;description&quot;: &quot;卡片 ID&quot;
+            },
+            &quot;title&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;卡片名称&quot;,
+              &quot;minLength&quot;: 1,
+              &quot;maxLength&quot;: 6000
+            },
+            &quot;question&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;咨询问题&quot;,
+              &quot;minLength&quot;: 1,
+              &quot;maxLength&quot;: 6000
+            },
+            &quot;imageUrl&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;卡片图片。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址&quot;,
+              &quot;minLength&quot;: 1,
+              &quot;maxLength&quot;: 6000
+            }
+          },
+          &quot;required&quot;: [
+            &quot;id&quot;,
+            &quot;title&quot;,
+            &quot;question&quot;,
+            &quot;imageUrl&quot;
+          ],
+          &quot;description&quot;: &quot;配置卡片&quot;
+        },
+        &quot;minItems&quot;: 1,
+        &quot;maxItems&quot;: 150,
+        &quot;description&quot;: &quot;卡片&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;id&quot;,
+      &quot;name&quot;,
+      &quot;options&quot;
+    ],
+    &quot;description&quot;: &quot;模块&quot;
+  },
+  &quot;minItems&quot;: 1,
+  &quot;maxItems&quot;: 150,
+  &quot;description&quot;: &quot;配置模块&quot;
+}</pre></details><details><summary>Venue</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;中文名称&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000
+    },
+    &quot;originalName&quot;: {
+      &quot;type&quot;: [
+        &quot;string&quot;,
+        &quot;null&quot;
+      ],
+      &quot;maxLength&quot;: 6000,
+      &quot;description&quot;: &quot;原文名称&quot;
+    },
+    &quot;countryCode&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;国家代码&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000,
+      &quot;pattern&quot;: &quot;^[A-Z]{2}<!--content-->quot;
+    },
+    &quot;region&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;地区&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000
+    },
+    &quot;city&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;城市&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000
+    },
+    &quot;tagline&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;封面简介&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000
+    },
+    &quot;about&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;description&quot;: &quot;介绍段落&quot;,
+        &quot;minLength&quot;: 1,
+        &quot;maxLength&quot;: 6000
+      },
+      &quot;minItems&quot;: 1,
+      &quot;maxItems&quot;: 150,
+      &quot;description&quot;: &quot;场地介绍&quot;
+    },
+    &quot;features&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;name&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;description&quot;: &quot;名称&quot;,
+            &quot;minLength&quot;: 1,
+            &quot;maxLength&quot;: 6000
+          },
+          &quot;english&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;description&quot;: &quot;英文名称&quot;,
+            &quot;minLength&quot;: 1,
+            &quot;maxLength&quot;: 6000
+          },
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;array&quot;,
+            &quot;items&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;条目&quot;,
+              &quot;minLength&quot;: 1,
+              &quot;maxLength&quot;: 6000
+            },
+            &quot;minItems&quot;: 1,
+            &quot;maxItems&quot;: 150,
+            &quot;description&quot;: &quot;特色条目&quot;
+          }
+        },
+        &quot;required&quot;: [
+          &quot;name&quot;,
+          &quot;english&quot;,
+          &quot;items&quot;
+        ],
+        &quot;description&quot;: &quot;特色分组&quot;
+      },
+      &quot;minItems&quot;: 1,
+      &quot;maxItems&quot;: 150,
+      &quot;description&quot;: &quot;场地特色&quot;
+    },
+    &quot;address&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;street&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;description&quot;: &quot;街道地址&quot;,
+          &quot;minLength&quot;: 1,
+          &quot;maxLength&quot;: 6000
+        },
+        &quot;locality&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;description&quot;: &quot;地区与邮编&quot;,
+          &quot;minLength&quot;: 1,
+          &quot;maxLength&quot;: 6000
+        }
+      },
+      &quot;required&quot;: [
+        &quot;street&quot;,
+        &quot;locality&quot;
+      ],
+      &quot;description&quot;: &quot;地址&quot;
+    },
+    &quot;mapUrl&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;地图链接&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000,
+      &quot;pattern&quot;: &quot;^https://&quot;
+    },
+    &quot;websiteUrl&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;官网链接&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000,
+      &quot;pattern&quot;: &quot;^https://&quot;
+    },
+    &quot;sourceUrl&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;来源链接&quot;,
+      &quot;minLength&quot;: 1,
+      &quot;maxLength&quot;: 6000,
+      &quot;pattern&quot;: &quot;^https://&quot;
+    },
+    &quot;cover&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;url&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;description&quot;: &quot;图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址&quot;,
+          &quot;minLength&quot;: 1,
+          &quot;maxLength&quot;: 6000
+        },
+        &quot;alt&quot;: {
+          &quot;type&quot;: [
+            &quot;string&quot;,
+            &quot;null&quot;
+          ],
+          &quot;maxLength&quot;: 6000,
+          &quot;description&quot;: &quot;替代文字&quot;
+        },
+        &quot;width&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 1,
+          &quot;maximum&quot;: 2147483647,
+          &quot;description&quot;: &quot;宽度（像素）&quot;
+        },
+        &quot;height&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 1,
+          &quot;maximum&quot;: 2147483647,
+          &quot;description&quot;: &quot;高度（像素）&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;url&quot;,
+        &quot;width&quot;,
+        &quot;height&quot;
+      ],
+      &quot;description&quot;: &quot;封面&quot;
+    },
+    &quot;portrait&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;url&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;description&quot;: &quot;图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址&quot;,
+          &quot;minLength&quot;: 1,
+          &quot;maxLength&quot;: 6000
+        },
+        &quot;alt&quot;: {
+          &quot;type&quot;: [
+            &quot;string&quot;,
+            &quot;null&quot;
+          ],
+          &quot;maxLength&quot;: 6000,
+          &quot;description&quot;: &quot;替代文字&quot;
+        },
+        &quot;width&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 1,
+          &quot;maximum&quot;: 2147483647,
+          &quot;description&quot;: &quot;宽度（像素）&quot;
+        },
+        &quot;height&quot;: {
+          &quot;type&quot;: &quot;integer&quot;,
+          &quot;minimum&quot;: 1,
+          &quot;maximum&quot;: 2147483647,
+          &quot;description&quot;: &quot;高度（像素）&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;url&quot;,
+        &quot;width&quot;,
+        &quot;height&quot;
+      ],
+      &quot;description&quot;: &quot;头像&quot;
+    },
+    &quot;gallery&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+          &quot;url&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;description&quot;: &quot;图片地址。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址&quot;,
+            &quot;minLength&quot;: 1,
+            &quot;maxLength&quot;: 6000
+          },
+          &quot;alt&quot;: {
+            &quot;type&quot;: [
+              &quot;string&quot;,
+              &quot;null&quot;
+            ],
+            &quot;maxLength&quot;: 6000,
+            &quot;description&quot;: &quot;替代文字&quot;
+          },
+          &quot;width&quot;: {
+            &quot;type&quot;: &quot;integer&quot;,
+            &quot;minimum&quot;: 1,
+            &quot;maximum&quot;: 2147483647,
+            &quot;description&quot;: &quot;宽度（像素）&quot;
+          },
+          &quot;height&quot;: {
+            &quot;type&quot;: &quot;integer&quot;,
+            &quot;minimum&quot;: 1,
+            &quot;maximum&quot;: 2147483647,
+            &quot;description&quot;: &quot;高度（像素）&quot;
+          }
+        },
+        &quot;required&quot;: [
+          &quot;url&quot;,
+          &quot;width&quot;,
+          &quot;height&quot;
+        ],
+        &quot;description&quot;: &quot;图集照片&quot;
+      },
+      &quot;minItems&quot;: 1,
+      &quot;maxItems&quot;: 150,
+      &quot;description&quot;: &quot;图集&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;name&quot;,
+    &quot;countryCode&quot;,
+    &quot;region&quot;,
+    &quot;city&quot;,
+    &quot;tagline&quot;,
+    &quot;about&quot;,
+    &quot;features&quot;,
+    &quot;address&quot;,
+    &quot;mapUrl&quot;,
+    &quot;websiteUrl&quot;,
+    &quot;sourceUrl&quot;,
+    &quot;cover&quot;,
+    &quot;portrait&quot;,
+    &quot;gallery&quot;
+  ],
+  &quot;description&quot;: &quot;场地详情&quot;
+}</pre></details><details><summary>Document</summary><pre>{
+  &quot;oneOf&quot;: [
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;key&quot;: {
+          &quot;const&quot;: &quot;configuration&quot;
+        },
+        &quot;data&quot;: {
+          &quot;$ref&quot;: &quot;#/components/schemas/Configuration&quot;
+        },
+        &quot;revision&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[0-9]{1,19}<!--content-->quot;
+        },
+        &quot;history&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+              &quot;id&quot;: {
+                &quot;type&quot;: &quot;string&quot;
+              },
+              &quot;at&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;format&quot;: &quot;date-time&quot;
+              }
+            },
+            &quot;required&quot;: [
+              &quot;id&quot;,
+              &quot;at&quot;
+            ]
+          },
+          &quot;maxItems&quot;: 10
+        }
+      },
+      &quot;required&quot;: [
+        &quot;key&quot;,
+        &quot;data&quot;,
+        &quot;revision&quot;,
+        &quot;history&quot;
+      ]
+    },
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;key&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;maxLength&quot;: 120,
+          &quot;pattern&quot;: &quot;^[a-z0-9]+(-[a-z0-9]+)*<!--content-->quot;,
+          &quot;not&quot;: {
+            &quot;const&quot;: &quot;configuration&quot;
+          }
+        },
+        &quot;data&quot;: {
+          &quot;$ref&quot;: &quot;#/components/schemas/Venue&quot;
+        },
+        &quot;revision&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[0-9]{1,19}<!--content-->quot;
+        },
+        &quot;history&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+              &quot;id&quot;: {
+                &quot;type&quot;: &quot;string&quot;
+              },
+              &quot;at&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;format&quot;: &quot;date-time&quot;
+              }
+            },
+            &quot;required&quot;: [
+              &quot;id&quot;,
+              &quot;at&quot;
+            ]
+          },
+          &quot;maxItems&quot;: 10
+        }
+      },
+      &quot;required&quot;: [
+        &quot;key&quot;,
+        &quot;data&quot;,
+        &quot;revision&quot;,
+        &quot;history&quot;
+      ]
+    }
+  ]
+}</pre></details><details><summary>Save</summary><pre>{
+  &quot;oneOf&quot;: [
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;action&quot;: {
+          &quot;const&quot;: &quot;save&quot;
+        },
+        &quot;key&quot;: {
+          &quot;const&quot;: &quot;configuration&quot;
+        },
+        &quot;data&quot;: {
+          &quot;$ref&quot;: &quot;#/components/schemas/Configuration&quot;
+        },
+        &quot;revision&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[0-9]{1,19}<!--content-->quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;action&quot;,
+        &quot;key&quot;,
+        &quot;data&quot;,
+        &quot;revision&quot;
+      ]
+    },
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;action&quot;: {
+          &quot;const&quot;: &quot;save&quot;
+        },
+        &quot;key&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;maxLength&quot;: 120,
+          &quot;pattern&quot;: &quot;^[a-z0-9]+(-[a-z0-9]+)*<!--content-->quot;,
+          &quot;not&quot;: {
+            &quot;const&quot;: &quot;configuration&quot;
+          }
+        },
+        &quot;data&quot;: {
+          &quot;$ref&quot;: &quot;#/components/schemas/Venue&quot;
+        },
+        &quot;revision&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[0-9]{1,19}<!--content-->quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;action&quot;,
+        &quot;key&quot;,
+        &quot;data&quot;,
+        &quot;revision&quot;
+      ]
+    }
+  ]
+}</pre></details><details><summary>Login</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;action&quot;: {
+      &quot;const&quot;: &quot;login&quot;
+    },
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;action&quot;,
+    &quot;password&quot;
+  ]
+}</pre></details><details><summary>Logout</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;action&quot;: {
+      &quot;const&quot;: &quot;logout&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;action&quot;
+  ]
+}</pre></details><details><summary>securitySchemes</summary><pre>{
+  &quot;admin&quot;: {
+    &quot;type&quot;: &quot;apiKey&quot;,
+    &quot;in&quot;: &quot;cookie&quot;,
+    &quot;name&quot;: &quot;verra_ota_admin&quot;
+  }
+}</pre></details></article></section><section id="release"><h2>欧婚纪 · 发布管理器 b641969</h2><p>托管模式使用 verra_operator 会话。普通 POST 提交 JSON 对象，1–2048 字节，需同源 Origin 及页面 meta[name=csrf] 的 X-CSRF-Token。未勾选记住设备时会话最多 8 小时，勾选后最多 7 天，重启或退出失效。202 表示受理，不能视作上线。Actions 的 GET 和 POST 独立使用工作流 OIDC 身份，不使用面板 Cookie。</p><p>错误统一返回 JSON 对象，例如 <code>{"error":"请求来源无效"}</code>。示例凭据不可用。</p><article id="oauth"><h3><b>可选</b><a href="#oauth">GitHub OAuth 浏览器跳转</a></h3><p>仅配置 GitHub App 时使用 GET /auth/github 发起授权，GET /auth/github/callback 接收 code 和 state。303 返回管理页，login 参数表示 success、expired、denied、cancelled、unconfigured 或 unavailable。当前令牌模式未启用此方式。</p></article><article id="access"><h3><b>GET</b><a href="#access">读取当前身份</a></h3><pre>/api/access</pre><p>无会话也返回 200。只有 admin 为 true 才可操作。</p><table><tr><th>认证</th><td>匿名 或 operator</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;login&quot;: null,
+  &quot;admin&quot;: false
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Identity&quot;
+}</pre></details></article><article id="login"><h3><b>POST</b><a href="#login">令牌登录</a></h3><pre>/api/login</pre><p>令牌模式下可用。remember 仅接受布尔 true 开启七天会话，其余按八小时处理。托管模式拒绝非管理员。</p><table><tr><th>认证</th><td>csrf</td></tr><tr><th>header · Origin</th><td>必填 {&quot;type&quot;:&quot;string&quot;}</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>请求体与示例</summary><pre>{
+  &quot;schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;token&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^[A-Za-z0-9_]{20,300}<!--content-->quot;
+      },
+      &quot;remember&quot;: {
+        &quot;type&quot;: &quot;boolean&quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;token&quot;
+    ]
+  },
+  &quot;example&quot;: {
+    &quot;token&quot;: &quot;EXAMPLE_NOT_A_REAL_TOKEN&quot;,
+    &quot;remember&quot;: true
+  }
+}</pre></details><details><summary>成功响应示例</summary><pre>{
+  &quot;login&quot;: &quot;example&quot;,
+  &quot;admin&quot;: true
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Identity&quot;
+}</pre></details></article><article id="logout"><h3><b>POST</b><a href="#logout">退出登录</a></h3><pre>/api/logout</pre><p>移除会话并清除 Cookie。</p><table><tr><th>认证</th><td>csrf</td></tr><tr><th>header · Origin</th><td>必填 {&quot;type&quot;:&quot;string&quot;}</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr></table><details><summary>请求体与示例</summary><pre>{
+  &quot;schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;
+  },
+  &quot;example&quot;: {}
+}</pre></details><details><summary>成功响应示例</summary><pre>{
+  &quot;ok&quot;: true
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/OK&quot;
+}</pre></details></article><article id="branches"><h3><b>GET</b><a href="#branches">可选分支</a></h3><pre>/api/branches</pre><p>pr 为关联的 PR 编号。已合并后删除的源分支仍可能在清单中。</p><table><tr><th>认证</th><td>operator</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>成功响应示例</summary><pre>[
+  {
+    &quot;name&quot;: &quot;main&quot;,
+    &quot;pr&quot;: null
+  }
+]</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;type&quot;: &quot;array&quot;,
+  &quot;items&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;name&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      },
+      &quot;pr&quot;: {
+        &quot;anyOf&quot;: [
+          {
+            &quot;type&quot;: &quot;integer&quot;
+          },
+          {
+            &quot;type&quot;: &quot;null&quot;
+          }
+        ]
+      }
+    },
+    &quot;required&quot;: [
+      &quot;name&quot;,
+      &quot;pr&quot;
+    ]
+  }
+}</pre></details></article><article id="review"><h3><b>GET</b><a href="#review">读取 PR 审批</a></h3><pre>/api/review/{number}</pre><p>number 为正整数。核对 head、merged、approved 和 blocked，执行前服务端再次检查。</p><table><tr><th>认证</th><td>operator</td></tr><tr><th>path · number</th><td>必填 {&quot;type&quot;:&quot;integer&quot;,&quot;minimum&quot;:1,&quot;maximum&quot;:9999999999}</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;number&quot;: 15,
+  &quot;branch&quot;: &quot;example&quot;,
+  &quot;title&quot;: &quot;示例&quot;,
+  &quot;url&quot;: &quot;https://example.org/pull/15&quot;,
+  &quot;files&quot;: 2,
+  &quot;additions&quot;: 10,
+  &quot;deletions&quot;: 1,
+  &quot;head&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+  &quot;merged&quot;: false,
+  &quot;merge_sha&quot;: null,
+  &quot;reviewers&quot;: [],
+  &quot;approved&quot;: false,
+  &quot;blocked&quot;: false
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Review&quot;
+}</pre></details></article><article id="status"><h3><b>GET</b><a href="#status">读取生产状态</a></h3><pre>/api/status</pre><p>任务运行时 state 可为空。轮询 job.running，结束后检查 job.ok 和 message。</p><table><tr><th>认证</th><td>operator</td></tr><tr><th>200</th><td>成功</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;project&quot;: &quot;示例&quot;,
+  &quot;url&quot;: &quot;https://example.org&quot;,
+  &quot;state&quot;: null,
+  &quot;job&quot;: {
+    &quot;action&quot;: &quot;stage&quot;,
+    &quot;running&quot;: true,
+    &quot;message&quot;: &quot;正在执行&quot;
+  }
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Status&quot;
+}</pre></details></article><article id="action"><h3><b>POST</b><a href="#action">提交发布操作</a></h3><pre>/api/action</pre><p>stage 的 value 传 PR 编号字符串。rollback 传十二位小写十六进制版本号。publish 开始放量，advance 提升比例，pause 暂停，promote 全量。后四者省略 value 或传空字符串。避免重复提交。</p><table><tr><th>认证</th><td>operator + csrf</td></tr><tr><th>header · Origin</th><td>必填 {&quot;type&quot;:&quot;string&quot;}</td></tr><tr><th>202</th><td>已受理，需轮询</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>502</th><td>外部服务或状态读取失败</td></tr></table><details><summary>请求体与示例</summary><pre>{
+  &quot;schema&quot;: {
+    &quot;$ref&quot;: &quot;#/components/schemas/Action&quot;
+  },
+  &quot;example&quot;: {
+    &quot;action&quot;: &quot;stage&quot;,
+    &quot;value&quot;: &quot;15&quot;
+  }
+}</pre></details><details><summary>成功响应示例</summary><pre>{
+  &quot;ok&quot;: true
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/OK&quot;
+}</pre></details></article><article id="getSourceDeployment"><h3><b>GET</b><a href="#getSourceDeployment">查询源码部署</a></h3><pre>/api/actions/deploy</pre><p>仅限配置匹配的 GitHub Actions 工作流。使用对应工作流身份查询。任务结束核对 ok，镜像成功时核对 sha 和 digest。</p><table><tr><th>认证</th><td>actions</td></tr><tr><th>200</th><td>部署任务</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;running&quot;: true,
+  &quot;message&quot;: &quot;正在执行&quot;
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Job&quot;
+}</pre></details></article><article id="postSourceDeployment"><h3><b>POST</b><a href="#postSourceDeployment">启动源码部署</a></h3><pre>/api/actions/deploy</pre><p>仅限配置匹配的 GitHub Actions 工作流。必须使用空请求体。</p><table><tr><th>认证</th><td>actions</td></tr><tr><th>202</th><td>部署任务</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>409</th><td>数据版本或部署任务冲突</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;running&quot;: true,
+  &quot;message&quot;: &quot;正在执行&quot;
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Job&quot;
+}</pre></details></article><article id="getImageDeployment"><h3><b>GET</b><a href="#getImageDeployment">查询Docker 镜像部署</a></h3><pre>/api/actions/deploy-image</pre><p>仅限配置匹配的 GitHub Actions 工作流。使用对应工作流身份查询。任务结束核对 ok，镜像成功时核对 sha 和 digest。</p><table><tr><th>认证</th><td>actions</td></tr><tr><th>200</th><td>部署任务</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr></table><details><summary>成功响应示例</summary><pre>{
+  &quot;running&quot;: true,
+  &quot;message&quot;: &quot;正在执行&quot;
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Job&quot;
+}</pre></details></article><article id="postImageDeployment"><h3><b>POST</b><a href="#postImageDeployment">启动Docker 镜像部署</a></h3><pre>/api/actions/deploy-image</pre><p>仅限配置匹配的 GitHub Actions 工作流。严格匹配五个字段，最多 4800 字节。</p><table><tr><th>认证</th><td>actions</td></tr><tr><th>202</th><td>部署任务</td></tr><tr><th>400</th><td>参数、请求大小或格式错误</td></tr><tr><th>403</th><td>来源、身份或权限不符</td></tr><tr><th>404</th><td>路由或资源不存在，或请求媒体类型不受支持</td></tr><tr><th>409</th><td>数据版本或部署任务冲突</td></tr></table><details><summary>请求体与示例</summary><pre>{
+  &quot;schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;imageDigest&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^sha256:[0-9a-f]{64}<!--content-->quot;
+      },
+      &quot;imageId&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^sha256:[0-9a-f]{64}<!--content-->quot;
+      },
+      &quot;archiveId&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^[1-9][0-9]{0,19}<!--content-->quot;
+      },
+      &quot;archiveSha&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^[0-9a-f]{64}<!--content-->quot;
+      },
+      &quot;archiveToken&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;pattern&quot;: &quot;^[A-Za-z0-9_.-]{20,4096}<!--content-->quot;
+      }
+    },
+    &quot;required&quot;: [
+      &quot;imageDigest&quot;,
+      &quot;imageId&quot;,
+      &quot;archiveId&quot;,
+      &quot;archiveSha&quot;,
+      &quot;archiveToken&quot;
+    ],
+    &quot;additionalProperties&quot;: false
+  }
+}</pre></details><details><summary>成功响应示例</summary><pre>{
+  &quot;running&quot;: true,
+  &quot;message&quot;: &quot;正在执行&quot;
+}</pre></details><details><summary>响应结构</summary><pre>{
+  &quot;$ref&quot;: &quot;#/components/schemas/Job&quot;
+}</pre></details></article><article id="release-models"><h3><b>OPENAPI</b><a href="#release-models">数据模型与认证定义</a></h3><details><summary>Error</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;error&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;error&quot;
+  ]
+}</pre></details><details><summary>OK</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;ok&quot;: {
+      &quot;const&quot;: true
+    }
+  },
+  &quot;required&quot;: [
+    &quot;ok&quot;
+  ]
+}</pre></details><details><summary>Identity</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;login&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;admin&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;login&quot;,
+    &quot;admin&quot;
+  ]
+}</pre></details><details><summary>Review</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;number&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;branch&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;title&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;url&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;files&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;additions&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;deletions&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;head&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;merged&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;merge_sha&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;reviewers&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    },
+    &quot;approved&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;blocked&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;number&quot;,
+    &quot;branch&quot;,
+    &quot;title&quot;,
+    &quot;url&quot;,
+    &quot;files&quot;,
+    &quot;additions&quot;,
+    &quot;deletions&quot;,
+    &quot;head&quot;,
+    &quot;merged&quot;,
+    &quot;merge_sha&quot;,
+    &quot;reviewers&quot;,
+    &quot;approved&quot;,
+    &quot;blocked&quot;
+  ]
+}</pre></details><details><summary>Status</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;project&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;url&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;state&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;stable&quot;: {
+              &quot;anyOf&quot;: [
+                {
+                  &quot;type&quot;: &quot;string&quot;
+                },
+                {
+                  &quot;type&quot;: &quot;null&quot;
+                }
+              ]
+            },
+            &quot;candidate&quot;: {
+              &quot;anyOf&quot;: [
+                {
+                  &quot;type&quot;: &quot;string&quot;
+                },
+                {
+                  &quot;type&quot;: &quot;null&quot;
+                }
+              ]
+            },
+            &quot;percent&quot;: {
+              &quot;type&quot;: &quot;integer&quot;
+            },
+            &quot;since&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+            },
+            &quot;releases&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                  &quot;id&quot;: {
+                    &quot;type&quot;: &quot;string&quot;
+                  },
+                  &quot;branch&quot;: {
+                    &quot;anyOf&quot;: [
+                      {
+                        &quot;type&quot;: &quot;string&quot;
+                      },
+                      {
+                        &quot;type&quot;: &quot;null&quot;
+                      }
+                    ]
+                  }
+                },
+                &quot;required&quot;: [
+                  &quot;id&quot;
+                ]
+              }
+            },
+            &quot;history&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;object&quot;
+              }
+            },
+            &quot;metrics&quot;: {
+              &quot;type&quot;: &quot;object&quot;,
+              &quot;properties&quot;: {
+                &quot;requests&quot;: {
+                  &quot;type&quot;: &quot;integer&quot;
+                },
+                &quot;errors&quot;: {
+                  &quot;type&quot;: &quot;integer&quot;
+                },
+                &quot;minimum&quot;: {
+                  &quot;type&quot;: &quot;integer&quot;
+                }
+              },
+              &quot;required&quot;: [
+                &quot;requests&quot;,
+                &quot;errors&quot;,
+                &quot;minimum&quot;
+              ]
+            }
+          },
+          &quot;required&quot;: [
+            &quot;stable&quot;,
+            &quot;candidate&quot;,
+            &quot;percent&quot;,
+            &quot;since&quot;,
+            &quot;releases&quot;,
+            &quot;history&quot;,
+            &quot;metrics&quot;
+          ]
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    },
+    &quot;job&quot;: {
+      &quot;anyOf&quot;: [
+        {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;action&quot;: {
+              &quot;type&quot;: &quot;string&quot;
+            },
+            &quot;running&quot;: {
+              &quot;type&quot;: &quot;boolean&quot;
+            },
+            &quot;message&quot;: {
+              &quot;type&quot;: &quot;string&quot;
+            },
+            &quot;ok&quot;: {
+              &quot;type&quot;: &quot;boolean&quot;
+            },
+            &quot;state&quot;: {
+              &quot;anyOf&quot;: [
+                {
+                  &quot;type&quot;: &quot;object&quot;
+                },
+                {
+                  &quot;type&quot;: &quot;null&quot;
+                }
+              ]
+            }
+          },
+          &quot;required&quot;: [
+            &quot;action&quot;,
+            &quot;running&quot;,
+            &quot;message&quot;
+          ]
+        },
+        {
+          &quot;type&quot;: &quot;null&quot;
+        }
+      ]
+    }
+  },
+  &quot;required&quot;: [
+    &quot;project&quot;,
+    &quot;url&quot;,
+    &quot;state&quot;,
+    &quot;job&quot;
+  ]
+}</pre></details><details><summary>Job</summary><pre>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;running&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;message&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;ok&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;sha&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;digest&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;running&quot;,
+    &quot;message&quot;
+  ]
+}</pre></details><details><summary>Action</summary><pre>{
+  &quot;oneOf&quot;: [
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;action&quot;: {
+          &quot;const&quot;: &quot;stage&quot;
+        },
+        &quot;value&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[1-9][0-9]{0,9}<!--content-->quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;action&quot;,
+        &quot;value&quot;
+      ]
+    },
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;action&quot;: {
+          &quot;const&quot;: &quot;rollback&quot;
+        },
+        &quot;value&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[0-9a-f]{12}<!--content-->quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;action&quot;,
+        &quot;value&quot;
+      ]
+    },
+    {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;properties&quot;: {
+        &quot;action&quot;: {
+          &quot;enum&quot;: [
+            &quot;publish&quot;,
+            &quot;advance&quot;,
+            &quot;pause&quot;,
+            &quot;promote&quot;
+          ]
+        },
+        &quot;value&quot;: {
+          &quot;const&quot;: &quot;&quot;
+        }
+      },
+      &quot;required&quot;: [
+        &quot;action&quot;
+      ]
+    }
+  ]
+}</pre></details><details><summary>securitySchemes</summary><pre>{
+  &quot;operator&quot;: {
+    &quot;type&quot;: &quot;apiKey&quot;,
+    &quot;in&quot;: &quot;cookie&quot;,
+    &quot;name&quot;: &quot;verra_operator&quot;
+  },
+  &quot;csrf&quot;: {
+    &quot;type&quot;: &quot;apiKey&quot;,
+    &quot;in&quot;: &quot;header&quot;,
+    &quot;name&quot;: &quot;X-CSRF-Token&quot;
+  },
+  &quot;actions&quot;: {
+    &quot;type&quot;: &quot;http&quot;,
+    &quot;scheme&quot;: &quot;bearer&quot;,
+    &quot;bearerFormat&quot;: &quot;GitHub Actions OIDC&quot;
+  }
+}</pre></details></article></section><footer>文档变更记录　·　2026-12-15　首次收录主站、OTA 管理和发布接口。示例仅供联调。</footer></div></main>
+<script>
+const filter=document.querySelector('#filter');
+filter.oninput=()=>{
+ const key=filter.value.trim().toLowerCase();
+ let total=0;
+ for(const section of document.querySelectorAll('section')){
+  const all=section.querySelector('h2').textContent.toLowerCase().includes(key);
+  for(const item of section.querySelectorAll('article')){
+   item.hidden=!all&&!item.textContent.toLowerCase().includes(key);
+   if(!item.hidden)total++;
+  }
+  section.hidden=!section.querySelector('article:not([hidden])');
+ }
+ document.querySelector('#count').textContent=key?total+' 条匹配':'';
+ for(const link of document.querySelectorAll('nav a'))link.style.display=document.querySelector(link.hash).hidden?'none':'';
+};
+</script></html>
