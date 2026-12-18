@@ -3,8 +3,22 @@ import { useEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../../utils/public-asset';
 import type { Venue } from '../plan-storage';
 
-export default function ChapelGrid({ query, chosen, show, reset, onTotal }: {
-  query: string; chosen: string[]; show: (venue: Venue) => void; reset: () => void;
+function OptionSkeleton({ rows }: { rows: number }) {
+  return <div role="status" aria-label="正在加载选项" className="grid grid-cols-2 gap-3 motion-safe:animate-pulse">
+    {Array.from({ length: rows * 2 }, (_, index) => (
+      <div key={index} aria-hidden="true" className="h-[172px] overflow-hidden rounded-2xl bg-white">
+        <div className="h-28 bg-slate-200" />
+        <div className="flex h-[60px] flex-col items-center justify-center gap-2">
+          <div className="h-3.5 w-2/5 rounded-full bg-slate-200" />
+          <div className="h-3 w-3/5 rounded-full bg-slate-100" />
+        </div>
+      </div>
+    ))}
+  </div>;
+}
+
+export default function ChapelGrid({ endpoint, query, chosen, show, reset, onTotal }: {
+  endpoint: `/${string}`; query: string; chosen: string[]; show: (venue: Venue) => void; reset: () => void;
   onTotal: (total: number | null) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -28,7 +42,7 @@ export default function ChapelGrid({ query, chosen, show, reset, onTotal }: {
     if (page === 1) onTotal(null);
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(publicAsset('/api/design/chapels') + '?' + query + '&page=' + page, { signal: controller.signal });
+        const response = await fetch(publicAsset(endpoint) + '?' + query + '&page=' + page, { signal: controller.signal });
         if (!response.ok) throw new Error();
         const data: { items: Venue[]; total: number } = await response.json();
         if (controller.signal.aborted) return;
@@ -39,7 +53,7 @@ export default function ChapelGrid({ query, chosen, show, reset, onTotal }: {
       } catch { if (!controller.signal.aborted) setFailed(true); }
     }, page === 1 && query.includes('q=') ? 180 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, page, retry, onTotal]);
+  }, [endpoint, query, page, retry, onTotal]);
 
   const contentHeight = Math.ceil(items.length / 2) * row;
   const more = total !== null && items.length < total;
@@ -57,7 +71,7 @@ export default function ChapelGrid({ query, chosen, show, reset, onTotal }: {
         {items.slice(first * 2, last * 2).map(place => <button key={place.id} aria-haspopup="dialog"
           aria-pressed={chosen.includes(place.id)} onClick={() => show(place)}
           className="relative h-[172px] overflow-hidden rounded-2xl bg-white text-sm font-semibold aria-pressed:ring-2 aria-pressed:ring-teal-800">
-          <Image unoptimized src={place.image} alt="" width={480} height={260} sizes="(max-width: 640px) 48vw, 300px" className="h-28 w-full object-cover" />
+          <Image unoptimized src={place.image} alt="" width={480} height={260} sizes="(max-width: 640px) 48vw, 300px" className={'h-28 w-full ' + (endpoint.endsWith('/wine') ? 'object-contain' : 'object-cover')} />
           {chosen.includes(place.id) && <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-teal-800 text-white ring-2 ring-white">✓</span>}
           <span className="flex h-[60px] flex-col justify-center gap-0.5 px-2">
             <span className="truncate">{place.name}</span>
@@ -68,7 +82,9 @@ export default function ChapelGrid({ query, chosen, show, reset, onTotal }: {
     </div>
     {failed ? <button className="w-full py-4" onClick={() => {setFailed(false); setRetry(retry + 1);}}>加载失败，点击重试</button> :
       total === 0 ? <div className="grid h-full place-content-center gap-3 text-sm text-slate-500">
-        没有符合条件的教堂场地<button className="rounded-full bg-white py-2" onClick={reset}>清除筛选</button>
-      </div> : <p className="pb-5 text-center text-xs text-slate-500">{more || total === null ? '加载中…' : '已显示全部场地'}</p>}
+        没有符合条件的选项<button className="rounded-full bg-white py-2" onClick={reset}>清除筛选</button>
+      </div> : total === null ? <div className="h-full overflow-hidden"><OptionSkeleton rows={Math.ceil(height / row) || 3} /></div> :
+      more ? (page > loadedPage && <OptionSkeleton rows={1} />) :
+      <p className="pb-5 text-center text-xs text-slate-500">已显示全部选项</p>}
   </div>;
 }

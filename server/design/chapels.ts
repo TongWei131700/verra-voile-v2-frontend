@@ -1,6 +1,8 @@
+import { original, text, list, row, photo, type Row } from './original';
 const origin = 'https://europewedding.cn';
 const pageSize = 6;
-const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f\s]/g, '').toLowerCase();
+const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f\s]/g, '').toLowerCase()
+  .replaceAll('ø','o').replaceAll('æ','ae').replaceAll('ß','ss').replaceAll('ł','l');
 
 // The original catalog has no chapel collection. Keep the design selection order only.
 const collection: string[] = [
@@ -24,43 +26,6 @@ const collection: string[] = [
   "la-cartuja-de-cazalla"
 ];
 
-type Row = Record<string, unknown>;
-function text(...values: unknown[]): string {
-  for (const value of values) if (typeof value === 'string' && value.trim()) return value;
-  return '';
-}
-function list(value: unknown): unknown[] {
-  if (typeof value === 'string') {
-    try { value = JSON.parse(value); } catch { return []; }
-  }
-  return Array.isArray(value) ? value : [];
-}
-function row(value: unknown): Row {
-  return value && typeof value === 'object' ? value as Row : {};
-}
-function photo(path: unknown) {
-  const url = new URL(text(path), origin);
-  return url.origin === origin && url.pathname.startsWith('/uploads/') ? url.href : '';
-}
-async function request(path: string) {
-  for (const timeout of [4000, 8000]) {
-    try {
-      return await fetchVenue(path, timeout);
-    } catch (error) {
-      if (timeout === 8000) throw error;
-    }
-  }
-}
-async function fetchVenue(path: string, timeout: number) {
-  const response = await fetch(origin + '/api/products/crawled-venues' + path, {
-    cache: 'no-store', signal: AbortSignal.timeout(timeout),
-  });
-  if (response.status === 404 && path) return null;
-  if (!response.ok) throw new Error('Venue service unavailable');
-  const payload = await response.json();
-  if (!payload.success || !payload.data) throw new Error('Invalid venue response');
-  return payload.data as unknown;
-}
 function card(v: Row) {
   const id = text(v.slug);
   const name = text(v.name_cn, v.name);
@@ -72,7 +37,7 @@ function card(v: Row) {
     description: text(v.description_preview), source: origin + '/destinations/' + id };
 }
 async function readCards() {
-  const records = await request('');
+  const records = await original('crawled-venues');
   if (!Array.isArray(records)) throw new Error('Invalid venue directory');
   const byId = new Map(records.map(v => [row(v).slug, row(v)]));
   return collection.flatMap(id => {
@@ -83,7 +48,7 @@ async function readCards() {
 
 export async function chapelDetail(slug: string) {
   if (!collection.includes(slug)) return null;
-  const result = await request('/' + slug);
+  const result = await original('crawled-venues/' + slug);
   if (!result) return null;
   const v = row(result);
   if (v.slug !== slug) throw new Error('Venue identifier mismatch');
@@ -115,7 +80,10 @@ export async function chapelOptions() {
 }
 
 export async function chapelPage(params: URLSearchParams) {
-  const venues = await readCards();
+  return filterPage(await readCards(), params);
+}
+
+export function filterPage(venues: ReturnType<typeof card>[], params: URLSearchParams) {
   const page = Math.max(1, Math.floor(Number(params.get('page')) || 1));
   const q = normalize(params.get('q') ?? '');
   const countries = params.getAll('country');

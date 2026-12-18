@@ -3,8 +3,12 @@ import { groups } from './mock/options';
 
 export const planKey = 'verra.design.demo.v1';
 
-export function readDesignPlan(): string[][] {
-  const saved = JSON.parse(localStorage.getItem(planKey) ?? 'null');
+export function modulePlanKey(storageKey: string) {
+  return storageKey + '.plan';
+}
+
+export function readDesignPlan(key = planKey): string[][] {
+  const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
   if (Array.isArray(saved) && saved.length === groups.length &&
     saved.every(list => Array.isArray(list) && list.every(value => typeof value === 'string'))) {
     return saved;
@@ -24,10 +28,15 @@ export function readMeadowIds(): string[] {
 export type Venue = typeof meadows[number] & { feature?: string };
 export const chapelKey = 'verra.design.chapels.v1';
 export const chapelPath = '/design?category=venue&style=chapel';
-export function readChapels(venues: Venue[]): Venue[] {
-  const stored: unknown = JSON.parse(localStorage.getItem(chapelKey) ?? '[]');
+export function readSelectionIds(storageKey: string): string[] {
+  const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
   if (!Array.isArray(stored)) return [];
   // Older plans stored entire cards. Only restore the chosen identifiers.
-  const ids = [...new Set(stored.map(item => typeof item === 'string' ? item : item?.id))];
+  return [...new Set(stored.map(item => typeof item === 'string' ? item : item?.id)
+    .filter((id): id is string => typeof id === 'string'))];
+}
+
+export function readChapels(venues: Venue[], storageKey = chapelKey): Venue[] {
+  const ids = readSelectionIds(storageKey);
   return ids.flatMap(id => venues.filter(venue => venue.id === id));
 }

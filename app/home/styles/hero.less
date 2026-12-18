@@ -4,14 +4,14 @@
   min-height: 100svh;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  padding-block: 35px 52px;
-  gap: 126px;
+  padding-block: 35px calc(18px + var(--tab-space));
+  gap: clamp(16px, calc(100svh - 610px), 126px);
   overflow: clip;
   color: @ivory;
   background: #16231b;
 
   @media (min-width: @wide) {
-    padding-block: 53px 94px;
+    padding-block: 53px calc(32px + var(--tab-space));
   }
 }
 
@@ -81,11 +81,10 @@
   gap: 8px;
   border-top: 1px solid rgb(255 248 232 / 34%);
   padding-top: 14px;
-  margin-bottom: 14px;
+  margin-bottom: 24px;
 
   @media (min-width: @wide) {
     padding-top: 15px;
-    margin-bottom: 24px;
   }
 }
 

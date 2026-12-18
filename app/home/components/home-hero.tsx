@@ -4,7 +4,8 @@ import { publicAsset } from '../../../utils/public-asset';
 import Image from 'next/image';
 import home from '@generated/styles/home.module.css';
 import BrandHeader from './brand-header';
-import VenueStyleList from './venue-style-list';
+import { sectionStyles } from '../mock/section-styles';
+import StyleList from './style-list';
 import styles from '@generated/styles/hero.module.css';
 
 type Section = { id: string; title: string; cover: string };
@@ -29,19 +30,22 @@ export default function HomeHero({ section, next, cards, unavailable }: {
           <div className={styles.heading}>
             <Heading id={headingId} className={`${styles.title} font-serif`}>{section.title}</Heading>
             {venues ? <Link className={styles.more} href="/styles"><span>查看更多</span></Link> : (
-              <a className={styles.more} href={`https://www.europewedding.cn/${section.id}`}>
+              <Link prefetch={false} className={styles.more} href={`/design?category=${section.id}`}>
                 <span>查看更多</span>
-              </a>
+              </Link>
             )}
           </div>
+          {!venues && (
+            <StyleList category={section.id} cards={sectionStyles(section.id)} previewLabel={section.id === 'wedding-team' ? '婚礼团队风格' : section.title + '精选'} contain={section.id === 'wine'} />
+          )}
           {venues && (unavailable ? (
             <div role="status" className="py-4">
               <p>场地暂时无法加载。</p>
               <form method="get"><button className="min-h-11 underline">重试</button></form>
             </div>
-          ) : <VenueStyleList cards={cards} />)}
-          <a href={next ? '#' + next.id : '#home'} className={`${styles.destinationLink} flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2`}>
-            {next ? '探索' + next.title : '返回首页顶部'} <span aria-hidden="true">{next ? '↓' : '↑'}</span>
+          ) : <StyleList cards={cards} />)}
+          <a aria-label={next ? '探索' + next.title.replace(/^设计/, '') : '返回首页顶部'} href={next ? '#' + next.id : '#home'} className={`${styles.destinationLink} flex items-center justify-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2`}>
+            {next ? '探索更多婚礼设计' : '返回首页顶部'} <span aria-hidden="true">{next ? '↓' : '↑'}</span>
           </a>
         </div>
       </div>

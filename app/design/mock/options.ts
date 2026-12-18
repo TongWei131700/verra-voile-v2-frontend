@@ -27,6 +27,7 @@ export const descriptions: Record<string, string> = {
 };
 
 export function imageFor(value: string, group: number) {
+  if (Object.hasOwn(descriptions, value)) return ideaImage;
   if (/鲜花|花瓣|花艺/.test(value)) return publicAsset('/ota/configuration/2.jpg');
   if (/迎宾牌|入场/.test(value)) return publicAsset('/ota/configuration/3.jpg');
   if (/拍立得|合影/.test(value)) return photos[1];

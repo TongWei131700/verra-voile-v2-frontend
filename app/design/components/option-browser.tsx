@@ -8,7 +8,7 @@ const countries = [...new Set(meadows.map(place => place.country))];
 const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, '');
 
 export default function OptionBrowser({ meadow, selected, show, chapel }: {
-  chapel?: { features: string[]; countries: string[]; ids: string[]; show: (place: Venue) => void };
+  chapel?: { endpoint: `/${string}`; style:string; features: string[]; countries: string[]; ids: string[]; show: (place: Venue) => void };
   meadow: boolean;
   selected: string[];
   show: (index: number) => void;
@@ -22,6 +22,7 @@ export default function OptionBrowser({ meadow, selected, show, chapel }: {
   const [count, setCount] = useState<number | null>(null);
   const applied = filters.length + features.length + Number(onlySelected);
   const params = new URLSearchParams({sort});
+  if (chapel?.style && chapel.style !== 'chapel') params.set('style', chapel.style);
   if (query.trim()) params.set('q', query.trim());
   features.forEach(feature => params.append('feature', feature));
   filters.forEach(country => params.append('country', country));
@@ -50,7 +51,7 @@ export default function OptionBrowser({ meadow, selected, show, chapel }: {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6" strokeLinecap="round"/>
       </svg>
-      <input type="search" aria-label="搜索主选项" placeholder={meadow ? '搜索场地名称、国家或特色' : '搜索婚礼环节或灵感'}
+      <input type="search" aria-label="搜索主选项" placeholder={meadow ? '搜索名称、地区或特色' : '搜索婚礼环节或灵感'}
         className="min-w-0 flex-1 bg-transparent text-base text-neutral-900 outline-none placeholder:text-sm placeholder:text-slate-400"
         value={query} onChange={event => setQuery(event.target.value)} />
     </label>
@@ -79,10 +80,10 @@ export default function OptionBrowser({ meadow, selected, show, chapel }: {
         setFilterOpen(false);
       }} />}
     <div className="flex shrink-0 items-center justify-between text-[13px]">
-      <span role="status" className="text-slate-500">共 {chapel ? count ?? '…' : items.length} {meadow ? '处场地' : '个选项'}</span>
+      <span role="status" className="text-slate-500">共 {chapel ? count ?? '…' : items.length} {meadow && !chapel ? '处场地' : '个选项'}</span>
       <SortPicker meadow={meadow} sort={sort} change={setSort} />
     </div>
-    {chapel ? <ChapelGrid key={params.toString()} query={params.toString()} chosen={chapel.ids} show={chapel.show} reset={reset} onTotal={setCount} /> :
+    {chapel ? <ChapelGrid endpoint={chapel.endpoint} key={params.toString()} query={params.toString()} chosen={chapel.ids} show={chapel.show} reset={reset} onTotal={setCount} /> :
     <div key={JSON.stringify([query, filters, onlySelected, sort])} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-[max(20px,env(safe-area-inset-bottom))]">
       {items.length ? <div className="grid grid-cols-2 gap-3 p-0.5">
         {items.map(item => <button key={item.name} aria-haspopup="dialog" aria-pressed={item.chosen}
@@ -177,12 +178,12 @@ function VenueFilters({ countries, features, initial, close, apply }: {
     </fieldset>;
   }
 
-  return <dialog ref={ref} aria-label="筛选场地" onClose={close}
+  return <dialog ref={ref} aria-label="筛选选项" onClose={close}
     onClick={event => { if (event.target === ref.current && event.clientY < event.currentTarget.getBoundingClientRect().top) close(); }}
     className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[75dvh] max-h-none w-full max-w-[640px] overflow-hidden rounded-t-3xl bg-[#f7f7fb] p-0 text-neutral-900 backdrop:bg-slate-950/30">
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between px-5 py-4">
-        <h2 className="text-lg font-semibold">筛选场地</h2>
+        <h2 className="text-lg font-semibold">筛选选项</h2>
         <button aria-label="关闭筛选" className="size-9 rounded-full bg-white text-xl" onClick={close}>×</button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -191,8 +192,8 @@ function VenueFilters({ countries, features, initial, close, apply }: {
           <input type="checkbox" className="size-4 accent-black" checked={draft.onlySelected}
             onChange={e => setDraft({ ...draft, onlySelected: e.target.checked })} />
         </label>
-        {section('countries', '国家', countries)}
-        {section('features', '教堂特色', features)}
+        {countries.length > 0 && section('countries', '国家与地区', countries)}
+        {section('features', '特色与分类', features)}
       </div>
       <footer className="flex gap-3 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
         <button className="h-12 flex-1 rounded-full bg-white font-semibold" onClick={() => setDraft({ countries: [], features: [], onlySelected: false })}>重置</button>

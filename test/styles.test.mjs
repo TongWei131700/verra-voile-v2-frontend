@@ -19,8 +19,8 @@ test('风格目录直达、响应式布局和场地导航', async () => {
     expect((await page.goto(url, { waitUntil: 'domcontentloaded' })).status()).toBe(200);
     expect((await page.reload({ waitUntil: 'domcontentloaded' })).status()).toBe(200);
     expect(await page.title()).toBe('婚礼场地风格 | 欧婚纪');
-    expect(await page.getByText('筹备中').count()).toBe(2);
-    expect(await page.getByRole('link').count()).toBe(4);
+    expect(await page.getByText('筹备中').count()).toBe(0);
+    expect(await page.getByRole('link').count()).toBe(7);
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

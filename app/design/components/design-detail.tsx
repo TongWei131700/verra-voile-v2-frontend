@@ -1,7 +1,9 @@
+import type { Venue } from '../plan-storage';
+import { groups, descriptions, ideaImage } from '../mock/options';
 import { ChapelInfo, Gallery, useChapel } from './chapel-info';
 import { useLayoutEffect, useRef } from 'react';
-export default function DesignDetail({ chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
-  chapelSlug?: string;
+export default function DesignDetail({ inspiration = false, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
+  inspiration?: boolean; endpoint?: `/${string}`; chapelSlug?: string;
   name: string;
   image: string;
   hint: string;
@@ -11,7 +13,7 @@ export default function DesignDetail({ chapelSlug, name, image, hint, label, des
   onToggle: () => void;
   onClose: () => void;
 }) {
-  const { data, error, reload } = useChapel(chapelSlug);
+  const { data, error, reload } = useChapel(chapelSlug, endpoint);
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -21,37 +23,37 @@ export default function DesignDetail({ chapelSlug, name, image, hint, label, des
   }, []);
 
   return (
-    <dialog style={chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby="detail-name" onClose={onClose}
+    <dialog style={inspiration ? {height:'70dvh'} : chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby={inspiration ? 'detail-label' : 'detail-name'} onClose={onClose}
       onClick={event => {
         const box = event.currentTarget.getBoundingClientRect();
         if (event.target === event.currentTarget &&
           (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right)) ref.current?.close();
       }}
       className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45">
-      <div className={chapelSlug ? 'min-h-[calc(100%-88px)]' : undefined}>
+      <div className={chapelSlug || inspiration ? 'min-h-[calc(100%-88px)]' : undefined}>
       <div className="sticky top-0 z-10 h-0">
         <button aria-label="关闭详情" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl shadow-sm" onClick={() => ref.current?.close()}>×</button>
       </div>
       <div className="relative">
-        <Gallery photos={data?.photos} cover={image} name={hint} />
+        <Gallery contain={endpoint?.endsWith('/wine') || endpoint?.endsWith('/dresses')} photos={data?.photos} cover={image} name={hint} />
       </div>
       <div className="px-6 pt-5">
-        <p className="text-xs tracking-wide text-teal-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
-        {!chapelSlug && <h2 id="detail-name" className="mt-1 text-2xl font-semibold">{name}</h2>}
-        {!chapelSlug && <p className="mt-3 text-[15px] leading-7 text-slate-600">{description}</p>}
+        <p id="detail-label" className="text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
+        {!chapelSlug && <h2 id="detail-name" className="mt-1 text-2xl font-semibold wrap-anywhere">{name}</h2>}
+        {!chapelSlug && description && <p className="mt-3 text-[15px] leading-7 text-slate-600">{description}</p>}
       </div>
       {chapelSlug && (
         <div className="px-[5%] text-[#3a3530]">
           <section className="relative px-5 py-7 text-center">
             <h2 id="detail-name" className="text-[22px] font-normal tracking-[4px]">{name}</h2>
             <div className="mx-auto mt-3 mb-8 h-px w-20 bg-linear-to-r from-transparent via-[#d4b896] to-transparent" />
-            <p className="text-justify indent-[2em] text-[15px] leading-[2] tracking-[.5px] text-[#4a4038]">{data?.description}</p>
+            {data?.description && <p className="text-justify indent-[2em] text-[15px] leading-[2] tracking-[.5px] text-[#4a4038]">{data.description}</p>}
             <span aria-hidden className="absolute inset-x-0 bottom-0 text-xs text-[#d4b896]">◇</span>
           </section>
           {data && <ChapelInfo data={data} name={name} />}
 
         {!data && <p role="status" className="mt-5 text-sm text-slate-500">
-          {error === 404 ? '场地已下架' : error ? <button onClick={reload}>加载失败，点击重试</button> : '正在加载场地详情…'}
+          {error === 404 ? '内容已下架' : error ? <button onClick={reload}>加载失败，点击重试</button> : '正在加载详情…'}
         </p>}
         </div>
       )}
@@ -65,4 +67,21 @@ export default function DesignDetail({ chapelSlug, name, image, hint, label, des
       </div>
     </dialog>
   );
+}
+
+type DetailActions = { added: boolean; onClose: () => void; onToggle: () => void };
+
+export function OptionDetail({ location, endpoint, value, ...actions }: DetailActions & (
+  | { location: Venue; endpoint?: `/${string}`; value?: never }
+  | { location?: never; endpoint?: never; value: string }
+)) {
+  if (location) return <DesignDetail {...location} {...actions} endpoint={endpoint}
+    chapelSlug={endpoint ? location.id : undefined}
+    label={[location.country, location.local].filter(Boolean).join(' · ')} />;
+  const main = groups.find(group => group.name === value);
+  const idea = groups.find(group => group.ideas.includes(value));
+  return <DesignDetail {...actions} name={value} image={main?.image ?? ideaImage}
+    hint={main?.name ?? '白色花廊与户外婚礼仪式区'}
+    label={main ? '主选项' : '推荐灵感 · ' + idea?.name}
+    description={main?.hint ?? descriptions[value]} />;
 }

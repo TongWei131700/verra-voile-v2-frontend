@@ -22,6 +22,9 @@ export default async function StylesPage() {
           <h1>婚礼场地风格</h1>
           <span lang="en">Wedding Styles</span>
         </div>
+        <Link prefetch={false} href="/design?category=venue" className="mb-6 inline-flex items-center gap-3 rounded-full bg-[#193c38] px-5 py-2.5 text-sm text-white">
+          浏览全部场地 <span aria-hidden="true">→</span>
+        </Link>
         {cards === null ? (
           <form method="get">
             <p role="status">风格暂时无法加载</p>

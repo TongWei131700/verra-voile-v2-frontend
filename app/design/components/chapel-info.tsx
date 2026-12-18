@@ -2,21 +2,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../../utils/public-asset';
 
 type Detail = {
-  description: string | null;
+  heading?: string; description: string | null;
   photos: string[]; groups: {title: string; subtitle: string; items: string[]}[];
   city: string | null; address: string | null; map: string | null;
   source: string; feature: string;
 
 };
 
-export function useChapel(slug?: string) {
+export function useChapel(slug?: string, endpoint: `/${string}` = '/api/design/chapels') {
   const [data, setData] = useState<Detail>();
   const [error, setError] = useState<number>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!slug) return;
     const abort = new AbortController();
-    fetch(publicAsset('/api/design/chapels/' + encodeURIComponent(slug) as `/${string}`), { signal: abort.signal })
+    fetch(publicAsset(endpoint) + '/' + encodeURIComponent(slug), { signal: abort.signal })
       .then(async res => {
         if (!res.ok) throw res.status;
         const result = await res.json();
@@ -25,11 +25,11 @@ export function useChapel(slug?: string) {
         if (!abort.signal.aborted) setError(e === 404 ? 404 : 500);
       });
     return () => abort.abort();
-  }, [slug, attempt]);
+  }, [slug, attempt, endpoint]);
   return { data, error, reload: () => { setError(undefined); retry(n => n+1); } };
 }
 
-export function Gallery({photos, cover, name}: {photos?: string[]; cover:string; name:string}) {
+export function Gallery({photos, cover, name, contain}: {contain?: boolean; photos?: string[]; cover:string; name:string}) {
   const track = useRef<HTMLDivElement>(null);
   const images = photos?.length ? photos.slice(0, 3) : [cover];
   const count = images.length;
@@ -159,7 +159,7 @@ export function Gallery({photos, cover, name}: {photos?: string[]; cover:string;
         aria-hidden={count > 1 && (i === 0 || i === count + 1)} alt={name + ' · ' + (count > 1 ? i : 1)}
         loading={i === (count > 1 ? 1 : 0) ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
         onError={e => { if (e.currentTarget.src !== cover) e.currentTarget.src = cover; }}
-        className="h-[min(36dvh,300px)] w-full shrink-0 object-cover" />)}
+        className={'h-[min(36dvh,300px)] w-full shrink-0 ' + (contain ? 'object-contain' : 'object-cover')} />)}
     </div>
     {count > 1 && [-1, 1].map(direction => (
       <button key={direction} type="button" aria-label={direction < 0 ? '上一张' : '下一张'}
@@ -183,9 +183,9 @@ export function ChapelInfo({data, name}: {data: Detail; name: string}) {
   const map = data.map?.startsWith('https://www.google.com/maps/') ? data.map : undefined;
   return <>
     {data.groups.length > 0 && <section className="mt-12 px-[5%]">
-      <h3 className={heading}>场地特色</h3>
+      <h3 className={heading}>{data.heading || '场地特色'}</h3>
       <div className="grid gap-6">
-        {data.groups.map(group => <div key={group.title} className="rounded-xl bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,.04)]">
+        {data.groups.map((group,i) => <div key={group.title + i} className="rounded-xl bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,.04)]">
           <h4 className="font-semibold text-[#2c2c2c]">{group.title}</h4>
           {group.subtitle && <p className="mt-0.5 text-[11px] tracking-[1px] text-[#91877e]">{group.subtitle}</p>}
           <ul className="mt-4 divide-y divide-black/4">
