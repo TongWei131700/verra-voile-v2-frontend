@@ -1,7 +1,7 @@
 # 0004 · GraphQL 与 PostgreSQL 测试用例
 
 **状态** 用例已通过评审，已记录红灯基线
-**对应方案** [SPEC 0004](0004-graphql-postgresql.md)
+**对应方案** [SPEC 0004](original.md)
 
 ## 测试环境
 

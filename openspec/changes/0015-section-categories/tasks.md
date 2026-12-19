@@ -1,0 +1,44 @@
+- [x] 先写失败测试：分类数据规则、列表页交互、首页与横滑入口改指列表页、旧页面清理断言
+- [x] 提炼七个板块的分类目录与匹配规则
+- [x] 迁移为 /listing?category=<section> 列表页（Tailwind 布局）与数据读取
+- [x] 删除旧 /listing 页面、/styles 目录及其资源、构建配置与测试
+- [x] 首页标题“查看更多”与横滑末尾入口改为进入对应列表页
+- [x] 更新 OpenSpec 增量规范、GraphQL 描述与 API 文档
+- [x] 场地列表页按截图改为深色市场风格（居中标题、分组标签与搜索、横幅入口、两列圆角图卡）
+- [x] 设计并实现原站目的地接口（分页、搜索、参数校验、60 秒缓存、400/502 错误码）
+- [x] 场地列表以“场地”分组替换“国家”，接入接口分页查询与窗口虚拟滚动
+- [x] 补充目的地数据规则、接口与虚拟滚动的单元、浏览器与 smoke 回归测试
+- [x] “类型”分组默认展示两行并提供展开更多/收起，“场地”分组保持虚拟滚动
+- [x] 场地列表加入固定顶部标题栏与收起平滑锚定到“类型”分组标题
+- [x] 设计并实现场地筛选接口（国家、场地类型多选与筛选项计数）及顶部筛选按钮 + 抽屉
+- [x] 更新 OpenSpec 设计/增量规范与 API 页面流程说明
+- [x] 场地卡片打开与设计页一致的底部详情抽屉（沿用原浅色色调与详情接口），底部按钮改为“开始设计”
+- [x] 从具体场地点击“开始设计”进入设计页时自动将该场地带入设计框并持久保存
+- [x] 场地列表顶部横幅改为“您最想去哪办婚礼”，点击打开与设计页同款灵感输入面板（不展示动图，首页以推荐目的地卡片横向飞入后合拢叠加成堆并最终上移的动画替代提示文案，堆叠下方待卡片动画结束后淡入文案“您最想去哪儿办梦中婚礼”，底部输入框占位文字同为“您最想去哪儿办梦中婚礼”，面板与卡片一起展开收起；解析后的灵感以与设计页编排区一致的默认图片图文选项卡展示）并将想法带入设计框
+- [x] 首页其余六个板块列表页统一采用场地模式（通用化列表组件与各板块文案配置）
+- [x] 设计并实现通用原站板块目录接口（分页、搜索、多维筛选、facets、参数校验、400/404/502）
+- [x] 六个板块数据分组接入目录接口虚拟滚动、筛选抽屉、详情抽屉与“开始设计”自动带入设计框
+- [x] 补充板块目录规则、接口与浏览器回归测试、文档与验收记录
+- [x] 根路径与 /verravoile 运行 npm test 并记录验收证据
+- [x] 按用户确认调整筛选与国家维度：筛选抽屉采用浅色面板，移除婚礼团队、花艺、摄影、旅拍的国家分类分组，场地筛选抽屉仅保留场地类型且不发送国家参数
+
+验收记录（2026-12-19）：
+- 目的地接口分页/搜索与虚拟滚动：`node --test` 数据测试 9 项通过；`test/listing.test.mjs` 6 项通过（含场地分组分页、虚拟滚动、搜索重置与卡片仅显示封面和名称）；smoke“目的地接口分页返回原站场地数据并支持搜索”通过；根路径 `npm test` 除 `test/design.test.mjs` 既有超时外全部通过；`NEXT_PUBLIC_BASE_PATH=/verravoile npm test` 除 `test/design.test.mjs` 既有 3 项失败外全部通过。
+- `npx tsc --noEmit`、`npm run styles:build`、`npm run spec:check`、`npm run graphql:check`、`npm run api:check` 通过。
+- 根路径 `npm test`：node:test（11 通过、1 跳过）与 smoke 全部通过；Jest 61/62 通过，`test/listing.test.mjs`、首页、横滑、OTA、catalog 等用例通过；仅 `test/design.test.mjs`「婚礼编排可拖入、追加、换位、自定义、保存并移除」超时，原因是订单页未读取默认编排 `verra.design.demo.v1`，相关 `app/order`、`app/design` 未在本变更修改，为分支既有失败。
+- `NEXT_PUBLIC_BASE_PATH=/verravoile npm test`：node:test（11 通过、1 跳过）与 smoke 全部通过；Jest 59/62 通过，`test/listing.test.mjs` 等本变更新增与相关用例通过；除上述既有失败外，`test/design.test.mjs` 另有 2 项基线 URL 尾斜杠等待失败（实际跳转 `/verravoile#...` 与 `/verravoile?tab=plans`，测试等待 `/verravoile/#...` 与 `/verravoile/?tab=plans`），未涉及本变更文件。
+- “类型”分组折叠：根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 6 项均通过，覆盖默认展示 4 个类别（两行）、展开更多展示全部 11 个类别、收起回到两行，以及“场地”分组无折叠按钮且保持虚拟滚动；`npx tsc --noEmit` 与 `npm run spec:check` 通过。
+- 筛选模块、固定顶栏与收起锚定（2026-12-19）：`node --test` 数据测试 10 项通过（含国家/场地类型筛选、筛选项计数与非法参数）；smoke“目的地接口分页返回原站场地数据并支持搜索与筛选”通过；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 7 项均通过，覆盖固定顶栏随滚动保持在视口顶部、展开后点击收起平滑锚定“类型”分组标题到顶栏下方并改变滚动位置、国家 + 场地类型筛选抽屉请求接口/角标/清除全部/背景滚动锁定，以及既有虚拟滚动与搜索重置；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check` 通过。
+- 筛选按钮文案与位置调整（2026-12-19）：筛选按钮改为带图标与“筛选”文案并与搜索按钮、分组标签同处标题栏下方工具行，不再位于标题栏内；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 7 项均通过，`npx tsc --noEmit` 与 `npm run spec:check` 通过。
+- 场地详情面板（2026-12-19）：点击场地卡片打开与设计页一致的底部详情抽屉，复用 `useChapel`/`Gallery`/`ChapelInfo` 与 `GET /api/design/catalog/venue/<slug>`，保持设计页原有浅色色调（白底、黑色主按钮），底部按钮为“开始设计”并进入 `/design?category=venue`；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 8 项均通过（新增用例验证白底深色文字、轮播多图、详情描述/场地特色/地点/图集、无价格、关闭与重开、“开始设计”跳转）；`test/design.test.mjs` 施皮茨详情用例通过确认 `ChapelInfo` 无回归；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 具体场地带入设计框（2026-12-19）：点击场地详情 pad 的“开始设计”携带 `venue=<slug>` 进入 `/design?category=venue`；设计页加载后按标识匹配场地并直接加入设计框，写入场地选择与排序并展开编排区，已存在时不重复添加，随后以 `history.replaceState` 清理地址参数；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 9 项均通过（新增用例验证开始设计后自动出现场地卡片、地址参数清理、localStorage 持久化、刷新保留与重复进入不叠加），`test/design.test.mjs` 施皮茨详情用例在根路径与 `/verravoile` 下通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 专属场地灵感入口（2026-12-19）：场地列表顶部横幅文案改为“打造您的专属场地”并由跳转链接改为按钮，点击打开复用 `TagSheet` 的底部灵感输入面板（标题“您的场地灵感”、提示“请尽情描述您的理想场地”、动图与输入框）；发送想法解析标签后确认“加入编排”按设计页规则写入场地设计计划与排序并进入 `/design?category=venue`，设计框直接出现对应灵感卡片并持久保存（刷新保留、已存在不重复添加）。根路径构建后 `test/listing.test.mjs` 10 项全部通过，`test/design.test.mjs` 灵感面板相关 3 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 文案调整（2026-12-19）：场地列表顶部横幅与灵感输入面板提示语均改为“您最想去哪办婚礼”，旧文案“好场地，从这里开始。”“打造您的专属场地”“请尽情描述您的理想场地”不再出现；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 10 项均通过，`test/design.test.mjs` 灵感面板相关 3 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 推荐卡片与展开收起动画（2026-12-19）：场地灵感面板首页移除“您最想去哪办婚礼”独立提示文案，以动图与三列推荐目的地卡片（法国、意大利、西班牙、希腊、云南、三亚）交错上浮动画替代，底部输入框占位文字显示“您最想去哪办婚礼”；面板新增收起退出动画（`tag-sheet-down` 与遮罩淡出），关闭按钮、遮罩与 Esc 均先播放退出动画再卸载，面板与推荐卡片一起展开收起；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 12 项均通过（含推荐卡片动画、点击卡片带入设计框、收起退出动画），`test/design.test.mjs` 灵感面板相关 3 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 卡片合拢动画与底部文案（2026-12-19）：场地灵感面板移除顶部动图与提示文案，推荐目的地卡片从两侧横向飞入、横向排列后轮流合拢旋转叠加成堆（`tag-card-collect`），底部输入框占位文字改为“您最想去哪儿办梦中婚礼”；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 12 项均通过（含无动图、卡片横向飞入与叠加重叠位置断言、点击推荐卡片带入设计框、收起退出动画），`test/design.test.mjs` 灵感面板相关 3 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 最终上移与底部文案（2026-12-19）：卡片合拢后最终整体上移至面板中线以上，堆叠下方展示提示文案“您最想去哪儿办梦中婚礼”（输入框占位文字保持相同文案）；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 12 项均通过（含底部文案位于卡片下方、堆叠中心位于面板中线以上断言），`test/design.test.mjs` 灵感面板相关 3 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 灵感选项卡与默认图片（2026-12-19）：场地灵感面板发送想法或点击推荐卡片解析出的灵感改为以与设计页编排区一致的图文选项卡展示（四列网格、`87/76` 封面与两行名称，图片使用默认板块主图 `moduleCover('venue')`，选中卡片带描边与状态标记，已加入标记不可重复选择），设计页内灵感面板同样使用各板块默认主图；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 13 项均通过（新增输入地址“法国巴黎”后出现默认场地主图卡片、封面比例与名称位于图片下方、加入编排后设计框卡片使用同一默认主图断言），`test/design.test.mjs` 灵感面板与自定义标签相关 4 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 提示文案延后出现（2026-12-19）：推荐目的地卡片下方的提示文案“您最想去哪儿办梦中婚礼”改为在全部卡片完成合拢与上移动画结束后再淡入出现（`tag-caption-in`，延迟与末张卡片动画结束时间对齐，减少动效偏好下直接展示）；根路径与 `/verravoile` 构建后 `test/listing.test.mjs` 13 项均通过（含初始文案透明度为 0、卡片动画完成后文案透明度为 1 断言）；`npx tsc --noEmit`、`npm run api:generate`、`npm run spec:check`、`npm run api:check` 通过。
+- 六板块统一场地模式（2026-12-19）：首页其余六个板块（婚礼团队、花艺、礼服、摄影、酒水、旅拍）列表页统一采用深色场地模式，客户端通用化为 `app/listing/section-listing.tsx`、`listing-grid.tsx`、`listing-filter.tsx`、`listing-detail.tsx` 与 `app/listing/section-config.ts`（按板块配置横幅、灵感面板文案与六张推荐卡片），删除旧场地专用组件；静态分组按分组键独立展开收起并在收起时平滑锚定分组标题；筛选抽屉按用户反馈改为浅色面板（`#f7f6fd` 底、白色圆角选项、深色选中态与主按钮、半透明遮罩），保留角标、清除全部、Esc 与背景滚动锁定；数据分组经 `GET /api/design/listing/<category>` 分页读取原站目录，支持关键词搜索、按各板块静态分组多选组合筛选与 `facets` 筛选计数（按数量降序，非法参数 400、未知或 venue 板块 404、上游失败 502），详情抽屉沿用浅色设计页色调（酒水与礼服图集 contain），“开始设计”自动将卡片带入对应板块设计框并持久保存，灵感面板确认后写入对应板块设计计划并进入设计框。
+- 板块目录接口与回归（2026-12-19）：`node --test test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs` 14 项通过；根路径 `npm test` node:test 14 项通过、`api:check` 通过、smoke 13 通过 1 跳过（新增“板块目录接口分页返回原站数据并支持搜索、筛选与详情”），Jest 74/75 通过，仅 `test/design.test.mjs`「婚礼编排可拖入、追加、换位、自定义、保存并移除」既有超时；`NEXT_PUBLIC_BASE_PATH=/verravoile npm test` node:test 14 项通过、`api:check` 通过、smoke 13 通过 1 跳过，Jest 72/75 通过（另 2 项为既有基线 URL 尾斜杠等待 `/verravoile#wedding-team` 与 `/verravoile?tab=plans`）；两种路径下 `test/listing.test.mjs` 17 项均通过（覆盖六板块深色模式与折叠锚定、目录接口分页/搜索/多分组筛选 facets 与虚拟滚动、浅色筛选抽屉角标与清除、详情抽屉与开始设计带入设计框、板块专属灵感面板与推荐卡片、响应式无横向溢出）。`npx tsc --noEmit`、`npm run api:generate`、`npm run api:check`、`npm run spec:check` 通过；`docs/api/build.mjs`、`docs/api/README.md` 与生成物已同步；根路径与 `/verravoile` 构建成功并恢复根路径构建。
+- 筛选抽屉浅色面板与国家维度移除（2026-12-19）：筛选抽屉改为浅色面板（`#f7f6fd` 底、白色圆角选项、深色选中态与主按钮、半透明遮罩）；按用户确认移除“国家”维度——删除婚礼团队、花艺、摄影、旅拍四个板块的国家分类分组与匹配规则，六个板块目录接口 `facets` 不再包含国家分组（`country` 按未知参数忽略），场地筛选抽屉仅展示并请求场地类型（不发送 `country` 参数），列表卡片与详情面板地点信息及目的地接口的 `country` 参数与 `facets.countries` 保持兼容；`node --test` 数据测试 15 项通过（新增“列表分类与筛选不包含国家分组”）；根路径 `npm test` node:test 15 项通过、`api:check` 通过、smoke 13 通过 1 跳过（板块目录接口用例断言 `facets` 不含国家分组）、Jest 74/75 通过（仅 `test/design.test.mjs` 既有拖拽超时），`test/listing.test.mjs` 17 项通过（场地筛选仅按场地类型请求且请求不含 `country`、非场地筛选不展示国家分组且不发送 `country` 参数）；`NEXT_PUBLIC_BASE_PATH=/verravoile npm test` node:test 15 项通过、`api:check` 通过、smoke 13 通过 1 跳过、Jest 72/75 通过（另 2 项为既有基线 URL 尾斜杠等待），`test/listing.test.mjs` 17 项通过；`npx tsc --noEmit`、`npm run api:generate`、`npm run api:check`、`npm run spec:check` 通过；`docs/api/build.mjs`、`docs/api/README.md` 与生成物已同步；根路径与 `/verravoile` 构建成功并恢复根路径构建。

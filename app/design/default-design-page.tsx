@@ -14,7 +14,7 @@ const visibleCards = 3;
 const lanes = [[0, 2], [1, 3]];
 type Sheet = '已选环节' | '主选项' | '灵感';
 
-export default function DesignPage({ returnPath }: { returnPath?: string }) {
+export default function DesignPage({ returnPath, backHome = false }: { returnPath?: string; backHome?: boolean }) {
   const router = useRouter();
   const [plan, setPlan] = useState<string[][]>(() => groups.map(() => []));
   const [active, setActive] = useState(-1);
@@ -143,8 +143,8 @@ export default function DesignPage({ returnPath }: { returnPath?: string }) {
       className={'absolute h-[92px] w-[90px] rounded-2xl border-[5px] border-white object-cover ' +
         (i ? 'left-[min(25%,108px)] top-6 rotate-[15deg]' : 'left-8 top-9 -rotate-[8deg]')} />)}
     <header className="relative flex h-11 items-start justify-between">
-      <button aria-label={returnPath ? '返回我的方案' : '返回上一页'} className="grid size-9 place-items-center rounded-full bg-white shadow-sm"
-        onClick={() => returnPath ? router.replace(returnPath) : window.history.length > 1 ? router.back() : router.replace('/')}>
+      <button aria-label={returnPath ? '返回我的方案' : backHome ? '返回首页' : '返回上一页'} className="grid size-9 place-items-center rounded-full bg-white shadow-sm"
+        onClick={() => returnPath ? router.replace(returnPath) : !backHome && window.history.length > 1 ? router.back() : router.replace('/')}>
         <img src={publicAsset('/order/back.svg')} alt="" width={20} height={20}/>
       </button>
       <Link className="rounded-full bg-white px-4 py-2 shadow-sm" href="/order?source=design">我的方案</Link>

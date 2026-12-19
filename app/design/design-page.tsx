@@ -22,9 +22,10 @@ import { modulePlanKey, readDesignPlan, readMeadowIds } from './plan-storage';
 const lanes = [[0, 2], [1, 3]];
 type Sheet = '全部设计要素' | '主选项' | '灵感';
 
-export default function DesignPage({ meadow, chapel, returnPath }: {
+export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: {
   returnPath?: string;
   meadow: boolean;
+  pickedVenue?: string;
   chapel?: Awaited<ReturnType<typeof import('../../server/design/catalog').designOptions>>;
 }) {
   const [chapels, setChapels] = useState<Venue[]>([]);
@@ -151,15 +152,43 @@ export default function DesignPage({ meadow, chapel, returnPath }: {
       setPlan(readDesignPlan(key));
       const ids = JSON.parse(localStorage.getItem(orderKey) ?? '[]');
       const saved = readMeadowIds();
-      if (Array.isArray(ids) && ids.every(id => typeof id === 'string')) {
-        setOrder(ids.map(id => id === 'venue' && saved.length ? 'venue:' + saved[0] : id));
-      }
+      let orderIds = Array.isArray(ids) && ids.every(id => typeof id === 'string')
+        ? ids.map(id => id === 'venue' && saved.length ? 'venue:' + saved[0] : id)
+        : [];
       if (meadow) setLocationIds(saved);
-      if (chapel) setChapels(readChapels(chapel.venues, chapel.storageKey));
+      if (chapel) {
+        const stored = readChapels(chapel.venues, chapel.storageKey);
+        const picked = pickedVenue ? chapel.venues.find(place => place.id === pickedVenue) : undefined;
+        if (picked) {
+          // 从具体场地进入设计页时，直接把该场地放入设计框并保存。
+          const locations = stored.some(place => place.id === picked.id) ? stored : [picked, ...stored];
+          if (locations !== stored) {
+            const list = locations.map(place => place.id);
+            localStorage.setItem(chapel.storageKey, JSON.stringify(list));
+            localStorage.setItem(chapel.storageKey + '.summary', JSON.stringify({
+              style: chapel.style,
+              suggestions: (chapel.suggestions ?? []).map(item => item.id).filter(id => list.includes(id)),
+            }));
+          }
+          setChapels(locations);
+          const venueId = 'venue:' + picked.id;
+          if (!orderIds.includes(venueId)) orderIds = [venueId, ...orderIds];
+          localStorage.setItem(orderKey, JSON.stringify(orderIds));
+          setEditing(true);
+        } else {
+          setChapels(stored);
+        }
+        if (pickedVenue) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('venue');
+          window.history.replaceState(null, '', url);
+        }
+      }
+      setOrder(orderIds);
       lastGroup.current = Number(localStorage.getItem(key + '.last') ?? -1);
     } catch { setNotice('当前浏览器无法读取本地方案'); }
     finally { setLoaded(true); }
-  }, [meadow, chapel, orderKey, key]);
+  }, [meadow, chapel, orderKey, key, pickedVenue]);
 
   function change(group: number, values: string[]) {
     const next = plan.map((list, i) => i === group ? values : list);
@@ -458,7 +487,7 @@ export default function DesignPage({ meadow, chapel, returnPath }: {
       {preview.image && <img alt="" src={preview.image} className="mb-2 h-[76px] w-full object-cover" />}
       {preview.value}
     </div>}
-    {submitted && <TagSheet initial={submitted} existing={selected.map(item => item.value)}
+    {submitted && <TagSheet initial={submitted} existing={selected.map(item => item.value)} defaultImage={defaultImage ?? ideaImage}
       close={() => setSubmitted(null)} confirm={async values => {
         const attachments = [...videos].filter(([label]) => values.includes(label));
         if (attachments.length) await videoStore(store => {

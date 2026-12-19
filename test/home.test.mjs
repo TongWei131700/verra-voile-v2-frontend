@@ -59,7 +59,9 @@ test('首页按官网顺序展示七个分类，场地卡只出现一次', () =>
   assert.equal((homepage.match(/aria-label="婚礼场地风格"/g) ?? []).length, 1);
   for (const id of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
     assert.ok(homepage.includes(`href="#${id}"`));
-    assert.ok(homepage.includes(`href="${basePath}/design?category=${id}"`));
+  }
+  for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
+    assert.ok(homepage.includes(`href="${basePath}/listing?category=${category}"`), category);
   }
   assert.match(homepage, /href="#home"/);
 });
@@ -76,10 +78,13 @@ test('首页保留风格卡片，已清理的页面没有导航入口', async ()
   for (const name of ['草原', '教堂', '城堡']) {
     assert.ok(homepage.includes(name), name);
   }
-  for (const path of ['/styles/castle/venue-1', '/my-wedding']) {
+  for (const path of ['/styles', '/categories/venue', '/styles/castle/venue-1', '/my-wedding']) {
     assert.ok(!homepage.includes(`href="${basePath}${path}`), path);
     assert.equal((await fetch(origin + basePath + path)).status, 404, path);
   }
+  const legacy = await fetch(origin + basePath + '/listing?style=castle');
+  assert.equal(legacy.status, 200);
+  assert.ok(legacy.url.endsWith(basePath + '/listing?category=venue'), legacy.url);
 });
 
 test('Figma 首页图片由本站提供', async () => {
@@ -101,41 +106,14 @@ test('构建样式和图片优化请求使用应用路径', async () => {
   assert.equal((await fetch(origin + image)).status, 200);
 });
 
-test('商品列表默认显示八张城堡场地卡片及其首图', async () => {
-  const response = await fetch(origin + basePath + '/listing');
-  assert.equal(response.status, 200, output);
-  const listing = await response.text();
-  assert.match(listing, /<h1[^>]*>城堡<\/h1>/);
-  assert.match(listing, /<header\b[^>]*>[\s\S]*?<img\b[^>]*src="https:\/\/www\.europewedding\.cn\/uploads\/crawled\/chateau-mcely\/cm-001\.jpg"/);
-  assert.match(listing, /切换风格/);
-  const backLink = listing.match(/<a\b[^>]*aria-label="返回首页"[^>]*>/)?.[0];
-  assert.ok(backLink?.includes('href="' + (basePath || '/') + '"'));
-  assert.ok(listing.includes('srcSet="' + basePath + '/listing/ai-sparkle.gif"'));
-  const animation = await fetch(origin + basePath + '/listing/ai-sparkle.gif');
-  assert.equal(animation.status, 200);
-  assert.match(animation.headers.get('content-type'), /^image\/gif/);
-  const cards = [...listing.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(([, card]) => card);
-  assert.equal(cards.length, 8);
-  for (const card of cards) {
-    assert.ok(card.includes('href="' + basePath + '/ota"'));
-    assert.match(card, />设计\s*<svg/);
-    assert.match(card, /<h3\b[^>]*class="[^"]*text-left[^"]*"[^>]*>[^<]+<\/h3>[\s\S]*<a\b/);
-    assert.doesNotMatch(card, /<p\b/);
-  }
-  assert.match(cards[0], /aria-label="设计克伦贝格城堡酒店"/);
-  assert.match(cards.at(-1), /aria-label="设计特雷塞尔城堡"/);
-  assert.match(cards[0], /schlosshotel-kronberg\/sk-001\.jpg/);
-  for (const card of cards) {
-    assert.match(card, /<img\b/);
-    assert.ok(card.includes('src="https://www.europewedding.cn/uploads/crawled/'));
-  }
-  assert.doesNotMatch(listing, /[¥￥][0-9]/);
-});
-
 test('首页首屏的风格卡与查看更多按目标跳转', () => {
   const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+  for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
+    const more = links.filter(([, href, card]) => href === basePath + '/listing?category=' + category && card.includes('查看更多'));
+    assert.equal(more.length, 2, category);
+    assert.equal(more.filter(([, , card]) => card.includes('All Styles')).length, 1, category);
+  }
   for (const [name, path, count] of [
-    ['查看更多', '/styles', 2], ['All Styles', '/styles', 1],
     ['草原', '/design?category=venue&amp;style=meadow', 1], ['教堂', '/design?category=venue&amp;style=chapel', 1], ['城堡', '/design?category=venue&amp;style=castle', 1],
   ]) {
     assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
@@ -190,6 +168,100 @@ test('提炼婚礼想法时区分明确需求、否定和延伸灵感', async ()
   assert.deepEqual(tags, ['瑞士草原', '白色鲜花', '落日仪式']);
   assert.ok(![...tags, ...suggestions].includes('香槟塔'));
   assert.equal((await send(' ')).status, 400);
+});
+
+test('目的地接口分页返回原站场地数据并支持搜索与筛选', async () => {
+  const path = origin + basePath + '/api/design/destinations';
+  const first = await (await fetch(path + '?page=1&pageSize=5')).json();
+  assert.equal(first.items.length, 5);
+  assert.ok(first.total > 5);
+  assert.equal(first.hasMore, true);
+  assert.ok(first.facets.countries.length > 0);
+  assert.ok(first.facets.venueTypes.length > 0);
+  assert.equal(first.facets.countries.reduce((sum, option) => sum + option.count, 0) >= 5, true);
+  for (const item of first.items) {
+    assert.ok(item.slug && item.name && item.cover && item.country);
+    assert.ok(item.cover.startsWith('https://europewedding.cn/uploads/'));
+    assert.equal(item.source, 'https://europewedding.cn/destinations/' + item.slug);
+  }
+  const second = await (await fetch(path + '?page=2&pageSize=5')).json();
+  assert.equal(new Set([...first.items, ...second.items].map(item => item.slug)).size, 10);
+  const last = await (await fetch(path + '?page=' + Math.ceil(first.total / 5) + '&pageSize=5')).json();
+  assert.equal(last.hasMore, false);
+  assert.ok(last.items.length >= 1);
+  const search = await (await fetch(path + '?page=1&pageSize=20&q=' + encodeURIComponent('城堡'))).json();
+  assert.ok(search.total > 0);
+  assert.ok(search.total < first.total);
+  assert.ok(search.items.every(item => JSON.stringify(item).includes('城堡')));
+  const country = first.facets.countries[0].value;
+  const filtered = await (await fetch(path + '?page=1&pageSize=40&country=' + encodeURIComponent(country))).json();
+  assert.ok(filtered.total > 0);
+  assert.ok(filtered.total <= first.total);
+  assert.ok(filtered.items.every(item => item.country === country));
+  const venueType = first.facets.venueTypes[0].value;
+  const typed = await (await fetch(path + '?page=1&pageSize=40&venueType=' + encodeURIComponent(venueType))).json();
+  assert.ok(typed.total > 0);
+  assert.ok(typed.items.every(item => item.venueTypes.includes(venueType)));
+  const combined = await (await fetch(path + '?page=1&pageSize=40&country=' + encodeURIComponent(country) + '&venueType=' + encodeURIComponent(venueType))).json();
+  assert.ok(combined.items.every(item => item.country === country && item.venueTypes.includes(venueType)));
+  assert.ok(combined.total <= filtered.total && combined.total <= typed.total);
+  for (const query of ['page=0', 'page=abc', 'pageSize=0', 'pageSize=41', 'country=' + 'x'.repeat(61), 'venueType=' + 'x'.repeat(61)]) {
+    assert.equal((await fetch(path + '?' + query)).status, 400, query);
+  }
+});
+
+test('板块目录接口分页返回原站数据并支持搜索、筛选与详情', async () => {
+  const path = origin + basePath + '/api/design/listing/wedding-team';
+  const first = await (await fetch(path + '?page=1&pageSize=5')).json();
+  assert.equal(first.items.length, 5);
+  assert.ok(first.total > 5);
+  assert.equal(first.hasMore, true);
+  assert.equal(first.page, 1);
+  assert.equal(first.pageSize, 5);
+  assert.ok(Array.isArray(first.facets));
+  assert.equal(first.facets[0].key, 'specialty');
+  assert.equal(first.facets.some(group => group.key === 'country'), false);
+  assert.ok(first.facets[0].options.length > 0);
+  for (const item of first.items) {
+    assert.ok(item.slug && item.name && item.cover);
+    assert.ok(item.cover.startsWith('https://europewedding.cn/uploads/'));
+    assert.equal(typeof item.nameEn, 'string');
+    assert.equal(typeof item.country, 'string');
+    assert.equal(typeof item.feature, 'string');
+    assert.equal(typeof item.tagline, 'string');
+  }
+  const facet = first.facets[0].options[0];
+  assert.ok(facet.value && facet.label && facet.count > 0);
+  const second = await (await fetch(path + '?page=2&pageSize=5')).json();
+  assert.equal(new Set([...first.items, ...second.items].map(item => item.slug)).size, 10);
+  const last = await (await fetch(path + '?page=' + Math.ceil(first.total / 5) + '&pageSize=5')).json();
+  assert.equal(last.hasMore, false);
+  assert.ok(last.items.length >= 1);
+  const filtered = await (await fetch(path + '?page=1&pageSize=40&specialty=' + encodeURIComponent(facet.value))).json();
+  assert.equal(filtered.total, facet.count);
+  assert.ok(filtered.items.length > 0);
+  const search = await (await fetch(path + '?page=1&pageSize=20&q=' + encodeURIComponent(first.items[0].name))).json();
+  assert.ok(search.total > 0);
+  assert.ok(search.items.some(item => item.slug === first.items[0].slug));
+  const detailPath = origin + basePath + '/api/design/catalog/wedding-team/' + encodeURIComponent(first.items[0].slug);
+  const detailResponse = await fetch(detailPath);
+  assert.equal(detailResponse.status, 200);
+  const detail = await detailResponse.json();
+  assert.equal(detail.name, first.items[0].name);
+  assert.ok(detail.photos.length > 0);
+
+  const wine = await (await fetch(origin + basePath + '/api/design/listing/wine?page=1&pageSize=3')).json();
+  assert.equal(wine.items.length, 3);
+  assert.deepEqual(wine.facets.map(group => group.key), ['type', 'region', 'vintage']);
+
+  for (const query of [
+    'page=0', 'page=abc', 'pageSize=41', 'q=' + 'x'.repeat(101), 'specialty=' + 'x'.repeat(61),
+    Array.from({ length: 31 }, (_, index) => 'specialty=v' + index).join('&'),
+  ]) {
+    assert.equal((await fetch(path + '?' + query)).status, 400, query);
+  }
+  assert.equal((await fetch(origin + basePath + '/api/design/listing/unknown')).status, 404);
+  assert.equal((await fetch(origin + basePath + '/api/design/listing/venue')).status, 404);
 });
 
 test('教堂目录分批返回不同场地，支持跨页搜索与多国筛选', async () => {

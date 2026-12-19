@@ -11,14 +11,8 @@ test('OTA 咨询清单按模块显示选项图卡，配置模块可收起和恢�
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    const response = await page.goto(server.url + '/listing');
+    const response = await page.goto(server.url + '/ota');
     expect(response.status()).toBe(200);
-    const designLinks = page.getByRole('link', { name: /^设计/ });
-    const hrefs = await designLinks.evaluateAll(links => links.map(link => link.href));
-    expect(hrefs).toHaveLength(8);
-    expect(hrefs.every(href => href === server.url + '/ota')).toBe(true);
-    await designLinks.last().click();
-    await page.waitForURL(server.url + '/ota');
     const button = name => page.getByRole('button', { name, exact: true });
     const details = page.getByRole('region', { name: '详情' });
     expect(await details.getByRole('heading').allTextContents()).toEqual([

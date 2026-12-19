@@ -9,7 +9,7 @@
 
 把欧婚纪 2.0 的 Next.js 应用打包成 Docker 镜像，通过 GitHub Actions 发布到现有阿里云服务器。线上入口继续使用 `https://www.europewedding.cn/verravoile`，沿用现有 Nginx、证书、PostgreSQL 和生产发布服务。欧婚纪 1.0 继续使用现有部署。业务页面、数据库迁移和 OTA 后台上线分别按各自的 SPEC 执行。
 
-当前流程由服务器根据通过 CI 的 `main` 提交构建产物，再由 `verravoile-2.service` 启动。迁移后由 GitHub Actions 构建镜像，服务器拉取已验收的镜像，通过 Docker Compose 启动。现有流程见 [0002](0002-production-preview.md) 和 [0006](0006-actions-production.md)。
+当前流程由服务器根据通过 CI 的 `main` 提交构建产物，再由 `verravoile-2.service` 启动。迁移后由 GitHub Actions 构建镜像，服务器拉取已验收的镜像，通过 Docker Compose 启动。现有流程见 [0002](../2026-12-15-0002-production-preview/original.md) 和 [0006](../2026-12-15-0006-actions-production/original.md)。
 
 ## 仓库和服务器改动
 

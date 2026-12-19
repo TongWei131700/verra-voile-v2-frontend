@@ -215,7 +215,7 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
     await page.waitForURL(server.url + '/design?category=venue&style=meadow');
     await page.getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(home.url());
-    expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/styles"]').count()).toBeGreaterThan(0);
+    expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/listing?category=venue"]').count()).toBeGreaterThan(0);
   } finally { await page.close(); }
 });
 
@@ -625,7 +625,7 @@ test('私密婚礼点击输入框直接打开空白灵感面板', async () => {
     const open = page.getByRole('textbox',{name:'自定义环节'});
     const panel = page.getByRole('dialog');
     await open.click();
-    await panel.getByText('您只管描述您的梦中婚礼',{exact:true}).waitFor();
+    await panel.getByText('请尽情描述您的梦中婚礼',{exact:true}).waitFor();
     expect(await panel.locator('[aria-pressed]').count()).toBe(0);
     expect(await panel.getByRole('status').count()).toBe(0);
     expect(await panel.getByText('加入编排').count()).toBe(0);
@@ -637,7 +637,7 @@ test('私密婚礼点击输入框直接打开空白灵感面板', async () => {
     await panel.getByText('加入编排').click();
     await page.locator('[data-card]').first().waitFor();
     await open.click();
-    await panel.getByText('您只管描述您的梦中婚礼',{exact:true}).waitFor();
+    await panel.getByText('请尽情描述您的梦中婚礼',{exact:true}).waitFor();
     expect(await panel.locator('[aria-pressed]').count()).toBe(0);
   } finally { await page.close(); }
 });
@@ -850,7 +850,7 @@ test('方案入口返回原页面，刷新后仍保留来源', async () => {
   try {
     await page.addInitScript(() => localStorage.setItem('verra.design.chapels.v1.plan', JSON.stringify([[],[],[],['花门']])));
     const order = '/order?source=design&category=venue&style=chapel';
-    for (const [path, name] of [[order,'返回编排'],[order,/场地.*继续设计/],['/?tab=plans',/场地.*继续设计/]]) {
+    for (const [path, name] of [[order,/场地.*继续设计/],['/?tab=plans',/场地.*继续设计/]]) {
       await page.goto(server.url + path);
       await page.getByRole('link',{name}).click();
       await page.waitForURL(url => url.pathname.endsWith('/design'));
@@ -860,6 +860,46 @@ test('方案入口返回原页面，刷新后仍保留来源', async () => {
     }
   } finally { await page.close(); }
 },30000);
+
+test('设计与我的方案之间的左上角回退不会循环', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(4000);
+  const atHome = url => url.pathname.replace(/\/$/, '') === new URL(server.url).pathname.replace(/\/$/, '');
+  try {
+    // 设计页 → 我的方案 → 返回编排回到设计页 → 再返回首页，不再回到我的方案
+    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.getByRole('link', { name: '我的方案' }).click();
+    await page.waitForURL(/\/order\?source=design/);
+    await page.getByRole('link', { name: '返回编排' }).click();
+    await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
+    await page.getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.waitForURL(atHome);
+
+    // 默认设计页 → 空方案 → 开始设计回到设计页，回退不再指回我的方案
+    await page.goto(server.url + '/design');
+    await page.getByRole('link', { name: '我的方案', exact: true }).click();
+    await page.waitForURL(server.url + '/order?source=design');
+    await page.getByRole('heading', { name: '从一份灵感开始' }).waitFor();
+    await page.getByRole('link', { name: '开始设计', exact: true }).click();
+    await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
+    await page.getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.waitForURL(atHome);
+
+    // 直接打开我的方案点击返回编排，刷新后设计页仍返回首页而不是我的方案
+    await page.goto(server.url + '/order?source=design&category=venue&style=chapel');
+    await page.getByRole('link', { name: '返回编排' }).click();
+    await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
+    await page.reload();
+    await page.getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.waitForURL(atHome);
+  } finally { await page.close(); }
+}, 30000);
 
 test('我的方案角标按商家去重，进入即清零并仅提示新报价', async () => {
   const page = await browser.newPage({viewport:{width:516,height:805}});
@@ -940,6 +980,21 @@ test('设计跳转不等网络响应就显示骨架，单次点击只发起一�
   } finally { release(); await page.close(); }
 });
 
+test('order 我的方案无内容时展示与首页我的方案相同的空态', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(server.url + '/design');
+    await page.getByRole('link', { name: '我的方案', exact: true }).click();
+    await page.waitForURL(server.url + '/order?source=design');
+    await page.getByRole('heading', { name: '从一份灵感开始' }).waitFor({ timeout: 3000 });
+    expect(await page.getByText('挑选喜欢的场地、花艺或礼服', { exact: false }).count()).toBe(1);
+    expect(await page.getByText('暂无已选环节').count()).toBe(0);
+    await page.getByRole('link', { name: '开始设计', exact: true }).click();
+    await page.waitForURL(url => url.pathname.endsWith('/design'));
+    await page.getByRole('button', { name: '开始编排' }).waitFor({ timeout: 3000 });
+  } finally { await page.close(); }
+});
+
 test('方案空态提供设计入口，窄屏按钮不被底栏遮挡', async () => {
   const page = await browser.newPage({viewport:{width:320,height:568}});
   try {
@@ -994,7 +1049,7 @@ test('设计页隐藏滚动条且保留横滑和弹窗滚动', async () => {
 test('全站滚动条隐藏且页面仍可滚动', async () => {
   const page = await browser.newPage({viewport:{width:390,height:720}});
   try {
-    for (const path of ['/', '/?tab=plans', '/?tab=mine', '/styles', '/listing', '/ota', '/order']) {
+    for (const path of ['/', '/?tab=plans', '/?tab=mine', '/listing?category=venue', '/ota', '/order']) {
       await page.goto(server.url + path, {waitUntil:'domcontentloaded'});
       const exposed = await page.evaluate(() => Array.from(document.querySelectorAll('*'))
         .filter(el => el === document.documentElement || el.matches('dialog,textarea') || /auto|scroll/.test(getComputedStyle(el).overflow))

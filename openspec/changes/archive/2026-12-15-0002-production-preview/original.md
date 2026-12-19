@@ -17,7 +17,7 @@
 
 ## CI/CD
 
-日常生产发布使用 [GitHub Actions 手动入口](0006-actions-production.md)。以下流程保留历史发布和独立回滚参考。
+日常生产发布使用 [GitHub Actions 手动入口](../2026-12-15-0006-actions-production/original.md)。以下流程保留历史发布和独立回滚参考。
 
 ### 版本与分支
 
@@ -37,7 +37,7 @@ git merge-base --is-ancestor "$DEPLOYED_SHA" origin/main &&
 
 ### 发布实现
 
-- [CI 配置](../.github/workflows/ci.yml)覆盖根路径与 `/verravoile`。在仓库中提交并推送后，GitHub Actions 对 PR 和推送执行 `npm ci`、构建和集成测试。运行结果在 GitHub Actions 中查看。
-- 首次发布通过阿里云 Workbench 上传经过校验的发布包，安装和路由脚本放在 [deploy](../deploy/) 目录。后续发布保持人工触发，按版本在独立目录完成构建和测试，切换 2.0 的 `current` 链接后只重启 `verravoile-2.service`。新版本健康检查失败时，切回上一版本并重启 2.0。日常发布无需重载共享 Nginx。
+- [CI 配置](../../../../.github/workflows/ci.yml)覆盖根路径与 `/verravoile`。在仓库中提交并推送后，GitHub Actions 对 PR 和推送执行 `npm ci`、构建和集成测试。运行结果在 GitHub Actions 中查看。
+- 首次发布通过阿里云 Workbench 上传经过校验的发布包，安装和路由脚本放在 [deploy](../../../../deploy/) 目录。后续发布保持人工触发，按版本在独立目录完成构建和测试，切换 2.0 的 `current` 链接后只重启 `verravoile-2.service`。新版本健康检查失败时，切回上一版本并重启 2.0。日常发布无需重载共享 Nginx。
 - 后续自动发布可沿用旧站已经采用的签名发布请求模式，给 2.0 单独的发布标识、服务、版本目录和发布权限。部署动作只针对 2.0，应在提交产物通过测试后执行。
 - 如需撤回首次预览，从线上虚拟主机配置移除新增的 `include /etc/nginx/snippets/verravoile-2-preview.conf;`，通过 `nginx -t` 后平滑重载，再停用 2.0 服务。首次变更前的配置备份位于 `/var/backups/verravoile-2.MWScNV/vhost.conf`。若之后还有其他站点配置变更，只移除该 include，以保留后续修改。

@@ -1,4 +1,3 @@
-import DesignPending from '../../design/design-pending';
 import Link from 'next/link';
 import StyleCard from './style-card';
 import type { HomeStyleCard } from '../../../graphql/generated';
@@ -8,7 +7,7 @@ export default function StyleList({ cards, previewLabel, contain, category }: {
   cards: HomeStyleCard[];
   previewLabel?: string;
   contain?: boolean;
-  category?: string;
+  category: string;
 }) {
   if (!cards.length) return null;
   const more = (
@@ -24,7 +23,7 @@ export default function StyleList({ cards, previewLabel, contain, category }: {
         <StyleCard key={card.id} card={card} category={category} contain={contain} />
       ))}
       <li className={styles.card}>
-        <Link prefetch={false} href={category ? '/design?category=' + category : '/styles'} className={styles.allStyles}>{more}{category && <DesignPending />}</Link>
+        <Link prefetch={false} href={'/listing?category=' + category} className={styles.allStyles}>{more}</Link>
       </li>
     </ul>
   );

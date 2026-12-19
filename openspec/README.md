@@ -20,7 +20,7 @@
 
 ## 历史导入
 
-原始文档保留在 [SPEC](../SPEC/README.md)。下列为迁移索引，沿用原验收证据，不补造旧任务记录。0002 和 0006 的部署细节以 0008 Docker 方案及现行部署规范为准。
+原始文档已归档到各变更目录（`original.md`），索引见[历史 SPEC 索引](changes/archive/README.md)。下列为迁移索引，沿用原验收证据，不补造旧任务记录。0002 和 0006 的部署细节以 0008 Docker 方案及现行部署规范为准。
 
 - [0001 欧婚纪 2.0 首页重构](changes/archive/2026-12-15-0001-homepage-rebuild/README.md)
 - [0002 2.0 生产预览及发布流程](changes/archive/2026-12-15-0002-production-preview/README.md)

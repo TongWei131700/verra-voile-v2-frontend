@@ -54,6 +54,9 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
     const origin = homeTab ? 'from=plans' : 'from=order&orderQuery=' + encodeURIComponent(orderQuery ?? '');
     return path + (path.includes('?') ? '&' : '?') + origin;
   }
+  function backDesignLink(path: string) {
+    return path + (path.includes('?') ? '&' : '?') + 'from=order-back';
+  }
   const otaPath = '/ota/' + venueSlug;
 
 
@@ -120,7 +123,7 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
           </header>
         ) : <header>
           <div className="flex min-h-14 items-center justify-between gap-2 px-5">
-            <Link href={fromDesign ? designLink(designPath) : '/'} aria-label={fromDesign && designPath !== '/' ? '返回编排' : '返回首页'}
+            <Link href={fromDesign ? backDesignLink(designPath) : '/'} aria-label={fromDesign && designPath !== '/' ? '返回编排' : '返回首页'}
               className={fromDesign
                 ? '-ml-1 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-neutral-800'
                 : "flex min-h-11 items-center gap-3 text-[17px] leading-[26px] font-medium focus-visible:outline-2 focus-visible:outline-[#0b57d0]"}>
@@ -142,7 +145,7 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
 
         <div className="flex flex-col gap-3 px-5 pb-5">
           {fromDesign ? (
-            modulesLoaded && !modules.length && !missing.length ? (homeTab ? <EmptyPlan /> : <p>暂无已选环节</p>) :
+            modulesLoaded && !modules.length && !missing.length ? <EmptyPlan href={homeTab ? '/' : backDesignLink(designPath)} /> :
             <PlanContainer open={homeTab ? undefined : true} className={homeTab ? "border-t border-slate-200 pt-4" : "group border-t border-slate-200"}>
               {!homeTab && <summary className="flex cursor-pointer list-none items-center justify-between py-5 text-xl font-semibold [&::-webkit-details-marker]:hidden">
                 设计的方案

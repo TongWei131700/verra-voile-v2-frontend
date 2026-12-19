@@ -78,7 +78,7 @@ test('横滑末尾卡可由键盘聚焦并进入目录', async () => {
     await page.waitForFunction(() => document.activeElement.getBoundingClientRect().right <= innerWidth);
     if (process.env.STYLE_SHOTS) await page.screenshot({ path: process.env.STYLE_SHOTS + '/home-end.png' });
     await page.keyboard.press('Enter');
-    await page.waitForURL(server.url + '/styles');
+    await page.waitForURL(server.url + '/listing?category=venue');
   } finally { await page.close(); }
 });
 
@@ -98,6 +98,6 @@ test('触屏向左滑动展示完整末尾卡，轻触进入目录', async () =>
     await page.waitForFunction(() => document.querySelector('ul li:last-child').getBoundingClientRect().right <= innerWidth - 23,
       null, { timeout: 3000 });
     await track.getByRole('link').last().tap();
-    await page.waitForURL(server.url + '/styles', { waitUntil: 'commit' });
+    await page.waitForURL(server.url + '/listing?category=venue', { waitUntil: 'commit' });
   } finally { await page.close(); }
 });

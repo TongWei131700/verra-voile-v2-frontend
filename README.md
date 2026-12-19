@@ -28,4 +28,4 @@ mock data in `app/home/mock/`, and Less sources in `app/home/styles/`.
 ## Project conventions
 
 See [AGENTS.md](AGENTS.md) for code structure, style ownership and testing conventions.
-Major change proposals, review decisions and release verification are recorded in [SPEC/](SPEC/).
+Major change proposals, review decisions and release verification are recorded in [OpenSpec](openspec/README.md).

@@ -1,8 +1,11 @@
 import { createCache } from '../public-cache';
 import { chapelOptions, filterPage } from './chapels';
+import { destinationDirectory, parseDestinationQuery } from './destinations';
+import { listingDirectory, parseListingQuery } from './listings';
 import { original, list, row, text, type Row } from './original';
+import { categoryListing, findStyle, labels, sectionCatalogs, type CatalogCard, type Category } from './categories';
 
-const modules = {
+const modules: Record<Category, readonly [string, string, string, string]> = {
   venue: ['婚礼场地', 'crawled-venues', '场地特色', '选择心仪的场地，规划婚礼仪式'],
   'wedding-team': ['婚礼团队', 'crawled-wedding-teams', '团队服务', '挑选策划团队，一起筹备婚礼'],
   flowers: ['婚礼花艺', 'crawled-florists', '花艺特色', '挑选花束和花艺师，搭配婚礼色彩'],
@@ -10,21 +13,10 @@ const modules = {
   photography: ['婚礼摄影', 'crawled-photographers', '摄影风格', '浏览摄影作品，选择记录婚礼的摄影师'],
   wine: ['婚礼酒水', 'wine', '酒款特色', '按产区和酒款挑选婚宴用酒'],
   'travel-photo': ['目的地旅拍', 'crawled-travel-attractions', '拍摄亮点', '挑选取景地，安排旅拍路线'],
-} as const;
-type Category = keyof typeof modules;
+};
 export function isCategory(value: unknown): value is Category {
   return typeof value === 'string' && Object.hasOwn(modules, value);
 }
-
-const styles: Record<Category, Record<string,[string,RegExp]>> = {
-  venue: { meadow:['草原与草坪',/草原|草甸|草坪|草地|meadow|lawn/i], castle:['城堡',/城堡|古堡|château|castle|schloss/i] },
-  'wedding-team': { luxury:['奢华婚礼',/奢华|高端|luxury/i], intimate:['私密婚礼',/私密|小型|亲密|intimate/i], estate:['庄园婚礼',/庄园|别墅|酒庄|estate|villa/i] },
-  flowers: { 'mixed-bouquet':['混合花束',/混合花束/], summer:['夏季花束',/夏季花束/], roses:['玫瑰花束',/玫瑰花束/] },
-  dresses: { mermaid:['鱼尾裙',/鱼尾|美人鱼|mermaid/i], sheath:['直筒裙',/直筒|直身|sheath/i], 'ball-gown':['蓬蓬裙',/蓬裙|公主裙|ball gown/i] },
-  photography: { documentary:['纪实叙事',/纪实|叙事|documentary/i], 'natural-light':['自然光',/自然光|natural light/i], 'vintage-film':['复古胶片',/复古|胶片|film/i] },
-  wine: { 'red-wine':['红葡萄酒',/红葡萄酒/], 'white-wine':['白葡萄酒',/白葡萄酒/], champagne:['香槟',/香槟/] },
-  'travel-photo': { lakeside:['湖畔',/湖畔|湖泊|湖边|湖景/], palace:['宫殿',/宫殿|皇宫|王宫/], island:['海岛',/海岛|岛屿|群岛/] },
-};
 
 function picture(value: unknown) {
   const path = text(value, row(value).image, row(value).url);
@@ -34,13 +26,7 @@ function picture(value: unknown) {
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
   } catch { return ''; }
 }
-function labels(value: unknown) {
-  return list(value).map(item => {
-    const v = row(item);
-    return text(item, v.labelCn, v.label_cn, v.name_cn, v.title_cn, v.label, v.name, v.title, v.text);
-  }).filter(Boolean);
-}
-function asCard(category: Category, v: Row) {
+function asCard(category: Category, v: Row): CatalogCard {
   const name = text(v.name_cn, v.name);
   const local = text(v.name_en, v.nameEn, v.name);
   const tags = row(v.tags);
@@ -79,14 +65,19 @@ async function fetchProducts(category: Category): Promise<Row[]> {
   return records.map(row);
 }
 
-async function directory(category: Category, style: string) {
-  const choices = styles[category];
-  const rule = Object.hasOwn(choices,style) ? choices[style] : null;
-  if (style && !rule) throw new Error('Unknown style');
+async function entries(category: Category) {
   const rows = await productRows(category);
-  const cards = rows.map(v => asCard(category,v)).filter(v => v.id && v.name && v.image);
-  const items = rule ? cards.filter(v => rule[1].test(v.keywords)) : cards;
-  return { cards, items, title: rule?.[0] || modules[category][0] };
+  return rows.map(v => ({ row: v, card: asCard(category, v) }))
+    .filter(entry => entry.card.id && entry.card.name && entry.card.image);
+}
+
+async function directory(category: Category, style: string) {
+  const rule = style ? findStyle(category, style) : null;
+  if (style && !rule) throw new Error('Unknown style');
+  const records = await entries(category);
+  const cards = records.map(entry => entry.card);
+  const items = rule ? records.filter(entry => rule.match(entry.row, entry.card)).map(entry => entry.card) : cards;
+  return { cards, items, title: rule?.name || modules[category][0] };
 }
 
 export async function designOptions(category: Category, style = '') {
@@ -109,6 +100,34 @@ export async function designOptions(category: Category, style = '') {
 export async function catalogPage(category: Category, params: URLSearchParams) {
   const { items } = await directory(category,params.get('style') || '');
   return filterPage(items,params);
+}
+export async function categoryDirectory(category: Category) {
+  const listing = categoryListing(category, await entries(category));
+  return { category, ...listing };
+}
+
+const readDestinations = createCache(1);
+
+async function destinationRows() {
+  const load = async () => {
+    const records = await original('crawled-venues');
+    if (!Array.isArray(records)) throw new Error('Destination directory unavailable');
+    return records.map(row);
+  };
+  if (process.env.PUBLIC_CACHE_DISABLED === '1') return load();
+  return readDestinations('destinations', 'products', 60_000, load);
+}
+
+export async function destinationPage(params: URLSearchParams) {
+  const query = parseDestinationQuery(params);
+  if (!query) return null;
+  return destinationDirectory(await destinationRows(), query);
+}
+
+export async function catalogListing(category: Category, params: URLSearchParams) {
+  const query = parseListingQuery(sectionCatalogs[category].groups, params);
+  if (!query) return null;
+  return listingDirectory(sectionCatalogs[category].groups, await entries(category), query);
 }
 
 export async function catalogDetail(category: Category, slug: string) {

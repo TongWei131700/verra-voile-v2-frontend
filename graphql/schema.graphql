@@ -14,7 +14,7 @@ type HomeStyleCard {
   image: ImageAsset!
   """从 1 起的展示位。"""
   position: Int!
-  """首页无目标风格时进入 /styles 风格目录。"""
+  """首页风格卡关联的目标风格标识。"""
   targetStyleSlug: String
 }
 

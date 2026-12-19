@@ -1,31 +1,30 @@
-import type { ListingStyles, VenueConnection } from '../../graphql/generated';
-import { LISTING_STYLES, LISTING_VENUES } from '../../graphql/operations';
-import { readOperation } from '../../server/execute';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { isCategory } from '../../server/design/catalog';
+import { sectionCatalogs, type Category } from '../../server/design/categories';
 import ListingPage from './listing-page';
 
-export const metadata: Metadata = {
-  title: '风格精选 | 欧婚纪',
-  description: '浏览城堡、森林和海岸风格的婚礼场地。',
-};
-
-// Route entry for the standalone style catalog.
+// 独立板块列表目录，类别卡片进入 /design；缺省或非法板块回到场地。
 export const dynamic = 'force-dynamic';
 
-export default async function ListingRoute({ searchParams }: { searchParams: Promise<{ style?: string | string[] }> }) {
-  const { style } = await searchParams;
-  try {
-    const { listingStyles } = await readOperation<{ listingStyles: ListingStyles }>(LISTING_STYLES);
-    const selected = listingStyles.styles.find(item => item.slug === style)?.slug ?? listingStyles.defaultStyleSlug;
-    const input = { styleSlug: selected, sort: 'FEATURED', first: 8 };
-    const { listingVenues } = await readOperation<{ listingVenues: VenueConnection }>(LISTING_VENUES, { input });
-    return <ListingPage styles={listingStyles.styles} initialStyle={selected} initialVenues={listingVenues} />;
-  } catch {
-    return (
-      <main className="mx-auto min-h-dvh max-w-[640px] px-5 py-12">
-        <h1 className="text-2xl font-bold">商品列表暂时无法加载</h1>
-        <form method="get" className="mt-4"><button className="min-h-11 underline">重试</button></form>
-      </main>
-    );
-  }
+const defaultCategory: Category = 'venue';
+
+function resolveCategory(value: string | string[] | undefined): Category | null {
+  return typeof value === 'string' && isCategory(value) ? value : null;
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }): Promise<Metadata> {
+  const category = resolveCategory((await searchParams).category) ?? defaultCategory;
+  const catalog = sectionCatalogs[category];
+  const name = catalog.heading.replace(/分类$/, '');
+  return {
+    title: `${catalog.heading} | 欧婚纪`,
+    description: `按类别探索${name}，挑选心仪的婚礼设计。`,
+  };
+}
+
+export default async function ListingRoute({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
+  const category = resolveCategory((await searchParams).category);
+  if (!category) redirect('/listing?category=' + defaultCategory);
+  return <ListingPage category={category} />;
 }

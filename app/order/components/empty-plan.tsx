@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export default function EmptyPlan() {
+export default function EmptyPlan({ href = '/' }: { href?: string }) {
   return (
     <section className="flex min-h-[calc(100dvh-220px)] flex-col items-center justify-center border-t border-neutral-100 py-6 text-center">
       <svg aria-hidden="true" viewBox="0 0 260 192" className="h-[clamp(130px,24dvh,210px)] max-w-full">
@@ -36,7 +36,7 @@ export default function EmptyPlan() {
       <p className="mt-2 text-sm leading-6 text-neutral-500">
         挑选喜欢的场地、花艺或礼服<br />您的选择和商家报价会汇集在这里
       </p>
-      <Link href="/" prefetch={false} className="mt-7 inline-flex h-12 items-center justify-center gap-4 rounded-full bg-neutral-900 px-9 text-[15px] font-medium text-white active:bg-neutral-700">
+      <Link href={href} prefetch={false} className="mt-7 inline-flex h-12 items-center justify-center gap-4 rounded-full bg-neutral-900 px-9 text-[15px] font-medium text-white active:bg-neutral-700">
         开始设计
         <svg aria-hidden="true" width="19" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 9h16m-6-6 6 6-6 6"/>

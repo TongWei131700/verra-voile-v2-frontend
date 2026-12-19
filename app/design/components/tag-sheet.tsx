@@ -1,7 +1,9 @@
 import { publicAsset } from '../../../utils/public-asset';
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import { extractTags } from '../../../utils/extract-tags';
+import { ideaImage } from '../mock/options';
 import { videoPrefix } from './local-video';
 
 export function parseIdeas(text: string) {
@@ -33,11 +35,19 @@ export function parseIdeas(text: string) {
   return { tags: [...tags], removed };
 }
 
-export default function TagSheet({ initial, existing, close, confirm }: {
+export type TagSheetRecommendation = { label: string; caption?: string; image: string };
+
+export default function TagSheet({ initial, existing, close, confirm, title = '您的婚礼灵感', prompt = '请尽情描述您的梦中婚礼', closeLabel = '关闭婚礼灵感', placeholder, defaultImage, recommendations }: {
   initial: ReturnType<typeof parseIdeas>;
   existing: string[];
   close: () => void;
   confirm: (values: string[]) => Promise<void>;
+  title?: string;
+  prompt?: string;
+  closeLabel?: string;
+  placeholder?: string;
+  defaultImage?: string;
+  recommendations?: TagSheetRecommendation[];
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -48,8 +58,16 @@ export default function TagSheet({ initial, existing, close, confirm }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState('');
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
   useEffect(() => { panel.current?.showModal();
     panel.current?.querySelector('input')?.focus(); }, []);
+  useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
+  function requestClose() {
+    if (saving || closing) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(close, 240);
+  }
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
     if (!pending) return;
@@ -67,38 +85,94 @@ export default function TagSheet({ initial, existing, close, confirm }: {
     return () => window.clearTimeout(timer);
   }, [pending, tags, existing]);
 
-  return <dialog ref={panel} aria-labelledby="tag-sheet-title" onClose={close} onCancel={event => { if (saving) event.preventDefault(); }}
+  return <dialog ref={panel} data-tag-sheet="" data-closing={closing ? '' : undefined} aria-labelledby="tag-sheet-title" onClose={close} onCancel={event => { event.preventDefault(); requestClose(); }}
     onClick={event => {
-      if (!saving && event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) close();
+      if (!saving && event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) requestClose();
     }}
-    className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[65dvh] max-h-none w-full max-w-[560px] overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45">
+    className={`fixed inset-x-0 top-auto bottom-0 mx-auto h-[65dvh] max-h-none w-full max-w-[560px] overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45 ${closing ? 'motion-safe:animate-[tag-sheet-down_.24s_ease-in_both]' : 'motion-safe:animate-[tag-sheet-rise_.36s_cubic-bezier(.22,1,.36,1)]'}`}>
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between px-5 py-4">
-        <h2 id="tag-sheet-title" className="text-lg font-semibold">您的婚礼灵感</h2>
-        <button disabled={saving} aria-label="关闭婚礼灵感" className="size-9 rounded-full bg-white text-xl" onClick={close}>×</button>
+        <h2 id="tag-sheet-title" className="text-lg font-semibold">{title}</h2>
+        <button disabled={saving || closing} aria-label={closeLabel} className="size-9 rounded-full bg-white text-xl" onClick={requestClose}>×</button>
       </header>
       <div ref={feed} aria-label="灵感标签" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2">
-          {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
+          {tags.length > 0 && <ul aria-label="已解析灵感" className="mt-3 grid grid-cols-4 gap-2.5">
             {tags.map(tag => {
               const saved = existing.includes(tag);
               const checked = chosen.includes(tag) || saved;
-              return <button key={tag} aria-pressed={checked} disabled={saved || saving}
-                className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-black/10 bg-white px-4 py-2 text-sm aria-pressed:border-neutral-900 aria-pressed:bg-neutral-900 aria-pressed:text-white disabled:opacity-60"
-                onClick={() => setChosen(checked ? chosen.filter(value => value !== tag) : [...chosen, tag])}>
-                <span className="min-w-0 break-all text-left">{tag}</span>
-                <span aria-hidden="true">{saved ? '已加入' : checked ? '✓' : '＋'}</span>
-              </button>;
+              return <li key={tag}>
+                <button type="button" aria-pressed={checked} disabled={saved || saving}
+                  className="relative block w-full overflow-hidden rounded-xl bg-white text-center shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 aria-pressed:ring-2 aria-pressed:ring-neutral-900 disabled:opacity-60"
+                  onClick={() => setChosen(checked ? chosen.filter(value => value !== tag) : [...chosen, tag])}>
+                  <img src={defaultImage ?? ideaImage} alt="" draggable={false}
+                    className="aspect-[87/76] max-h-[148px] w-full bg-slate-100 object-cover" />
+                  <span title={tag} className="flex h-10 items-center justify-center px-1 text-[clamp(12px,3.25vw,13px)] leading-4 font-semibold">
+                    <span className="line-clamp-2 break-all">{tag}</span>
+                  </span>
+                  <span aria-hidden="true" className={'absolute top-1 right-1 rounded-full ' + (
+                    saved ? 'bg-black/70 px-1.5 py-0.5 text-[10px] leading-none text-white'
+                      : checked ? 'grid size-5 place-items-center bg-neutral-900 text-[11px] leading-none text-white'
+                        : 'grid size-5 place-items-center bg-white/90 text-[11px] leading-none text-neutral-700 shadow-sm')}>
+                    {saved ? '已加入' : checked ? '✓' : '＋'}
+                  </span>
+                </button>
+              </li>;
             })}
-          </div>}
+          </ul>}
           {!pending && !tags.length && !hint ? (
-            <div className="flex min-h-full flex-col items-center justify-center gap-4 pb-4">
-              <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcSet={publicAsset('/design/rings.png')} />
-                <img src={publicAsset('/design/rings.gif')} alt="" width={440} height={300}
-                  className="h-auto w-[min(210px,48vw,27dvh)]" />
-              </picture>
-              <p className="text-center text-lg font-medium tracking-wide text-neutral-700">您只管描述您的梦中婚礼</p>
-            </div>
+            recommendations?.length ? (
+              <div className="flex min-h-full flex-col">
+                <div className="m-auto flex w-full flex-col items-center gap-3 pt-1 pb-8">
+                  <ul aria-label="推荐目的地" className="relative w-full"
+                    style={{ height: 'calc(clamp(112px, 38vw, 148px) * 0.75 + 112px)' }}>
+                    {recommendations.map((item, index) => {
+                      const total = recommendations.length;
+                      const offset = index - (total - 1) / 2;
+                      const dir = index % 2 === 0 ? -1 : 1;
+                      const style = {
+                        zIndex: total - index,
+                        transform: 'translate(calc(-50% + var(--stack-x)), calc(-50% + var(--final-y))) rotate(var(--stack-r))',
+                        animationDelay: `${index * 90}ms`,
+                        '--row-x': `calc(${offset} * min(9.5vw, 50px))`,
+                        '--row-y': `${offset * 4}px`,
+                        '--stack-x': `${offset * 7}px`,
+                        '--stack-y': `${offset * 15}px`,
+                        '--final-y': `${offset * 15 - 18}px`,
+                        '--stack-r': `${offset * 4.5}deg`,
+                        '--enter-x': `${dir * 110}vw`,
+                        '--enter-r': `${dir * 14}deg`,
+                      } as CSSProperties;
+                      return (
+                        <li key={item.label}>
+                          <button type="button" disabled={saving || !!pending}
+                            onClick={() => setPending(parseIdeas(item.label))} style={style}
+                            className="group absolute top-1/2 left-1/2 block aspect-[4/3] w-[clamp(112px,38vw,148px)] overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-[0_14px_30px_-16px_rgba(0,0,0,0.6)] ring-1 ring-white/60 motion-safe:animate-[tag-card-collect_1.7s_cubic-bezier(.22,.74,.3,1)_both]">
+                            <img src={item.image} alt="" loading="lazy" draggable={false}
+                              className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                            <span className="absolute inset-x-0 bottom-0 p-2.5 text-white">
+                              <span className="block text-[15px] leading-tight font-semibold">{item.label}</span>
+                              {item.caption && <span className="mt-0.5 block text-[10px] tracking-wide text-white/75">{item.caption}</span>}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="text-center text-[17px] leading-snug font-medium tracking-wide text-neutral-700 motion-safe:animate-[tag-caption-in_.32s_ease-out_both]"
+                    style={{ animationDelay: `${(recommendations.length - 1) * 90 + 1700}ms` }}>{prompt}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex min-h-full flex-col items-center justify-center gap-4 pb-4">
+                <picture>
+                  <source media="(prefers-reduced-motion: reduce)" srcSet={publicAsset('/design/rings.png')} />
+                  <img src={publicAsset('/design/rings.gif')} alt="" width={440} height={300}
+                    className="h-auto w-[min(210px,48vw,27dvh)]" />
+                </picture>
+                <p className="text-center text-lg font-medium tracking-wide text-neutral-700">{prompt}</p>
+              </div>
+            )
           ) : pending ? <p role="status" className="mt-4 text-sm text-neutral-500 motion-safe:animate-pulse">
             正在整理灵感…
           </p> : <p className="mt-4 text-sm text-neutral-500">{hint || '点选标签调整选择，或继续输入想法，追加新标签。'}</p>}
@@ -112,7 +186,7 @@ export default function TagSheet({ initial, existing, close, confirm }: {
             setDraft('');
             event.currentTarget.querySelector('input')?.focus();
           }}>
-          <input aria-label="继续补充灵感" placeholder={tags.length ? "继续说说你的想法…" : "写下你的婚礼想法"} enterKeyHint="send" maxLength={2000}
+          <input aria-label="继续补充灵感" placeholder={tags.length ? "继续说说你的想法…" : placeholder ?? "写下你的婚礼想法"} enterKeyHint="send" maxLength={2000}
             disabled={saving} value={draft} onChange={event => setDraft(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }}
             className="min-w-0 flex-1 text-base outline-none"/>

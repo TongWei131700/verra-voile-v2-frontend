@@ -4,6 +4,6 @@
 
 | 编号 | 变更 | 原状态 | 记录日期 |
 | --- | --- | --- | --- |
-| 0006 | [GitHub Actions 手动发布 OTA 2.0](../../../../SPEC/0006-actions-production.md) | 已上线 | 2026-12-11 |
+| 0006 | [GitHub Actions 手动发布 OTA 2.0](original.md) | 已上线 | 2026-12-11 |
 
 [当前规范](../../../specs/deployment/spec.md)

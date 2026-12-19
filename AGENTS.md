@@ -27,11 +27,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - 扩展对外接口的数据时，同步更新 OTA 数据后台的字段、服务端校验、保存逻辑及回归测试。新可编辑字段需验证保存后可从公开接口读取，并保留既有记录兼容性。
 
-- 重大变更遵循 [OpenSpec](openspec/README.md)。先读 openspec/specs/ 基线和相关在途变更，在 openspec/changes/ 下按四位递增编号与英文短名登记。中文编写提案、设计、增量规范和任务，记录人工批准后再编码。SPEC/ 仅保留历史依据。
+- 重大变更遵循 [OpenSpec](openspec/README.md)。先读 openspec/specs/ 基线和相关在途变更，在 openspec/changes/ 下按四位递增编号与英文短名登记。中文编写提案、设计、增量规范和任务，记录人工批准后再编码。历史 SPEC 已归档到 openspec/changes/archive/ 下各变更目录。
 - 按任务更新验收证据，运行 npm run spec:check。交付验收后同步基线并归档到 openspec/changes/archive/，复核差异并再次严格校验。未完成变更不得提前归档。
 - 行为变更按 TDD 处理。新增或调整 `test/` 下独立的 `*.test.mjs` 用例，先确认旧实现会失败，再实现并复跑。纯目录调整运行现有测试。确保 `npm test` 覆盖新增测试文件。
 - 涉及路由、静态素材或构建配置时，分别运行 `npm test` 和 `NEXT_PUBLIC_BASE_PATH=/verravoile npm test`。确认链接、样式和图片兼容两种部署路径。
-- 发布与递增开发分支的流程以 [部署规范](openspec/specs/deployment/spec.md)和 [Docker 发布记录](SPEC/0008-docker-production.md) 为准。从通过 CI 的 `main` 提交发布，验收通过后再切出下一个本地 `daily/*` 分支。日常发布的服务切换只针对 2.0。
+- 发布与递增开发分支的流程以 [部署规范](openspec/specs/deployment/spec.md)和 [Docker 发布记录](openspec/changes/archive/2026-12-15-0008-docker-production/original.md) 为准。从通过 CI 的 `main` 提交发布，验收通过后再切出下一个本地 `daily/*` 分支。日常发布的服务切换只针对 2.0。
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
