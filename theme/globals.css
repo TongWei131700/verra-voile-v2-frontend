@@ -14,21 +14,29 @@ html:has(#style-picker[open]) {
   overscroll-behavior: none;
 }
 
+/* 首页全屏翻页自行处理纵向手势，禁止浏览器下拉刷新和页面回弹。 */
+html:has(#home),
+html:has(#home) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 @custom-variant phone (@media (max-width: 1024px) and (orientation: portrait));
 
 @theme {
-  --animate-home-arrive: home-arrive .52s cubic-bezier(.16,.7,.24,1) both;
-  --animate-home-depart: home-depart .24s ease-in both;
-  --animate-home-reveal: home-reveal .5s cubic-bezier(.16,.7,.24,1) both;
+  --animate-home-arrive: home-arrive .52s cubic-bezier(.22,.72,.2,1) both;
+  --animate-home-depart: home-depart .32s cubic-bezier(.4,0,.72,.24) both;
+  --animate-home-reveal: home-reveal .5s cubic-bezier(.22,.72,.2,1) both;
 
   @keyframes home-arrive {
-    from { opacity: 0; transform: scale(calc(1 - var(--sign) * .17)); }
+    from { opacity: 0; transform: translateY(calc(var(--sign) * 2.4dvh)) scale(calc(1 - var(--sign) * .05)); }
   }
   @keyframes home-depart {
-    to { opacity: 0; transform: scale(calc(1 + var(--sign) * .38)); }
+    to { opacity: 0; transform: translateY(calc(var(--sign) * -1.8dvh)) scale(calc(1 + var(--sign) * .07)); }
   }
   @keyframes home-reveal {
-    from { opacity: 0; transform: translateY(calc(var(--sign) * 4dvh)); }
+    from { opacity: 0; transform: translateY(calc(var(--sign) * 1.5dvh)); }
   }
 }
 

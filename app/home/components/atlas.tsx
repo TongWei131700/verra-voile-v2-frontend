@@ -28,17 +28,15 @@ export default function Atlas({ data }: { data: HomeData }) {
   const [view, setView] = useState(() => ({ step: initialStep(data.chapters), previous: -1, direction: 1 }));
   const { step, previous, direction } = view;
   const seek = useCallback((progress: number) => {
-    if (lite) return;
     root.current?.querySelector('[data-sky]')?.dispatchEvent(new CustomEvent('seek', { detail: progress }));
-  }, [lite]);
+  }, []);
   const go = useCallback((delta: number) => {
-    seek(0);
     setView(old => ({
       step: (old.step + delta + count) % count,
       previous: old.step,
       direction: Math.sign(delta),
     }));
-  }, [seek, count]);
+  }, [count]);
 
   useEffect(() => {
     const sync = () => setView({ step: initialStep(data.chapters), previous: -1, direction: 1 });
@@ -102,12 +100,22 @@ export default function Atlas({ data }: { data: HomeData }) {
       event.preventDefault();
       if (!event.repeat) go(next ? 1 : -1);
     }
+    function touchmove(event: TouchEvent) {
+      if (event.touches.length !== 1 || !event.cancelable) return;
+      const origin = touch.current;
+      const finger = event.touches[0];
+      // 横向滑动交给卡片轨道原生滚动，纵向手势由首页接管并阻止下拉刷新。
+      if (origin && Math.abs(finger.clientX - origin.x) > Math.abs(finger.clientY - origin.y)) return;
+      event.preventDefault();
+    }
     node.addEventListener('wheel', wheel, { passive: false });
+    node.addEventListener('touchmove', touchmove, { passive: false });
     window.addEventListener('keydown', key);
     window.addEventListener('hashchange', sync);
     return () => {
       clearTimeout(settle);
       node.removeEventListener('wheel', wheel);
+      node.removeEventListener('touchmove', touchmove);
       window.removeEventListener('keydown', key);
       window.removeEventListener('hashchange', sync);
     };
@@ -121,7 +129,7 @@ export default function Atlas({ data }: { data: HomeData }) {
     return () => clearTimeout(timer);
   }, [previous, step, lite]);
 
-  return <div ref={root} className="absolute inset-0 touch-pan-x touch-pinch-zoom overscroll-none font-serif font-light antialiased [--dx:0px] [--dy:0px] [--sign:1] data-[direction=-1]:[--sign:-1] [--unit:min(1vw,1.714dvh)] [--rail-top:37.85%] [--rail-size:calc(2*var(--unit))] phone:[--unit:min(1vw,.49dvh)] phone:[--rail-top:min(53.65%,calc(76dvh_-_140px))] phone:[--rail-size:calc(4.1*var(--unit))] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-[#dcc49e]" data-direction={direction}
+  return <div ref={root} className="absolute inset-0 [touch-action:pan-x_pinch-zoom] font-serif font-light antialiased [--dx:0px] [--dy:0px] [--sign:1] data-[direction=-1]:[--sign:-1] [--unit:min(1vw,1.714dvh)] [--rail-top:37.85%] [--rail-size:calc(2*var(--unit))] phone:[--unit:min(1vw,.49dvh)] phone:[--rail-top:min(53.65%,calc(76dvh_-_140px))] phone:[--rail-size:calc(4.1*var(--unit))] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-[#dcc49e]" data-direction={direction}
     onPointerMove={event => {
       if (lite || event.pointerType !== 'mouse') return;
       const node = event.currentTarget;
@@ -142,19 +150,19 @@ export default function Atlas({ data }: { data: HomeData }) {
     }}
     onTouchCancel={() => { touch.current = null; seek(0); }}
     onTouchEnd={event => {
-      seek(0);
       const origin = touch.current;
       touch.current = null;
-      if (!origin) return;
+      if (!origin) { seek(0); return; }
       const finger = event.changedTouches[0];
       const dy = origin.y - finger.clientY;
       if (Math.abs(dy) > Math.max(36, Math.abs(origin.x - finger.clientX))) go(Math.sign(dy));
+      else seek(0);
     }}>
     <Sky chapters={data.chapters} step={step} lite={lite} simplify={simplify} />
     <Link href="#home" className="absolute top-[4%] left-[3.2%] z-20 text-center text-[clamp(20px,2vw,36px)] leading-[1.35] tracking-[.11em] phone:left-[5.4%] phone:text-[22px]" aria-label="返回首页">
       {data.brand}<span className="block font-sans text-[.29em] leading-[2.2] tracking-[.2em] text-[#dcc49e] phone:text-[7px]">{data.englishBrand}</span>
     </Link>
-    {[lite ? -1 : previous, step].filter(n => n >= 0).map(n => <Scene lite={lite} key={n} step={n} current={n === step} data={data} />)}
+    {[previous, step].filter(n => n >= 0).map(n => <Scene key={n} step={n} current={n === step} data={data} />)}
     <button className="absolute bottom-[calc(72px+max(16px,env(safe-area-inset-bottom)))] left-1/2 z-20 h-11 -translate-x-1/2 cursor-pointer font-sans text-sm tracking-[.14em] [@media(max-height:670px)_and_(orientation:landscape)]:left-[12%]" onClick={() => go(1)}>
       <span className="phone:hidden">↓　{data.scroll}</span><span className="hidden phone:inline">↑　{data.swipe}</span>
     </button>

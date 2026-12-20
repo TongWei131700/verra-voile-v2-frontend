@@ -48,21 +48,35 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
     let width = 0, height = 0, slowFrames = 0;
     let previousStep = destination.current;
     let drawn = false;
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(render);
+    }
     function render(time: number) {
+      frame = 0;
       if (document.hidden) return;
-      if (!lite && last && time - last > 80) {
+      const since = last ? time - last : 16;
+      if (!lite && last && since > 80) {
         if (++slowFrames >= 4) { simplify(); return; }
-      } else if (time - last >= 30) slowFrames = 0;
-      if (!lite && !reduced.matches && time - last < 30 && Math.abs(camera - destination.current) < .001 && !preview) {
+      } else if (since >= 30) slowFrames = 0;
+      const target = destination.current + preview;
+      // 在最后一屏与首屏之间沿最短方向穿过，反向滚动可以直接折返。
+      let remaining = ((target - camera + count * 1.5) % count) - count / 2;
+      if (drawn && !lite && !reduced.matches && since < 30 && preview === 0 && Math.abs(remaining) < .001) {
         frame = requestAnimationFrame(render);
         return;
       }
-      const dt = Math.min(50, time - last);
       last = time;
-      const target = destination.current + preview;
-      // 在最后一屏与首屏之间沿最短方向穿过，反向滚动可以直接折返。
-      const distance = ((target - camera + count * 1.5) % count) - count / 2;
-      camera = (camera + (lite || reduced.matches || Math.abs(distance) < .001 ? distance : distance * (1 - Math.exp(-dt / 145))) + count) % count;
+      const dt = since > 100 ? 16 : Math.min(50, since);
+      if (!width || !height) { width = node.clientWidth; height = node.clientHeight; }
+      if (Math.abs(remaining) > .001) {
+        const factor = reduced.matches ? 1 : 1 - Math.exp(-dt / (lite ? 100 : 145));
+        camera = (camera + remaining * factor + count) % count;
+        remaining = ((target - camera + count * 1.5) % count) - count / 2;
+      }
+      if (Math.abs(remaining) <= .001 && remaining !== 0) {
+        camera = (camera + remaining + count) % count;
+        remaining = 0;
+      }
       const base = Math.floor(camera);
       const t = camera - base;
       const scale = Math.min(width, height) / 100;
@@ -82,14 +96,6 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
           photo.style.left = cx - diameter / 2 + 'px';
           photo.style.top = cy - diameter / 2 + 'px';
           photo.style.transform = rotation;
-          if (previousStep !== destination.current && !reduced.matches && photo.animate) {
-            const [oldX,oldY,oldSize] = pose(i, previousStep, portrait.matches);
-            photo.getAnimations?.().forEach(animation => animation.cancel());
-            photo.animate([
-              {transform: `translate(${(oldX-x)*width/100}px,${(oldY-y)*height/100}px) scale(${Math.min(2,oldSize/size)}) ${rotation}`},
-              {transform: rotation},
-            ], {duration: 280, easing:'ease-out'});
-          }
         } else photo.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${size * scale / 600}) rotate(${angle + bend}deg)`;
         photo.style.opacity = String(alpha);
         photo.style.zIndex = String(Math.round(size));
@@ -105,19 +111,26 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
       path.setAttribute('d', route.join(' '));
       drawn = true;
       previousStep = destination.current;
-      if (!lite && !reduced.matches) frame = requestAnimationFrame(render);
+      // 轻量设备只在拖动或缓动期间逐帧绘制，静止后停止动画帧保持零重绘。
+      if (Math.abs(remaining) > .001 || (!lite && !reduced.matches)) schedule();
     }
     function refresh() {
       const w = node.clientWidth, h = node.clientHeight;
       // 首次布局、步数同步和 ResizeObserver 可能依次报告同一帧。
-      if (lite && drawn && previousStep === destination.current && width === w && height === h) return;
+      if (lite && drawn && previousStep === destination.current && width === w && height === h && preview === 0) return;
       cancelAnimationFrame(frame);
+      frame = 0;
       width = w;
       height = h;
+      // 翻屏提交时清除拖动预览，镜头从当前预览位置继续滑向新一屏，避免回弹跳变。
+      if (previousStep !== destination.current) preview = 0;
       render(performance.now());
     }
     function move(event: Event) {
-      preview = (event as CustomEvent<number>).detail;
+      const next = (event as CustomEvent<number>).detail;
+      if (preview === next) return;
+      preview = next;
+      if (!document.hidden) schedule();
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
     if (observer) observer.observe(node);
