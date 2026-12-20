@@ -8,7 +8,6 @@ import type { ListingCard } from '../../../server/design/listings';
 import type { ListingFilterGroup } from '../section-config';
 
 const PAGE_SIZE = 20;
-const GAP_X = 12;
 const GAP_Y = 28;
 const TEXT_BLOCK = 32;
 const OVERSCAN_ROWS = 1;
@@ -61,7 +60,7 @@ export default function ListingGrid({
   const [appliedKey, setAppliedKey] = useState('');
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [metrics, setMetrics] = useState({ top: 0, width: 0, scrollY: 0, height: 0 });
+  const [metrics, setMetrics] = useState({ top: 0, width: 0, scrollY: 0, height: 0, viewportWidth: 0 });
 
   const trimmed = query.trim();
   const [debounced, setDebounced] = useState(trimmed);
@@ -114,9 +113,10 @@ export default function ListingGrid({
       width: rect.width,
       scrollY: window.scrollY,
       height: window.innerHeight,
+      viewportWidth: window.innerWidth,
     };
     setMetrics(prev => prev.top === next.top && prev.width === next.width
-      && prev.scrollY === next.scrollY && prev.height === next.height ? prev : next);
+      && prev.scrollY === next.scrollY && prev.height === next.height && prev.viewportWidth === next.viewportWidth ? prev : next);
   }, []);
 
   useEffect(() => {
@@ -142,11 +142,13 @@ export default function ListingGrid({
     };
   }, [measure, listVisible]);
 
-  const colWidth = metrics.width > 0 ? (metrics.width - GAP_X) / 2 : 0;
+  const columns = metrics.viewportWidth >= 1024 ? 4 : metrics.viewportWidth >= 768 ? 3 : 2;
+  const gapX = metrics.viewportWidth >= 768 ? 20 : 12;
+  const colWidth = metrics.width > 0 ? (metrics.width - gapX * (columns - 1)) / columns : 0;
   const stride = colWidth > 0 ? colWidth + TEXT_BLOCK + GAP_Y : 0;
   const safeStride = stride > 0 ? stride : 1;
-  const totalRows = total === null ? 0 : Math.ceil(total / 2);
-  const loadedRows = Math.ceil(items.length / 2);
+  const totalRows = total === null ? 0 : Math.ceil(total / columns);
+  const loadedRows = Math.ceil(items.length / columns);
   const more = total !== null && items.length < total;
   const relTop = metrics.scrollY - metrics.top;
   const relBottom = relTop + metrics.height;
@@ -181,7 +183,7 @@ export default function ListingGrid({
 
   if (total === null || colWidth <= 0) {
     return (
-      <ul ref={listRef} aria-label={label} className="grid grid-cols-2 gap-x-3 gap-y-7">
+      <ul ref={listRef} aria-label={label} className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4">
         {Array.from({ length: 6 }, (_, index) => (
           <li key={index} aria-hidden="true">
             <div className="aspect-square rounded-[22px] bg-[#1c1c1c] motion-safe:animate-pulse" />
@@ -195,12 +197,12 @@ export default function ListingGrid({
 
   const rows = [];
   for (let rowIndex = first; rowIndex < last; rowIndex += 1) {
-    for (let column = 0; column < 2; column += 1) {
-      const index = rowIndex * 2 + column;
+    for (let column = 0; column < columns; column += 1) {
+      const index = rowIndex * columns + column;
       if (index >= total) break;
       const style = {
         top: rowIndex * stride,
-        left: column * (colWidth + GAP_X),
+        left: column * (colWidth + gapX),
         width: colWidth,
         height: colWidth + TEXT_BLOCK,
       };
@@ -214,7 +216,7 @@ export default function ListingGrid({
                 alt=""
                 fill
                 unoptimized={item.cover.startsWith('https://')}
-                sizes="(min-width: 560px) 264px, 50vw"
+                sizes="(min-width: 1200px) 280px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 560px) 264px, 50vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
@@ -235,7 +237,7 @@ export default function ListingGrid({
   }
 
   return (
-    <ul ref={listRef} aria-label={label} className="relative m-0 list-none p-0" style={{ height: totalRows * stride - GAP_Y }}>
+    <ul ref={listRef} aria-label={label} className="relative m-0 list-none overflow-x-clip p-0" style={{ height: totalRows * stride - GAP_Y }}>
       {rows}
     </ul>
   );

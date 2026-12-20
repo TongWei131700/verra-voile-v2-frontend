@@ -27,18 +27,18 @@ export default function ListingDetail({ category, item, onClose }: { category: C
         if (event.target === event.currentTarget &&
           (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right)) ref.current?.close();
       }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45">
-      <div className="min-h-[calc(100%-88px)]">
-        <div className="sticky top-0 z-10 h-0">
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:max-w-[1100px] lg:max-h-[84dvh] lg:rounded-3xl">
+      <div className="min-h-[calc(100%-88px)] lg:grid lg:min-h-[84dvh] lg:grid-cols-[55%_45%]">
+        <div className="sticky top-0 z-10 h-0 lg:col-start-2 lg:row-start-1 lg:self-start">
           <button aria-label="关闭详情" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl shadow-sm" onClick={() => ref.current?.close()}>×</button>
         </div>
-        <div className="relative">
+        <div className="relative lg:sticky lg:top-0 lg:col-start-1 lg:row-start-1 lg:flex lg:h-[84dvh] lg:items-center lg:bg-[#171717] lg:[&_[data-carousel]]:w-full lg:[&_[data-carousel]_img]:h-[min(60dvh,560px)] lg:[&_[data-carousel]_img]:object-contain">
           <Gallery photos={data?.photos} cover={item.cover} name={item.name} contain={category === 'wine' || category === 'dresses'} />
         </div>
-        <div className="px-6 pt-5">
+        <div className="lg:col-start-2 lg:row-start-1 lg:min-w-0 lg:flex lg:flex-col"><div className="px-6 pt-5">
           <p id="detail-label" className="text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
         </div>
-        <div className="px-[5%] text-[#3a3530]">
+        <div className="px-[5%] text-[#3a3530] lg:flex-1">
           <section className="relative px-5 py-7 text-center">
             <h2 id="detail-name" className="text-[22px] font-normal tracking-[4px]">{item.name}</h2>
             <div className="mx-auto mt-3 mb-8 h-px w-20 bg-linear-to-r from-transparent via-[#d4b896] to-transparent" />
@@ -50,8 +50,7 @@ export default function ListingDetail({ category, item, onClose }: { category: C
             {error === 404 ? '内容已下架' : error ? <button type="button" onClick={reload}>加载失败，点击重试</button> : '正在加载详情…'}
           </p>}
         </div>
-      </div>
-      <div className="sticky bottom-0 bg-white px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 bg-white  lg:border-t lg:border-neutral-100 lg:px-10 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
         <button type="button" className="h-12 w-full rounded-full bg-black text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-slate-500 active:bg-neutral-800"
           onClick={() => {
             ref.current?.close();
@@ -60,6 +59,7 @@ export default function ListingDetail({ category, item, onClose }: { category: C
           开始设计
         </button>
       </div>
+            </div></div>
     </dialog>
   );
 }

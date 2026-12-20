@@ -1,6 +1,6 @@
 export default function PlanSkeleton({ layout, showQuotes }: { showQuotes: boolean; layout: number[][] }) {
   return (
-    <div role="status" aria-label="正在读取方案" className="space-y-6 motion-safe:animate-pulse">
+    <div role="status" aria-label="正在读取方案" className="space-y-6 motion-safe:animate-pulse lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0 lg:[&>div]:rounded-2xl lg:[&>div]:border lg:[&>div]:border-slate-200 lg:[&>div]:bg-white lg:[&>div]:p-6">
       {layout.map((groups, i) => (
         <div key={i} aria-hidden="true">
           <div className="flex h-14 items-center justify-between pb-3">

@@ -114,8 +114,8 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
   const summary = request.status === 'ready' ? request.summary : null;
 
   return (
-    <main data-design={fromDesign} className="min-h-dvh data-[design=true]:bg-white bg-[#f8fafd] font-[Noto_Sans_SC,PingFang_SC,Microsoft_YaHei,sans-serif] text-[#202124]">
-      <div className="mx-auto flex min-h-dvh max-w-[640px] flex-col">
+    <main data-design={fromDesign} className="min-h-dvh data-[design=true]:bg-white lg:data-[design=true]:bg-[#f8fafc] bg-[#f8fafd] font-[Noto_Sans_SC,PingFang_SC,Microsoft_YaHei,sans-serif] text-[#202124]">
+      <div className="mx-auto flex min-h-dvh max-w-[640px] lg:max-w-[1200px] lg:px-8 flex-col">
         {homeTab ? (
           <header className="flex items-center justify-between px-5 pt-12 pb-6">
             <h1 className="text-3xl font-semibold">我的方案</h1>
@@ -158,13 +158,13 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
               {missing.length > 0 && <p role="alert">{missing.join('、')}暂时无法读取
                 <button className="ml-2 text-neutral-800" onClick={() => setAttempt(n => n + 1)}>重试</button></p>}
 
-              {modules.map(entry => (
+              <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:[&>section]:!mt-0 lg:[&>section]:rounded-2xl lg:[&>section]:border lg:[&>section]:border-slate-200 lg:[&>section]:bg-white lg:[&>section]:p-6">{modules.map(entry => (
                 <PlanModule key={entry.key} quoteCategory={homeTab ? entry.category ?? 'venue' : undefined} defaultImage={entry.defaultImage} heading={entry.heading} endpoint={entry.endpoint}
                   designPath={designLink(designPath.split('&')[0] === entry.designPath.split('&')[0] &&
                     designPath.endsWith('style=chapel') === (entry.key === chapelKey) ? designPath : entry.designPath)}
                   remove={item => removeOption(item, entry)} locations={entry.locations}
                   suggestionIds={entry.suggestionIds} plan={entry.plan} mediaKey={modulePlanKey(entry.key)} />
-              ))}
+              ))}</div>
             </PlanContainer>
           ) : <>
           {request.status === 'loading' && <p role="status">正在加载配置…</p>}

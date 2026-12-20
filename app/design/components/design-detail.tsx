@@ -29,15 +29,16 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
         if (event.target === event.currentTarget &&
           (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right)) ref.current?.close();
       }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45">
-      <div className={chapelSlug || inspiration ? 'min-h-[calc(100%-88px)]' : undefined}>
-      <div className="sticky top-0 z-10 h-0">
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:max-w-[1050px] lg:rounded-3xl lg:overflow-hidden lg:!h-[min(800px,calc(100dvh-64px))]">
+      <div className={(chapelSlug || inspiration ? 'min-h-[calc(100%-88px)] ' : '') + 'lg:grid lg:h-[calc(100%-88px)] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden'}>
+      <div className="sticky top-0 z-10 h-0 lg:absolute lg:inset-0">
         <button aria-label="关闭详情" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl shadow-sm" onClick={() => ref.current?.close()}>×</button>
       </div>
-      <div className="relative">
+      <div className="relative lg:h-full lg:min-h-0 lg:bg-[#f5f7f6] lg:[&_[data-carousel]]:h-full lg:[&_[data-carousel]>img]:h-full lg:[&_[data-carousel]>img]:object-contain">
         <Gallery contain={endpoint?.endsWith('/wine') || endpoint?.endsWith('/dresses')} photos={data?.photos} cover={image} name={hint} />
       </div>
-      <div className="px-6 pt-5">
+      <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6">
+      <div className="px-6 pt-5 lg:px-8 lg:pt-10">
         <p id="detail-label" className="text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
         {!chapelSlug && <h2 id="detail-name" className="mt-1 text-2xl font-semibold wrap-anywhere">{name}</h2>}
         {!chapelSlug && description && <p className="mt-3 text-[15px] leading-7 text-slate-600">{description}</p>}
@@ -58,7 +59,8 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
         </div>
       )}
       </div>
-      <div className="sticky bottom-0 bg-white px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+      </div>
+      <div className="sticky bottom-0 bg-white lg:static lg:ml-auto lg:w-1/2 lg:px-8 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
         <button disabled={error === 404 && !added} className={'disabled:opacity-40 h-12 w-full rounded-full text-base font-semibold focus-visible:outline-2 focus-visible:outline-slate-500 ' +
           (added ? 'bg-[#f5f6f8] text-[#181b21] active:bg-[#e9ebef]' : 'bg-black text-white active:bg-neutral-800')}
           onClick={() => { ref.current?.close(); onToggle(); }}>

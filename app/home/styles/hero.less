@@ -239,8 +239,21 @@
   span:last-child { font-family: @latin-serif; }
 }
 
+@media (min-width: @wide) { .hero[id="venues"] .heroPhoto { display: none; } }
+
+// Desktop: use the available width without translating the image out of its frame.
+@media (min-width: 1200px) {
+  .heroPhoto { translate: none; object-position: 60% center; }
+  .explore { max-width: min(68vw, 840px); }
+  .cardPhoto { height: clamp(150px, 12vw, 190px); }
+}
+.heroDesktopPhoto { display: none; }
+@media (min-width: @wide) { .heroDesktopPhoto { display: block; object-fit: cover; object-position: center; } }
+.dressPortrait { position: absolute; inset: 0; }
 @media (min-width: @wide) {
-  .hero[id="venues"] .heroPhoto {
-    object-position: center 13%;
-  }
+  .hero[id="dresses"] .backdrop { background: radial-gradient(ellipse at 62% 34%, #504233 0%, #16231b 60%); }
+  .dressPortrait { inset: 0 auto 0 70%; height: 100%; width: auto; aspect-ratio: 2 / 3; transform: translateX(-50%); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .dressPortrait .heroPhoto { translate: none; object-fit: contain; object-position: center; }
+  .hero[id=photography] .backdrop { background: radial-gradient(ellipse at 62% 34%, #16475a 0%, #16231b 60%); }
+  .hero[id=wine] .backdrop { background: radial-gradient(ellipse at 62% 34%, #503124 0%, #16231b 60%); }
 }

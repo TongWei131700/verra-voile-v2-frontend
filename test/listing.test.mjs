@@ -944,3 +944,26 @@ test('列表页响应式布局不产生横向溢出', async () => {
     }
   } finally { await page.close(); }
 });
+
+
+test("虚拟列表随视口宽度重新排列", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const items = Array.from({ length: 12 }, (_, i) => ({ slug: `team-${i}`, name: `Team ${i}`, nameEn: `Team ${i}`, country: "Italy", feature: "Wedding", tagline: "", cover: "https://europewedding.cn/uploads/sample.jpg" }));
+  await page.route("**/api/design/listing/wedding-team*", route => route.fulfill({ json: { items, page: 1, pageSize: 20, total: items.length, hasMore: false, facets: [] } }));
+  try {
+    await page.goto(sectionUrl("wedding-team"), { waitUntil: "domcontentloaded" });
+    await waitHydrated(page);
+    await page.getByRole("button", { name: "团队", exact: true }).click();
+    const list = page.locator("ul[aria-label=团队]");
+    await list.getByRole("button", { name: "Team 0" }).waitFor();
+    for (const [width, columns] of [[1440, 4], [768, 3], [390, 2], [1440, 4]]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction(expected => {
+        const cards = [...document.querySelectorAll("ul[aria-label=团队] > li")].filter(el => el.querySelector("button"));
+        if (cards.length <= expected) return false;
+        return cards.slice(0, expected).every((el, i) => el.offsetTop === cards[0].offsetTop && (i === 0 || el.offsetLeft >= cards[i - 1].offsetLeft + cards[i - 1].offsetWidth)) && cards[expected].offsetTop > cards[0].offsetTop;
+      }, columns, { timeout: 5000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  } finally { await page.close(); }
+});

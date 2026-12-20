@@ -24,7 +24,8 @@ export default function HomeHero({ section, next, cards, unavailable }: {
   return (
     <section id={section.id} className={`${styles.hero} relative isolate flex flex-col justify-between`} aria-labelledby={headingId}>
       <div className={styles.backdrop} aria-hidden="true">
-        {venues ? photo : <DeferredPhoto>{photo}</DeferredPhoto>}
+        {venues && <Image src="https://www.europewedding.cn/uploads/crawled/chateau-mcely/cm-001.jpg" alt="" fill unoptimized sizes="100vw" className={styles.heroDesktopPhoto} />}
+        {venues ? photo : ['dresses', 'photography', 'wine'].includes(section.id) ? <div className={styles.dressPortrait}><DeferredPhoto>{photo}</DeferredPhoto></div> : <DeferredPhoto>{photo}</DeferredPhoto>}
       </div>
       <BrandHeader />
       <div id={venues ? 'venue-preview' : undefined} className={home.container}>

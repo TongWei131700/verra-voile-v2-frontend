@@ -87,16 +87,16 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
 
   return <dialog ref={panel} data-tag-sheet="" data-closing={closing ? '' : undefined} aria-labelledby="tag-sheet-title" onClose={close} onCancel={event => { event.preventDefault(); requestClose(); }}
     onClick={event => {
-      if (!saving && event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) requestClose();
+      if (!saving && event.target === event.currentTarget && (event.clientY < event.currentTarget.getBoundingClientRect().top || event.clientY > event.currentTarget.getBoundingClientRect().bottom || event.clientX < event.currentTarget.getBoundingClientRect().left || event.clientX > event.currentTarget.getBoundingClientRect().right)) requestClose();
     }}
-    className={`fixed inset-x-0 top-auto bottom-0 mx-auto h-[65dvh] max-h-none w-full max-w-[560px] overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45 ${closing ? 'motion-safe:animate-[tag-sheet-down_.24s_ease-in_both]' : 'motion-safe:animate-[tag-sheet-rise_.36s_cubic-bezier(.22,1,.36,1)]'}`}>
+    className={`fixed inset-x-0 top-auto bottom-0 mx-auto h-[65dvh] max-h-none w-full max-w-[560px] lg:inset-y-0 lg:my-auto lg:h-[min(700px,calc(100dvh-64px))] lg:w-[calc(100%-64px)] lg:max-w-[820px] lg:rounded-3xl lg:shadow-2xl overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45 ${closing ? 'motion-safe:animate-[tag-sheet-down_.24s_ease-in_both]' : 'motion-safe:animate-[tag-sheet-rise_.36s_cubic-bezier(.22,1,.36,1)]'}`}>
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between px-5 py-4">
+      <header className="flex items-center justify-between px-5 py-4 lg:px-10 lg:pt-8">
         <h2 id="tag-sheet-title" className="text-lg font-semibold">{title}</h2>
         <button disabled={saving || closing} aria-label={closeLabel} className="size-9 rounded-full bg-white text-xl" onClick={requestClose}>×</button>
       </header>
-      <div ref={feed} aria-label="灵感标签" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2">
-          {tags.length > 0 && <ul aria-label="已解析灵感" className="mt-3 grid grid-cols-4 gap-2.5">
+      <div ref={feed} aria-label="灵感标签" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2 lg:px-10">
+          {tags.length > 0 && <ul aria-label="已解析灵感" className="mt-3 grid grid-cols-4 gap-2.5 lg:grid-cols-5 lg:gap-4">
             {tags.map(tag => {
               const saved = existing.includes(tag);
               const checked = chosen.includes(tag) || saved;
@@ -123,8 +123,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
             recommendations?.length ? (
               <div className="flex min-h-full flex-col">
                 <div className="m-auto flex w-full flex-col items-center gap-3 pt-1 pb-8">
-                  <ul aria-label="推荐目的地" className="relative w-full"
-                    style={{ height: 'calc(clamp(112px, 38vw, 148px) * 0.75 + 112px)' }}>
+                  <ul aria-label="推荐目的地" className="relative w-full h-[calc(clamp(112px,38vw,148px)*0.75+112px)] lg:h-[290px]">
                     {recommendations.map((item, index) => {
                       const total = recommendations.length;
                       const offset = index - (total - 1) / 2;
@@ -146,7 +145,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
                         <li key={item.label}>
                           <button type="button" disabled={saving || !!pending}
                             onClick={() => setPending(parseIdeas(item.label))} style={style}
-                            className="group absolute top-1/2 left-1/2 block aspect-[4/3] w-[clamp(112px,38vw,148px)] overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-[0_14px_30px_-16px_rgba(0,0,0,0.6)] ring-1 ring-white/60 motion-safe:animate-[tag-card-collect_1.7s_cubic-bezier(.22,.74,.3,1)_both]">
+                            className="group absolute top-1/2 left-1/2 block aspect-[4/3] w-[clamp(112px,38vw,148px)] lg:w-[200px] overflow-hidden rounded-2xl bg-neutral-200 text-left shadow-[0_14px_30px_-16px_rgba(0,0,0,0.6)] ring-1 ring-white/60 motion-safe:animate-[tag-card-collect_1.7s_cubic-bezier(.22,.74,.3,1)_both]">
                             <img src={item.image} alt="" loading="lazy" draggable={false}
                               className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
@@ -177,7 +176,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
             正在整理灵感…
           </p> : <p className="mt-4 text-sm text-neutral-500">{hint || '点选标签调整选择，或继续输入想法，追加新标签。'}</p>}
       </div>
-      <footer className="shrink-0 space-y-3 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+      <footer className="shrink-0 space-y-3 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] lg:mx-auto lg:w-full lg:max-w-[740px] lg:px-0 lg:pb-8">
         <form className="flex items-center gap-2 rounded-3xl bg-white p-1.5 pl-4 ring-1 ring-black/10 focus-within:ring-neutral-500"
           onSubmit={event => {
             event.preventDefault();

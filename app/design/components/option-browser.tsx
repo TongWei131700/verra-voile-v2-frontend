@@ -85,9 +85,9 @@ export default function OptionBrowser({ meadow, selected, show, chapel }: {
     </div>
     {chapel ? <ChapelGrid endpoint={chapel.endpoint} key={params.toString()} query={params.toString()} chosen={chapel.ids} show={chapel.show} reset={reset} onTotal={setCount} /> :
     <div key={JSON.stringify([query, filters, onlySelected, sort])} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-[max(20px,env(safe-area-inset-bottom))]">
-      {items.length ? <div className="grid grid-cols-2 gap-3 p-0.5">
+      {items.length ? <div className="grid grid-cols-2 gap-3 p-0.5 lg:grid-cols-4">
         {items.map(item => <button key={item.name} aria-haspopup="dialog" aria-pressed={item.chosen}
-          onClick={() => show(item.index)} className="relative overflow-hidden rounded-2xl bg-white text-sm font-semibold aria-pressed:ring-2 aria-pressed:ring-teal-800">
+          onClick={() => show(item.index)} className="relative overflow-hidden rounded-2xl bg-white text-sm font-semibold border-2 border-transparent aria-pressed:border-teal-800">
           <img src={item.image} alt="" className="aspect-[1.65] w-full object-cover" />
           {item.chosen && <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-teal-800 text-white ring-2 ring-white">✓</span>}
           <span className="block py-3">{item.name}</span>
@@ -180,7 +180,7 @@ function VenueFilters({ countries, features, initial, close, apply }: {
 
   return <dialog ref={ref} aria-label="筛选选项" onClose={close}
     onClick={event => { if (event.target === ref.current && event.clientY < event.currentTarget.getBoundingClientRect().top) close(); }}
-    className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[75dvh] max-h-none w-full max-w-[640px] overflow-hidden rounded-t-3xl bg-[#f7f7fb] p-0 text-neutral-900 backdrop:bg-slate-950/30">
+    className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[75dvh] max-h-none w-full max-w-[640px] overflow-hidden rounded-t-3xl lg:inset-0 lg:m-auto lg:h-[min(600px,calc(100dvh-64px))] lg:max-h-[calc(100dvh-64px)] lg:w-[calc(100%-64px)] lg:max-w-[720px] lg:rounded-3xl bg-[#f7f7fb] p-0 text-neutral-900 backdrop:bg-slate-950/30">
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between px-5 py-4">
         <h2 className="text-lg font-semibold">筛选选项</h2>

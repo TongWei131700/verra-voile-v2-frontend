@@ -270,33 +270,33 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   }
 
   function heading(kind: '主选项' | '灵感') {
-    return <div className="mt-2 flex h-[42px] max-h-[60px] grow-[0.18] items-center justify-between">
-      <h2 className="font-semibold">{kind === '灵感' ? '推荐灵感' : kind}</h2>
-      <button className="py-3 text-xs text-slate-500" aria-label={'查看全部' + kind} onClick={() => open(kind)}>查看全部　›</button>
+    return <div className="mt-2 flex h-[42px] max-h-[60px] grow-[0.18] items-center justify-between lg:mt-6 lg:mb-4 lg:h-auto lg:max-h-none lg:grow-0">
+      <h2 className="font-semibold lg:text-xl">{kind === '灵感' ? '推荐灵感' : kind}</h2>
+      <button className="py-3 text-xs text-slate-500 lg:text-sm lg:hover:text-teal-700" aria-label={'查看全部' + kind} onClick={() => open(kind)}>查看全部　›</button>
     </div>;
   }
 
   function categories() {
-    return <div data-categories className={'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
+    return <div data-categories className={'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] lg:auto-cols-[220px] lg:h-[240px] lg:min-h-0 lg:basis-auto lg:max-h-none lg:grow-0 lg:gap-4 lg:mx-0 lg:px-0 gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] lg:[scrollbar-width:thin] lg:pb-2 [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
       {venueMode ? featured.map(place => {
         const { id, image, name } = place;
         return (
         <button key={id} aria-haspopup="dialog" aria-pressed={locationIds.includes(id)}
           style={{ touchAction: 'pan-x' }}
           {...bind({ meadowId: id, value: name, image })}
-          className="relative select-none overflow-hidden rounded-xl bg-white text-center aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+          className="relative select-none overflow-hidden rounded-xl bg-white text-center border-2 border-slate-200 lg:hover:shadow-md aria-pressed:border-teal-700"
           onClick={event => {
             if (event.detail && suppressClick.current) return;
             setDetail(place);
           }}>
-          <Image unoptimized={!!chapel} src={image} alt="" draggable={false} width={420} height={300} sizes="29vw" className={'h-0 min-h-14 w-full flex-1 ' + (chapel?.category === 'wine' ? 'object-contain' : 'object-cover')} />
+          <Image unoptimized={!!chapel} src={image} alt="" draggable={false} width={420} height={300} sizes="(min-width: 1024px) 260px, 29vw" className={'h-0 min-h-14 w-full flex-1 ' + (chapel?.category === 'wine' ? 'object-contain' : 'object-cover')} />
           {locationIds.includes(id) && <span aria-hidden="true" className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-teal-800 text-white ring-2 ring-white">✓</span>}
           <span className="w-full truncate px-1 py-2.5 text-sm font-semibold">{name}</span>
         </button>
         );
       }) : groups.map(({ name, image }, i) => <button key={name} aria-haspopup="dialog" aria-pressed={all.includes(name)}
         {...bind({ group: i, value: name, image })}
-        className={'overflow-hidden rounded-xl bg-white font-semibold aria-pressed:ring-1 aria-pressed:ring-teal-500' +
+        className={'overflow-hidden rounded-xl bg-white font-semibold border-2 border-transparent aria-pressed:border-teal-500' +
           ' touch-pan-x select-none'}
         onClick={event => {
           if (event.detail && suppressClick.current) return;
@@ -321,25 +321,27 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
 
   return <main ref={main} onClick={event => {
     if (!(event.target as Element).closest('button, a, input, dialog, [data-drop], form')) closeEditor();
-  }} className="relative flex min-h-dvh w-full flex-col bg-[linear-gradient(#e6f5df,#f7f6fd_330px)] px-[13px] pt-3.5 text-sm text-[#15171a] [&_button]:cursor-pointer">
+  }} className="relative flex min-h-dvh w-full flex-col bg-[linear-gradient(#e6f5df,#f7f6fd_330px)] px-[13px] pt-3.5 text-sm lg:px-10 lg:text-base 2xl:px-[max(40px,calc((100vw-1280px)/2))] lg:pt-8 text-[#15171a] [&_button]:cursor-pointer">
     {covers.map((src, i) => <Image unoptimized={!!chapel} key={i} width={180} height={184} sizes="90px" src={src} alt="" draggable={false}
-      className={'absolute h-[92px] w-[90px] rounded-2xl border-[5px] border-white object-cover ' +
+      className={'lg:hidden absolute h-[92px] w-[90px] rounded-2xl border-[5px] border-white object-cover ' +
         (i ? 'left-[min(25%,108px)] top-6 rotate-[15deg]' : 'left-8 top-9 -rotate-[8deg]')} />)}
-    <header className="relative flex h-11 items-start justify-between">
+    <header className="relative flex h-11 items-start justify-between lg:h-auto lg:items-center lg:mb-7">
       <button aria-label={returnPath ? '返回我的方案' : chapel ? '返回首页' : '返回上一页'} className="grid size-9 place-items-center rounded-full bg-white shadow-sm"
         onClick={() => returnPath ? router.replace(returnPath) : !chapel && window.history.length > 1 ? router.back() : router.replace(chapel && chapel.category !== 'venue' ? '/#' + chapel.category : '/')}>
         <img src={publicAsset('/order/back.svg')} alt="" width={20} height={20}/>
       </button>
-      <Link className="rounded-full bg-white px-4 py-2 shadow-sm" href={chapel ? '/order?source=design&category=' + chapel.category + '&style=' + encodeURIComponent(chapel.style) : meadow ? '/order?source=design&style=meadow' : '/order?source=design'}>我的方案</Link>
+      <div className="hidden lg:ml-4 lg:mr-auto lg:block"><p className="text-xl font-semibold tracking-tight">设计工作台</p><p className="mt-1 text-sm text-slate-500">选择、组合你的婚礼灵感</p></div>
+      <Link className="rounded-full bg-white px-4 py-2 shadow-sm lg:px-5 lg:py-3 lg:text-sm" href={chapel ? '/order?source=design&category=' + chapel.category + '&style=' + encodeURIComponent(chapel.style) : meadow ? '/order?source=design&style=meadow' : '/order?source=design'}>我的方案</Link>
     </header>
-    <section data-drop ref={folder} className={'relative isolate rounded-2xl bg-white px-5 pb-5 drop-shadow-sm ' +
-      'flex min-h-[198px] grow-[1.5] flex-col justify-evenly pt-[clamp(48px,7dvh,80px)]' + (preview?.over ? ' ring-2 ring-teal-500' : '')}
+    <div className="contents lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-6">
+    <section data-drop ref={folder} className={'relative isolate rounded-2xl bg-white px-5 pb-5 drop-shadow-sm lg:!bg-white lg:rounded-[28px] lg:p-6 lg:shadow-[0_16px_50px_rgba(38,64,62,0.08)] ' +
+      'flex min-h-[198px] grow-[1.5] flex-col justify-evenly pt-[clamp(48px,7dvh,80px)] lg:min-h-[220px] lg:grow-0 lg:justify-start lg:pt-6' + (preview?.over ? ' ring-2 ring-teal-500' : '')}
       style={{ background: 'linear-gradient(transparent 60px,white 61px)' }}>
-      <svg aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 w-full" height="100%" style={{ maxHeight: 310 }} viewBox="0 0 364 234" preserveAspectRatio="none">
+      <svg aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 w-full lg:hidden" height="100%" style={{ maxHeight: 310 }} viewBox="0 0 364 234" preserveAspectRatio="none">
         <defs><linearGradient id="sky" x2="0" y2="1"><stop stopColor="#e5faff"/><stop offset=".9" stopColor="white"/></linearGradient></defs>
         <path fill="url(#sky)" d="M0 54Q0 38 16 38H137C169 38 173 0 205 0H348Q364 0 364 16V218Q364 234 348 234H16Q0 234 0 218Z"/>
       </svg>
-      <small className="absolute right-4 top-2.5 text-xs text-[#527880]">欧婚纪 · 婚礼设计</small>
+      <small className="absolute right-4 top-2.5 text-xs text-[#527880] lg:hidden">欧婚纪 · 婚礼设计</small>
       {!loaded ? <div aria-busy="true" /> : !expanded ? <>
         <h1 className="break-words text-xl font-semibold">{chapel ? '设计您的' + chapel.title : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
         {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800">
@@ -354,14 +356,14 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
         </div>
       </> : <>
         <div className="mb-3 flex items-center justify-between">
-          <h1 className="flex items-center gap-2 text-[17px] font-semibold">
+          <h1 className="flex items-center gap-2 text-[17px] font-semibold lg:text-xl">
             {venueMode ? '我的编排' : groups[active]?.name ?? '我的编排'}
           </h1>
           {selected.length > 0 && <button className="ml-auto mr-4 text-xs text-teal-800" onClick={() => open('全部设计要素')}>全部设计要素</button>}
           {selected.length > 0 && <button className="mr-3 py-2 text-xs text-[#a64139]" onClick={() => clearDialog.current?.showModal()}>清空</button>}
           {editing && (!chapel || !selected.length) && <button className="text-teal-800" onClick={closeEditor}>{selected.length ? '完成' : '收起'}</button>}
         </div>
-        {selected.length ? <div data-plan-row className="grid grid-cols-4 gap-2.5 pt-3">
+        {selected.length ? <div data-plan-row className="grid grid-cols-4 gap-2.5 pt-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-3 lg:pt-4">
           {selected.slice(0, visibleCards).map((item, index) => {
             const { value, group, image, id } = item;
             const stack = overflow && index === visibleCards - 1;
@@ -385,9 +387,9 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
                 </div>)}
               <Card aria-haspopup={custom ? 'dialog' : undefined}
                 className="h-full w-full overflow-hidden rounded-xl bg-white text-center shadow-sm focus-visible:outline-neutral-900">
-                {value.startsWith(videoPrefix) ? <LocalVideo source={key + value} className="aspect-[87/76] max-h-[148px] w-full bg-black object-cover" /> :
-                  <img src={image} alt="" draggable={false} className="aspect-[87/76] max-h-[148px] w-full bg-slate-100 object-cover"/>}
-                <span title={value} className="flex h-10 items-center justify-center px-1 text-[clamp(12px,3.25vw,13px)] font-semibold leading-4"><span className="line-clamp-2 break-all">{value === '用鲜花布置迎宾区' ? '迎宾花艺' : value}</span></span>
+                {value.startsWith(videoPrefix) ? <LocalVideo source={key + value} className="aspect-[87/76] max-h-[148px] lg:aspect-[4/3] lg:max-h-none w-full bg-black object-cover" /> :
+                  <img src={image} alt="" draggable={false} className="aspect-[87/76] max-h-[148px] lg:aspect-[4/3] lg:h-[132px] lg:max-h-none w-full bg-slate-100 object-cover"/>}
+                <span title={value} className="flex h-10 items-center justify-center px-1 text-[clamp(12px,3.25vw,13px)] lg:h-12 lg:px-2 lg:text-sm font-semibold leading-4"><span className="line-clamp-2 break-all">{value === '用鲜花布置迎宾区' ? '迎宾花艺' : value}</span></span>
               </Card>
               {stack && <button aria-label="展开全部设计要素" className="absolute inset-0 rounded-xl text-white">
                 <span className="absolute bottom-[44px] left-1 rounded-full bg-black/65 px-2 py-0.5 text-xs">+{selected.length - visibleCards} ›</span>
@@ -398,25 +400,27 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
               }}>×</button>
             </div>;
           })}
-          <button aria-label="加入更多" className="flex w-full flex-col items-center justify-around rounded-xl border border-dashed border-[#91b9bc] bg-white/60 text-[clamp(12px,3.25vw,13px)] text-[#477677]" onClick={() => open('灵感')}>
+          <button aria-label="加入更多" className="flex w-full flex-col items-center justify-around rounded-xl border border-dashed border-[#91b9bc] bg-white/60 text-[clamp(12px,3.25vw,13px)] lg:min-h-[110px] lg:gap-2 lg:justify-center lg:bg-[#f7fbfa] lg:text-sm lg:hover:bg-teal-50 text-[#477677]" onClick={() => open('灵感')}>
             <span className="text-2xl">＋</span>加入更多
           </button>
         </div> : (
-          <button className="min-h-[84px] w-full grow rounded-xl border border-dashed border-[#91b9bc] bg-white/80 text-[#477677]" onClick={() => open('灵感')}>
+          <button className="min-h-[84px] w-full grow rounded-xl border border-dashed lg:min-h-[150px] lg:grow-0 border-[#91b9bc] bg-white/80 text-[#477677]" onClick={() => open('灵感')}>
             ＋ 拖入或点选下方环节
           </button>
         )}
       </>}
+    {expanded && <p className="hidden lg:mt-auto lg:block lg:pt-8 lg:text-sm lg:text-slate-400">拖入右侧选项，或点击加入更多</p>}
     </section>
+    <div className="contents lg:block lg:min-w-0 lg:rounded-[28px] lg:border lg:border-white lg:bg-white/70 lg:p-7 lg:shadow-[0_16px_50px_rgba(38,64,62,0.06)]">
     {heading('主选项')}
     {categories()}
     {heading('灵感')}
-    {lanes.map(([first, second], lane) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none]">
-      <div className="flex w-max gap-3 px-[13px]">
+    {lanes.map(([first, second], lane) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:mb-2 lg:[scrollbar-width:thin] lg:pb-1">
+      <div className="flex w-max gap-3 px-[13px] lg:px-0">
       {suggestions.length ? suggestions.slice(0,12).filter((_,i) => i % 2 === lane).map(item => (
         <button key={item.id} data-original-id={item.id} aria-pressed={locationIds.includes(item.id)}
           {...bind({meadowId:item.id, value:item.name, image:item.image})}
-          className="flex h-11 max-w-[230px] shrink-0 touch-pan-x select-none items-center gap-2 rounded-xl bg-white px-3 aria-pressed:ring-1 aria-pressed:ring-teal-700"
+          className="flex h-11 max-w-[230px] shrink-0 touch-pan-x select-none items-center gap-2 rounded-xl bg-white px-3 lg:ring-1 lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:ring-1 aria-pressed:ring-teal-700"
           onClick={e => { if (!e.detail || !suppressClick.current) setDetail(item); }}>
           <img alt="" loading="lazy" draggable={false} src={item.image} className="size-7 shrink-0 rounded-full object-cover"/>
           <span className="truncate">{item.name}</span>
@@ -425,12 +429,14 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       )) : [first,second].flatMap(i => groups[i].ideas.map(value => {
         const added = all.includes(value);
         const item = { value, group: active < 0 ? i : active, image: ideaImage };
-        return <button key={value} {...bind(item)} aria-haspopup="dialog" aria-pressed={added} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+        return <button key={value} {...bind(item)} aria-haspopup="dialog" aria-pressed={added} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 lg:ring-1 lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
           onClick={event => { if (!event.detail || !suppressClick.current) setIdea(item); }}>{value}<span aria-hidden="true" className={added ? 'font-semibold' : 'text-slate-400'}>{added ? '✓' : '→'}</span></button>;
       }))}
       </div>
     </div>)}
-    <footer className="sticky bottom-0 mt-auto bg-gradient-to-t from-[#f7f6fd] via-[#f7f6fd] to-transparent pt-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+    </div>
+    </div>
+    <footer className="sticky bottom-0 mt-auto lg:static lg:ml-auto lg:mt-6 lg:w-[calc(46.5116%-11.1628px)] lg:bg-none lg:pt-0 lg:pb-8 bg-gradient-to-t from-[#f7f6fd] via-[#f7f6fd] to-transparent pt-6 pb-[max(24px,env(safe-area-inset-bottom))]">
       <input ref={picker} hidden type="file" multiple accept=".txt,.md,video/*,.mov,.m4v" onChange={event => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';
@@ -543,8 +549,8 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
         else selectVenue(detail);
         if (!inCatalog) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
       }} />}
-    <dialog ref={dialog} onClose={() => setBrowserOpen(false)} aria-label={sheet === '灵感' ? '推荐灵感' : sheet} className={'fixed inset-x-0 bottom-0 top-auto mx-auto w-full rounded-t-3xl bg-[#f7f7fb] px-4 text-[#202330] backdrop:bg-slate-900/35 ' +
-        (sheet === '主选项' ? 'h-[75dvh] max-h-none max-w-[640px] overflow-hidden open:flex open:flex-col' : 'max-h-[86dvh] max-w-none pb-8')}
+    <dialog ref={dialog} onClose={event => { if (event.target === event.currentTarget) setBrowserOpen(false); }} aria-label={sheet === '灵感' ? '推荐灵感' : sheet} className={'fixed inset-x-0 bottom-0 top-auto mx-auto w-full rounded-t-3xl bg-[#f7f7fb] px-4 text-[#202330] backdrop:bg-slate-900/35 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:rounded-3xl lg:px-8 ' +
+        (sheet === '主选项' ? 'h-[75dvh] max-h-none max-w-[640px] overflow-hidden open:flex open:flex-col lg:h-[min(800px,calc(100dvh-64px))] lg:max-h-[calc(100dvh-64px)] lg:max-w-[1000px]' : 'max-h-[86dvh] max-w-none pb-8 lg:max-h-[calc(100dvh-64px)] lg:max-w-[820px]')}
       onClick={event => { if (event.target === dialog.current && event.clientY < event.currentTarget.getBoundingClientRect().top) dialog.current?.close(); }}>
       <div className="sticky top-0 flex items-center justify-between bg-[#f7f7fb] py-4">
         <h2 className="text-lg font-semibold">{sheet === '灵感' ? '推荐灵感' : sheet === '主选项' ? '全部主选项' : sheet}</h2>

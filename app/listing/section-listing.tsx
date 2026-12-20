@@ -97,18 +97,18 @@ export default function SectionListing({ category, listing, cover, anchor, headi
 
   return (
     <main className="min-h-svh bg-[#0a0a0a] font-sans text-white [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-white [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-white">
-      <div className="mx-auto w-full max-w-[560px] px-4 pt-2 pb-16">
-        <header ref={headerRef} className="sticky top-0 z-30 flex h-14 items-center justify-center bg-[#0a0a0a]">
+      <div className="mx-auto w-full max-w-[560px] px-4 pt-2 pb-16 md:max-w-[900px] md:px-6 lg:max-w-[1200px] lg:px-8 xl:max-w-[1360px] xl:px-12">
+        <header ref={headerRef} className="sticky top-0 z-30 flex h-14 items-center justify-center bg-[#0a0a0a] xl:h-20 xl:justify-start xl:pl-16 xl:border-b xl:border-white/10">
           <Link prefetch={false} href={anchor} aria-label="返回首页" className="absolute left-0 flex h-11 w-11 items-center justify-center rounded-full text-white">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14.5 5.5 8 12l6.5 6.5" />
             </svg>
           </Link>
-          <h1 className="text-[19px] leading-none font-semibold tracking-[0.01em]">{heading}</h1>
+          <h1 className="text-[19px] leading-none font-semibold tracking-[0.01em] xl:text-[24px] xl:tracking-[0.06em]">{heading}</h1>
         </header>
 
         {listing && (
-          <div className="mt-5 flex items-center gap-3">
+          <div className="mt-5 flex items-center gap-3 xl:mt-8 xl:gap-5">
             <button
               type="button"
               aria-label="搜索类别"
@@ -229,7 +229,7 @@ export default function SectionListing({ category, listing, cover, anchor, headi
                   />
                 ) : (
                   <>
-                    <ul id={`listing-group-${group.key}-list`} aria-label={group.title} className="grid grid-cols-2 gap-x-3 gap-y-7">
+                    <ul id={`listing-group-${group.key}-list`} aria-label={group.title} className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4">
                       {visibleItems.map(item => {
                         const href = item.category && item.style
                           ? { pathname: '/design', query: { category: item.category, style: item.style } }
@@ -243,7 +243,7 @@ export default function SectionListing({ category, listing, cover, anchor, headi
                                 alt=""
                                 fill
                                 unoptimized={src.startsWith('https://')}
-                                sizes="(min-width: 560px) 264px, 50vw"
+                                sizes="(min-width: 1200px) 280px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 560px) 264px, 50vw"
                                 className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                               />
                               <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/10" />
