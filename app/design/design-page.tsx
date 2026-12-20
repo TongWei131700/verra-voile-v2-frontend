@@ -13,6 +13,8 @@ import { groups, imageFor, photos } from './mock/options';
 import { useIdeaMotion } from './components/use-idea-motion';
 import { useDrag } from './components/use-drag';
 
+import { workspace } from './components/workspace-layout';
+import WorkspaceCover from './components/workspace-cover';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -270,14 +272,14 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   }
 
   function heading(kind: '主选项' | '灵感') {
-    return <div className="mt-2 flex h-[42px] max-h-[60px] grow-[0.18] items-center justify-between lg:mt-6 lg:mb-4 lg:h-auto lg:max-h-none lg:grow-0">
+    return <div className={workspace.heading}>
       <h2 className="font-semibold lg:text-xl">{kind === '灵感' ? '推荐灵感' : kind}</h2>
       <button className="py-3 text-xs text-slate-500 lg:text-sm lg:hover:text-teal-700" aria-label={'查看全部' + kind} onClick={() => open(kind)}>查看全部　›</button>
     </div>;
   }
 
   function categories() {
-    return <div data-categories className={'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] lg:auto-cols-[220px] lg:h-[240px] lg:min-h-0 lg:basis-auto lg:max-h-none lg:grow-0 lg:gap-4 lg:mx-0 lg:px-0 gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] lg:[scrollbar-width:thin] lg:pb-2 [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center'}>
+    return <div data-categories className={workspace.rail}>
       {venueMode ? featured.map(place => {
         const { id, image, name } = place;
         return (
@@ -321,11 +323,11 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
 
   return <main ref={main} onClick={event => {
     if (!(event.target as Element).closest('button, a, input, dialog, [data-drop], form')) closeEditor();
-  }} className="relative flex min-h-dvh w-full flex-col bg-[linear-gradient(#e6f5df,#f7f6fd_330px)] px-[13px] pt-3.5 text-sm lg:px-10 lg:text-base 2xl:px-[max(40px,calc((100vw-1280px)/2))] lg:pt-8 text-[#15171a] [&_button]:cursor-pointer">
+  }} className={workspace.shell + ' lg:text-base'}>
     {covers.map((src, i) => <Image unoptimized={!!chapel} key={i} width={180} height={184} sizes="90px" src={src} alt="" draggable={false}
       className={'lg:hidden absolute h-[92px] w-[90px] rounded-2xl border-[5px] border-white object-cover ' +
         (i ? 'left-[min(25%,108px)] top-6 rotate-[15deg]' : 'left-8 top-9 -rotate-[8deg]')} />)}
-    <header className="relative flex h-11 items-start justify-between lg:h-auto lg:items-center lg:mb-7">
+    <header className={workspace.header}>
       <button aria-label={returnPath ? '返回我的方案' : chapel ? '返回首页' : '返回上一页'} className="grid size-9 place-items-center rounded-full bg-white shadow-sm"
         onClick={() => returnPath ? router.replace(returnPath) : !chapel && window.history.length > 1 ? router.back() : router.replace(chapel && chapel.category !== 'venue' ? '/#' + chapel.category : '/')}>
         <img src={publicAsset('/order/back.svg')} alt="" width={20} height={20}/>
@@ -333,7 +335,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       <div className="hidden lg:ml-4 lg:mr-auto lg:block"><p className="text-xl font-semibold tracking-tight">设计工作台</p><p className="mt-1 text-sm text-slate-500">选择、组合你的婚礼灵感</p></div>
       <Link className="rounded-full bg-white px-4 py-2 shadow-sm lg:px-5 lg:py-3 lg:text-sm" href={chapel ? '/order?source=design&category=' + chapel.category + '&style=' + encodeURIComponent(chapel.style) : meadow ? '/order?source=design&style=meadow' : '/order?source=design'}>我的方案</Link>
     </header>
-    <div className="contents lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-6">
+    <div className={workspace.columns}>
     <section data-drop ref={folder} className={'relative isolate rounded-2xl bg-white px-5 pb-5 drop-shadow-sm lg:!bg-white lg:rounded-[28px] lg:p-6 lg:shadow-[0_16px_50px_rgba(38,64,62,0.08)] ' +
       'flex min-h-[198px] grow-[1.5] flex-col justify-evenly pt-[clamp(48px,7dvh,80px)] lg:min-h-[220px] lg:grow-0 lg:justify-start lg:pt-6' + (preview?.over ? ' ring-2 ring-teal-500' : '')}
       style={{ background: 'linear-gradient(transparent 60px,white 61px)' }}>
@@ -343,13 +345,14 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </svg>
       <small className="absolute right-4 top-2.5 text-xs text-[#527880] lg:hidden">欧婚纪 · 婚礼设计</small>
       {!loaded ? <div aria-busy="true" /> : !expanded ? <>
-        <h1 className="break-words text-xl font-semibold lg:mt-auto lg:text-center lg:text-2xl">{chapel ? '设计您的' + chapel.title : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
-        {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800 lg:mt-2 lg:text-center lg:text-base">
+        <WorkspaceCover category={chapel?.category} />
+        <h1 className="break-words 2xl:text-[clamp(32px,1.7vw,44px)] 2xl:leading-snug 2xl:font-serif 2xl:text-white 2xl:tracking-wide text-xl font-semibold lg:mt-auto lg:text-center lg:text-2xl">{chapel ? '设计您的' + chapel.title : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
+        {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800 lg:mt-2 lg:text-center lg:text-base 2xl:mt-4 2xl:text-lg 2xl:text-white">
           {preview?.meadow ? (preview.over ? '松开选择' : '拖到这里选择') + preview.value : chapel ? chapel.prompt : '选择一处草地，作为婚礼的背景'}
         </p>}
         <div className="mt-3 flex items-center justify-between lg:mb-auto lg:flex-col lg:gap-5">
-          <svg className="lg:w-40" width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
-          <button className="rounded-full bg-neutral-950 px-5 py-2.5 text-[13px] text-white"
+          <svg className="lg:w-40 2xl:my-2 2xl:[&_path]:stroke-amber-100" width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
+          <button className="rounded-full bg-neutral-950 px-5 py-2.5 text-[13px] text-white 2xl:bg-white 2xl:px-9 2xl:py-4 2xl:text-base 2xl:font-semibold 2xl:text-neutral-900 2xl:hover:bg-amber-50"
             onClick={() => edit(plan[lastGroup.current]?.length ? lastGroup.current : plan.findIndex(list => list.length))}>
             开始编排<span aria-hidden="true"> →</span>
           </button>
@@ -411,12 +414,12 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </>}
     {expanded && <p className="hidden lg:mt-auto lg:block lg:pt-8 lg:text-sm lg:text-slate-400">拖入右侧选项，或点击加入更多</p>}
     </section>
-    <div className="contents lg:block lg:min-w-0 lg:rounded-[28px] lg:border lg:border-white lg:bg-white/70 lg:p-7 lg:shadow-[0_16px_50px_rgba(38,64,62,0.06)]">
+    <div className={workspace.options}>
     {heading('主选项')}
     {categories()}
     {heading('灵感')}
     {lanes.map(([first, second], lane) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:mb-2 lg:[scrollbar-width:thin] lg:pb-1">
-      <div className="flex w-max gap-3 px-[13px] lg:px-0">
+      <div className={workspace.ideas}>
       {suggestions.length ? suggestions.slice(0,12).filter((_,i) => i % 2 === lane).map(item => (
         <button key={item.id} data-original-id={item.id} aria-pressed={locationIds.includes(item.id)}
           {...bind({meadowId:item.id, value:item.name, image:item.image})}
@@ -436,7 +439,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
     </div>)}
     </div>
     </div>
-    <footer className="sticky bottom-0 mt-auto lg:static lg:ml-auto lg:mt-6 lg:w-[calc(46.5116%-11.1628px)] lg:bg-none lg:pt-0 lg:pb-8 bg-gradient-to-t from-[#f7f6fd] via-[#f7f6fd] to-transparent pt-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+    <footer className={workspace.footer}>
       <input ref={picker} hidden type="file" multiple accept=".txt,.md,video/*,.mov,.m4v" onChange={event => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';
@@ -471,7 +474,11 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           field.blur();
         }}>
         <button type="button" aria-label="上传文案或视频" title="上传文案或视频" className="px-1 text-2xl" onClick={() => picker.current?.click()}>＋</button>
-        <textarea ref={input} aria-label="自定义环节" rows={1} enterKeyHint="send"
+        <textarea ref={input} aria-label="自定义环节"
+          onMouseDown={event => {
+            // 空白入口由弹层接管焦点，避免先唤起底层键盘再切换输入框。
+            if (!event.currentTarget.value.trim() && !videos.size) event.preventDefault();
+          }} rows={1} enterKeyHint="send"
           className="max-h-32 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 outline-none"
           placeholder="写下你的婚礼想法" maxLength={2000} required={!videos.size}
           onInput={event => {

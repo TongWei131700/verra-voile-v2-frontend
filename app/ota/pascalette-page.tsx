@@ -1,3 +1,4 @@
+import OtaGallery from './components/ota-gallery';
 import Image from 'next/image';
 import type { OtaVenue } from '../../graphql/generated';
 import { otaImage } from './ota-image';
@@ -54,16 +55,16 @@ export function PascaletteContent({ venue }: { venue: OtaVenue }) {
 
         <section aria-labelledby="ota-gallery" className="pb-10">
           <h2 id="ota-gallery" className={heading}>图集</h2>
-          <div className="columns-1 gap-2 sm:columns-2 md:columns-3 md:gap-4">
+          <OtaGallery photos={venue.gallery.map(photo => otaImage(photo.url))}>
             {venue.gallery.map((photo, index) => {
               const source = otaImage(photo.url);
               return (
-                <a key={index} href={source} target="_blank" rel="noreferrer" className="mb-2 block cursor-zoom-in break-inside-avoid overflow-hidden rounded-lg bg-[#eee6da] md:mb-4">
+                <a key={index} data-index={index} href={source} target="_blank" rel="noreferrer" className="mb-2 block cursor-zoom-in break-inside-avoid overflow-hidden rounded-lg bg-[#eee6da] md:mb-4">
                   <Image src={source} alt={photo.alt} width={photo.width} height={photo.height} unoptimized referrerPolicy="no-referrer" className="block h-auto w-full" />
                 </a>
               );
             })}
-          </div>
+          </OtaGallery>
         </section>
       </div>
 

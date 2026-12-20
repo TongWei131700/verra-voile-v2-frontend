@@ -1131,3 +1131,180 @@ test('宽屏下报价详情和商家列表居中，手机端保留底部面板',
     }
   } finally { await page.close(); }
 });
+
+test('超大屏工作台完整展示主选项和灵感，输入框与右栏对齐', async () => {
+  const page = await browser.newPage({viewport:{width:2560,height:1290}});
+  try {
+    await page.goto(server.url + '/design?category=wedding-team&style=luxury', {waitUntil:'domcontentloaded'});
+    await page.locator('[data-ideas] button[data-original-id]').first().waitFor();
+    const left = await page.locator('[data-drop]').boundingBox();
+    const rail = await page.locator('[data-categories]').boundingBox();
+    const footer = await page.locator('main footer').boundingBox();
+    expect(left.x).toBeLessThan(400);
+    expect(left.height).toBeGreaterThan(700);
+    expect(rail.x - footer.x).toBeCloseTo(footer.x + footer.width - rail.x - rail.width, 0);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(1290);
+    expect(await page.locator('[data-ideas]').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth))).toBe(true);
+    expect(await page.locator('[data-categories] button').evaluateAll(cards => cards.filter(el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 1).length)).toBeGreaterThanOrEqual(3);
+  } finally { await page.close(); }
+});
+
+test('详情弹窗骨架在慢请求时显示，关闭再打开可重试并独立加载图片', async () => {
+  const page = await browser.newPage({viewport:{width:1600,height:900}, reducedMotion:'reduce'});
+  page.setDefaultTimeout(4500);
+  let release, showImage;
+  const pending = new Promise(resolve => { release = resolve; });
+  const photo = new Promise(resolve => { showImage = resolve; });
+  try {
+    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.route('**/api/design/chapels/*', async route => {
+      await pending;
+      await route.fulfill({status:503});
+    });
+    const open = page.locator('[data-categories] button').first();
+    await open.click();
+    const panel = page.locator('dialog[aria-labelledby="detail-name"]');
+    const skeleton = panel.getByRole('status',{name:'正在加载详情'});
+    await skeleton.waitFor();
+    await panel.getByRole('button',{name:'关闭详情'}).click();
+    await panel.waitFor({state:'hidden'});
+    release();
+    await open.click();
+    const retry = panel.getByText('加载失败，点击重试');
+    await retry.waitFor();
+    await page.route('**/test-detail.svg', async route => {
+      await photo;
+      await route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>'});
+    });
+    await page.route('**/api/design/chapels/*', route => route.fulfill({json:{
+      description:'已加载介绍', photos:['/test-detail.svg'], groups:[],
+    }}));
+    await retry.click();
+    await panel.getByText('已加载介绍').waitFor();
+    expect(await skeleton.count()).toBe(0);
+    const placeholder = panel.locator('[data-photo-loading]');
+    await placeholder.waitFor();
+    showImage();
+    await placeholder.waitFor({state:'detached'});
+  } finally { release(); showImage(); await page.close(); }
+});
+
+test('宽屏设计骨架的封面、主选项、灵感与输入框和加载后对齐', async () => {
+  for (const width of [1440, 2560]) {
+    const page = await browser.newPage({viewport:{width,height:width === 1440 ? 900 : 1318}});
+    page.setDefaultTimeout(5000);
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    try {
+      await page.route('**/design?**', async route => { await pending; await route.continue(); });
+      await page.goto(server.url + '/#6');
+      await page.locator('a[href*="style=roses"]').click();
+      const loading = page.getByRole('status',{name:'设计页加载中'});
+      await loading.waitFor();
+      const boxes = await loading.locator('[data-skeleton-cover],[data-skeleton-card],[data-skeleton-idea],[data-skeleton-input]').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+      release();
+      await page.locator('[data-drop] h1').waitFor();
+      const actual = await page.locator('[data-drop],[data-categories] button:nth-child(-n+4),[data-ideas] button,main footer form').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON()));
+      expect(boxes.length).toBe(actual.length);
+      for (let i=0; i<boxes.length; i++) {
+        const keys = width < 1536 && i >= 5 && i < boxes.length-1 ? ['y','height'] : ['x','y','width','height'];
+        for (const key of keys) expect(Math.abs(actual[i][key]-boxes[i][key])).toBeLessThan(2);
+      }
+    } finally { release(); await page.close(); }
+  }
+});
+
+test('放大图点击左右或上下留白只关闭图集，点击图片和切换按钮不关闭', async () => {
+  const page = await browser.newPage({viewport:{width:1800,height:900},hasTouch:true});
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.route('**/api/design/chapels/*', route => route.fulfill({json:{
+      description:'图集测试', groups:[], photos:[1,2].map(n =>
+        'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="red" id="p'+n+'"/></svg>')),
+    }}));
+    await page.locator('[data-categories] button').first().click();
+    const detail = page.locator('dialog[aria-labelledby="detail-name"]');
+    const viewer = detail.locator('dialog[open]');
+    for (const [width,height,x,y] of [[1800,900,80,400],[1800,900,1650,850],[390,844,190,90],[390,844,190,690]]) {
+      await page.setViewportSize({width,height});
+      await detail.getByRole('button',{name:'查看第 1 张照片'}).click();
+      await viewer.getByRole('button',{name:'下一张'}).click();
+      await viewer.locator('img').evaluate(img=>img.decode());
+      await page.mouse.click(width/2,height/2);
+      expect(await viewer.isVisible()).toBe(true);
+      if (width<500) await page.touchscreen.tap(x,y);
+      else await page.mouse.click(x,y);
+      expect(await viewer.isVisible()).toBe(false);
+      expect(await detail.isVisible()).toBe(true);
+    }
+  } finally { await page.close(); }
+});
+
+test('详情主图点击放大当前照片，拖动和箭头只翻页', async () => {
+  const page = await browser.newPage({viewport:{width:1600,height:900},hasTouch:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.locator('[data-categories] button').first().click();
+    const panel = page.locator('dialog[aria-labelledby="detail-name"]');
+    const track = panel.locator('[data-carousel]');
+    const viewer = panel.locator('dialog[open]');
+    const photos = track.locator('img:not([aria-hidden=true])');
+    await photos.nth(2).waitFor({state:'attached'});
+    await panel.getByRole('button',{name:'下一张',exact:true}).click();
+    expect(await viewer.count()).toBe(0);
+    await track.click();
+    await viewer.waitFor();
+    expect(await viewer.locator('img').getAttribute('src')).toBe(await photos.nth(1).getAttribute('src'));
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({state:'hidden'});
+    const box = await track.boundingBox();
+    await page.mouse.move(box.x+300,box.y+150);
+    await page.mouse.down();
+    await page.mouse.move(box.x+130,box.y+150,{steps:6});
+    await page.mouse.up();
+    expect(await viewer.count()).toBe(0);
+    await track.tap();
+    await viewer.waitFor();
+    expect(await viewer.locator('img').getAttribute('src')).toBe(await photos.nth(2).getAttribute('src'));
+    await viewer.getByRole('button',{name:'关闭图集'}).click();
+    expect(await panel.isVisible()).toBe(true);
+  } finally { await page.close(); }
+});
+
+test('灵感面板随软键盘可见区域移动，收起后恢复原位并保留草稿', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  page.setDefaultTimeout(4000);
+  try {
+    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    await page.getByRole('textbox',{name:'自定义环节'}).tap();
+    const sheet = page.locator('[data-tag-sheet]');
+    const field = sheet.getByRole('textbox');
+    await field.fill('花园婚礼');
+    const original = await sheet.boundingBox();
+    for (const [height,offset] of [[460,0],[360,75],[420,0],[844,0]]) {
+      await page.evaluate(async ([height,offset]) => {
+        const viewport = window.visualViewport;
+        Object.defineProperties(viewport,{
+          height:{configurable:true,value:height},
+          offsetTop:{configurable:true,value:offset},
+        });
+        viewport.dispatchEvent(new Event('resize'));
+        viewport.dispatchEvent(new Event('scroll'));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      },[height,offset]);
+      const box = await sheet.boundingBox();
+      const form = await sheet.locator('form').boundingBox();
+      expect(box.y).toBeGreaterThanOrEqual(offset - 1);
+      expect(box.y + box.height).toBeCloseTo(offset + height,0);
+      expect(form.y + form.height).toBeLessThanOrEqual(offset + height);
+    }
+    expect(await sheet.boundingBox()).toEqual(original);
+    expect(await field.inputValue()).toBe('花园婚礼');
+    await sheet.getByRole('button',{name:'关闭婚礼灵感'}).tap();
+    await sheet.waitFor({state:'detached'});
+  } finally { await page.close(); }
+});

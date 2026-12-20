@@ -1,6 +1,6 @@
 import type { Venue } from '../plan-storage';
 import { groups, descriptions, ideaImage } from '../mock/options';
-import { ChapelInfo, Gallery, useChapel } from './chapel-info';
+import { ChapelInfo, DetailSkeleton, Gallery, useChapel } from './chapel-info';
 import { useLayoutEffect, useRef } from 'react';
 export default function DesignDetail({ inspiration = false, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
   inspiration?: boolean; endpoint?: `/${string}`; chapelSlug?: string;
@@ -34,7 +34,7 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
       <div className="sticky top-0 z-10 h-0 lg:absolute lg:inset-0">
         <button aria-label="关闭详情" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl shadow-sm" onClick={() => ref.current?.close()}>×</button>
       </div>
-      <div className="relative lg:h-full lg:min-h-0 lg:bg-[#f5f7f6] lg:[&_[data-carousel]]:h-full lg:[&_[data-carousel]>img]:h-full lg:[&_[data-carousel]>img]:object-contain">
+      <div className="relative lg:h-full lg:min-h-0 lg:bg-[#f5f7f6] lg:[&_[data-carousel]]:h-full lg:[&_[data-carousel]_img]:h-full lg:[&_[data-carousel]_img]:object-contain">
         <Gallery contain={endpoint?.endsWith('/wine') || endpoint?.endsWith('/dresses')} photos={data?.photos} cover={image} name={hint} />
       </div>
       <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6">
@@ -53,8 +53,9 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
           </section>
           {data && <ChapelInfo data={data} name={name} />}
 
-        {!data && <p role="status" className="mt-5 text-sm text-slate-500">
-          {error === 404 ? '内容已下架' : error ? <button onClick={reload}>加载失败，点击重试</button> : '正在加载详情…'}
+        {!data && !error && <DetailSkeleton />}
+          {error && <p role="status" className="mt-5 text-sm text-slate-500">
+          {error === 404 ? '内容已下架' : <button onClick={reload}>加载失败，点击重试</button>}
         </p>}
         </div>
       )}

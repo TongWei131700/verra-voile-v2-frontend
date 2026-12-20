@@ -1,3 +1,4 @@
+import PhotoViewer from '../../components/photo-viewer';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../../utils/public-asset';
 
@@ -29,12 +30,59 @@ export function useChapel(slug?: string, endpoint: `/${string}` = '/api/design/c
   return { data, error, reload: () => { setError(undefined); retry(n => n+1); } };
 }
 
+export function DetailSkeleton() {
+  return <div role="status" aria-label="正在加载详情" aria-busy="true" className="mx-[5%] space-y-4 motion-safe:animate-pulse">
+    <div className="ml-auto h-3 w-11/12 rounded-full bg-stone-100" />
+    {Array.from({length: 5}, (_, i) => <div key={i} className="h-3 rounded-full bg-stone-100" />)}
+    <div className="h-3 w-2/3 rounded-full bg-stone-100" />
+    <div className="pt-10"><div className="h-5 w-28 rounded bg-stone-200" /></div>
+    <div className="space-y-4 rounded-xl border border-stone-100 p-6">
+      <div className="h-4 w-1/3 rounded bg-stone-100" />
+      <div className="h-3 w-4/5 rounded-full bg-stone-100" />
+      <div className="h-3 w-3/5 rounded-full bg-stone-100" />
+    </div>
+  </div>;
+}
+
+function GallerySlide({url, cover, alt, clone, eager, contain}: {
+  url: string; cover: string; alt: string; clone: boolean; eager: boolean; contain?: boolean;
+}) {
+  const [src, setSrc] = useState(url);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  return <div className="relative w-full shrink-0" aria-hidden={clone}>
+    <img src={src} draggable={false} aria-hidden={clone} alt={alt}
+      loading={eager ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
+      onLoad={() => setState('ready')}
+      onError={() => {
+        if (cover && src !== cover) setSrc(cover);
+        else setState('failed');
+      }}
+      className={'h-[min(36dvh,300px)] w-full ' + (contain ? 'object-contain' : 'object-cover')} />
+    {state === 'loading' && <div data-photo-loading aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center bg-stone-100">
+      <div className="size-full bg-linear-to-r from-stone-200/60 via-white/50 to-stone-200/60 motion-safe:animate-pulse" />
+    </div>}
+    {state === 'failed' && <div className="absolute inset-0 grid place-items-center bg-stone-100 text-sm text-stone-500">图片暂时无法显示</div>}
+  </div>;
+}
+
 export function Gallery({photos, cover, name, contain}: {contain?: boolean; photos?: string[]; cover:string; name:string}) {
   const track = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState<{ photos: string[]; index: number } | null>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
   const images = photos?.length ? photos.slice(0, 3) : [cover];
   const count = images.length;
   const step = useRef<(direction: number) => void>(() => {});
   const slides = count > 1 ? [images[count - 1], ...images, images[0]] : images;
+
+  function enlarge(clientX?: number) {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    // 轮播首尾有复制帧，按点击位置映射回完整图集。
+    const x = clientX === undefined ? el.clientWidth / 2 : clientX - el.getBoundingClientRect().left;
+    const slide = Math.floor((el.scrollLeft + x) / el.clientWidth);
+    const index = count === 1 ? 0 : (slide + count - 1) % count;
+    setPreview({ photos: photos?.length ? photos : images, index });
+  }
 
   useLayoutEffect(() => {
     const el = track.current;
@@ -75,7 +123,7 @@ export function Gallery({photos, cover, name, contain}: {contain?: boolean; phot
       clearTimeout(timer);
       if (!visible || document.hidden || motion.matches || drag) return;
       timer = window.setTimeout(() => {
-        settle(Math.round(position) + 1);
+        if (!el!.closest('dialog')?.querySelector('dialog[open]')) settle(Math.round(position) + 1);
         schedule();
       }, delay);
     }
@@ -154,12 +202,27 @@ export function Gallery({photos, cover, name, contain}: {contain?: boolean; phot
   }, [count]);
 
   return <>
-    <div ref={track} data-carousel className="flex overflow-hidden cursor-grab select-none active:cursor-grabbing [touch-action:pan-y_pinch-zoom]">
-      {slides.map((url,i) => <img key={i} src={url} draggable={false}
-        aria-hidden={count > 1 && (i === 0 || i === count + 1)} alt={name + ' · ' + (count > 1 ? i : 1)}
-        loading={i === (count > 1 ? 1 : 0) ? 'eager' : 'lazy'} referrerPolicy="no-referrer"
-        onError={e => { if (e.currentTarget.src !== cover) e.currentTarget.src = cover; }}
-        className={'h-[min(36dvh,300px)] w-full shrink-0 ' + (contain ? 'object-contain' : 'object-cover')} />)}
+    {preview && <PhotoViewer photos={preview.photos} initial={preview.index} name={name} onClose={() => setPreview(null)} />}
+    <div ref={track} data-carousel role="button" tabIndex={0} aria-label="放大当前照片" aria-haspopup="dialog"
+      className="flex overflow-hidden cursor-zoom-in select-none active:cursor-grabbing [touch-action:pan-y_pinch-zoom]"
+      onPointerDown={e => { press.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null; }}
+      onPointerMove={e => {
+        const start = press.current;
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) press.current = null;
+      }}
+      onPointerCancel={() => { press.current = null; }}
+      onClick={e => {
+        if (!e.detail || press.current) enlarge(e.detail ? e.clientX : undefined);
+        press.current = null;
+      }}
+      onKeyDown={e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) enlarge();
+      }}>
+      {slides.map((url,i) => <GallerySlide key={i + ':' + url} url={url} cover={cover} contain={contain}
+        clone={count > 1 && (i === 0 || i === count + 1)} alt={name + ' · ' + (count > 1 ? i : 1)}
+        eager={i === (count > 1 ? 1 : 0)} />)}
     </div>
     {count > 1 && [-1, 1].map(direction => (
       <button key={direction} type="button" aria-label={direction < 0 ? '上一张' : '下一张'}
@@ -176,10 +239,8 @@ export function Gallery({photos, cover, name, contain}: {contain?: boolean; phot
 
 const heading = 'mb-6 border-b border-[#e8e0d4] pb-2.5 text-lg font-medium tracking-[3px]';
 export function ChapelInfo({data, name}: {data: Detail; name: string}) {
-  const viewer = useRef<HTMLDialogElement>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState<number | null>(null);
   const photos = data.photos;
-  const move = (step: number) => setIndex(i => (i + step + photos.length) % photos.length);
   const map = data.map?.startsWith('https://www.google.com/maps/') ? data.map : undefined;
   return <>
     {data.groups.length > 0 && <section className="mt-12 px-[5%]">
@@ -209,17 +270,8 @@ export function ChapelInfo({data, name}: {data: Detail; name: string}) {
     </section>}
     {photos.length > 0 && <section className="pt-10 pb-6">
       <h3 className={heading}>图集</h3>
-      <PhotoList photos={photos} name={name} open={i => { setIndex(i); viewer.current?.showModal(); }} />
-      <dialog onClose={event => event.stopPropagation()} ref={viewer} aria-label={name + '图集'} className="fixed inset-0 m-auto h-dvh max-h-none w-screen max-w-none bg-black/95 text-white"
-        onKeyDown={e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); }}>
-        <button className="absolute top-4 right-4 size-11 text-3xl" aria-label="关闭图集" onClick={() => viewer.current?.close()}>×</button>
-        <img className="size-full object-contain" src={photos[index]} referrerPolicy="no-referrer" alt={name}/>
-        <div className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-5">
-          <button aria-label="上一张" className="size-11 text-3xl" onClick={() => move(-1)}>‹</button>
-          {index+1} / {photos.length}
-          <button aria-label="下一张" className="size-11 text-3xl" onClick={() => move(1)}>›</button>
-        </div>
-      </dialog>
+      <PhotoList photos={photos} name={name} open={setIndex} />
+      {index !== null && <PhotoViewer photos={photos} initial={index} name={name} onClose={() => setIndex(null)} />}
     </section>}
   </>;
 }

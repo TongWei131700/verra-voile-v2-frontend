@@ -1,5 +1,5 @@
 import { publicAsset } from '../../../utils/public-asset';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { extractTags } from '../../../utils/extract-tags';
@@ -60,8 +60,35 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
   const [draft, setDraft] = useState('');
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
-  useEffect(() => { panel.current?.showModal();
-    panel.current?.querySelector('input')?.focus(); }, []);
+  useLayoutEffect(() => {
+    const sheet = panel.current!;
+    const viewport = window.visualViewport;
+    let frame = 0;
+    function fit() {
+      const height = viewport?.height ?? window.innerHeight;
+      if (height <= 0) return;
+      // 有些浏览器平移视觉视口，有些直接缩小布局视口，避免重复扣除键盘高度。
+      const bottom = Math.max(0, window.innerHeight - height - (viewport?.offsetTop ?? 0));
+      sheet.style.setProperty('--sheet-bottom', bottom + 'px');
+      sheet.style.setProperty('--sheet-available', height + 'px');
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    }
+    fit();
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
+    window.addEventListener('resize', schedule);
+    sheet.showModal();
+    sheet.querySelector('input')?.focus({preventScroll:true});
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); }, []);
   function requestClose() {
     if (saving || closing) return;
@@ -89,7 +116,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
     onClick={event => {
       if (!saving && event.target === event.currentTarget && (event.clientY < event.currentTarget.getBoundingClientRect().top || event.clientY > event.currentTarget.getBoundingClientRect().bottom || event.clientX < event.currentTarget.getBoundingClientRect().left || event.clientX > event.currentTarget.getBoundingClientRect().right)) requestClose();
     }}
-    className={`fixed inset-x-0 top-auto bottom-0 mx-auto h-[65dvh] max-h-none w-full max-w-[560px] lg:inset-y-0 lg:my-auto lg:h-[min(700px,calc(100dvh-64px))] lg:w-[calc(100%-64px)] lg:max-w-[820px] lg:rounded-3xl lg:shadow-2xl overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45 ${closing ? 'motion-safe:animate-[tag-sheet-down_.24s_ease-in_both]' : 'motion-safe:animate-[tag-sheet-rise_.36s_cubic-bezier(.22,1,.36,1)]'}`}>
+    className={`fixed inset-x-0 top-auto bottom-[var(--sheet-bottom,0px)] mx-auto h-[max(360px,65dvh)] max-h-[var(--sheet-available,100dvh)] w-full max-w-[560px] lg:top-0 lg:my-auto lg:h-[min(700px,calc(100dvh-64px))] lg:w-[calc(100%-64px)] lg:max-w-[820px] lg:rounded-3xl lg:shadow-2xl overflow-hidden rounded-t-3xl bg-[#f7f6fd] p-0 text-neutral-900 backdrop:bg-slate-950/45 ${closing ? 'motion-safe:animate-[tag-sheet-down_.24s_ease-in_both]' : 'motion-safe:animate-[tag-sheet-rise_.36s_cubic-bezier(.22,1,.36,1)]'}`}>
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between px-5 py-4 lg:px-10 lg:pt-8">
         <h2 id="tag-sheet-title" className="text-lg font-semibold">{title}</h2>
@@ -183,7 +210,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
             if (!draft.trim() || saving || pending) return;
             setPending(parseIdeas(draft.trim()));
             setDraft('');
-            event.currentTarget.querySelector('input')?.focus();
+            event.currentTarget.querySelector('input')?.focus({preventScroll:true});
           }}>
           <input aria-label="继续补充灵感" placeholder={tags.length ? "继续说说你的想法…" : placeholder ?? "写下你的婚礼想法"} enterKeyHint="send" maxLength={2000}
             disabled={saving} value={draft} onChange={event => setDraft(event.target.value)}

@@ -215,3 +215,52 @@ test('首页接口等待时显示骨架，异常可重试，主题来自接口',
     expect(attempts).toBe(2);
   } finally { release(); await page.close(); }
 });
+
+test('婚礼团队翻到花艺大图时，动画内断续的同向滚动不会越过大图', async () => {
+  const page = await browser.newPage({viewport:{width:1920,height:960}});
+  try {
+    await page.goto(server.url + '/#4');
+    await page.waitForFunction(() => document.querySelector('[data-photo]')?.style.transform);
+    const active = page.locator('[data-current=true]');
+    await page.mouse.wheel(0, 100);
+    await active.getByText('捧一束什么花？').waitFor({timeout:2000});
+    await page.waitForTimeout(390);
+    await page.mouse.wheel(0, 90);
+    await page.waitForTimeout(220);
+    expect(await active.getAttribute('data-step')).toBe('4');
+    await page.mouse.wheel(0, 100);
+    await page.locator('[data-current=true][data-step="5"]').waitFor({timeout:1500});
+    await page.mouse.wheel(0, -100);
+    await page.locator('[data-current=true][data-step="4"]').waitFor({timeout:1500});
+  } finally { await page.close(); }
+});
+
+test('低配置触屏首页静止时不重绘，摄影到旅拍逐屏展示主图和卡片', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:712},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(5000);
+  try {
+    await page.addInitScript(() => Object.defineProperty(navigator,'hardwareConcurrency',{value:2}));
+    await page.goto(server.url + '/#9');
+    await page.locator('[data-photo] a').waitFor();
+    expect(await page.evaluate(async () => {
+      let changes = 0;
+      const observer = new MutationObserver(records => { changes += records.length; });
+      observer.observe(document.querySelector('[data-sky]'),{subtree:true,attributes:true,attributeFilter:['style','d']});
+      await new Promise(resolve => setTimeout(resolve,350));
+      observer.disconnect();
+      return changes;
+    })).toBe(0);
+    for (let step=9; step<=13; step++) {
+      if (step>9) await page.getByRole('button',{name:/上滑探索/}).tap();
+      await page.waitForURL(url => url.hash === '#' + step);
+      if (step%2) {
+        const link = page.locator('[data-photo] a');
+        await link.waitFor();
+        await page.waitForFunction(() => document.querySelector('[data-photo] a')?.getBoundingClientRect().width > 170, null, {timeout:1200});
+        await page.locator('[data-photo]:has(a) img').evaluate(img => img.decode());
+      } else {
+        expect(await page.locator('[data-current=true] li').count()).toBe(4);
+      }
+    }
+  } finally { await page.close(); }
+});

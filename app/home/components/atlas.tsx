@@ -17,13 +17,20 @@ function initialStep(chapters: HomeData['chapters']) {
 
 export default function Atlas({ data }: { data: HomeData }) {
   const count = data.chapters.length * 2;
+  const [lite, setLite] = useState(() => {
+    const device = navigator as Navigator & { deviceMemory?: number };
+    return matchMedia('(pointer: coarse)').matches || device.hardwareConcurrency <= 4 ||
+      (device.deviceMemory ?? Infinity) <= 4 || typeof ResizeObserver === 'undefined';
+  });
+  const simplify = useCallback(() => setLite(true), []);
   const root = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [view, setView] = useState(() => ({ step: initialStep(data.chapters), previous: -1, direction: 1 }));
   const { step, previous, direction } = view;
   const seek = useCallback((progress: number) => {
+    if (lite) return;
     root.current?.querySelector('[data-sky]')?.dispatchEvent(new CustomEvent('seek', { detail: progress }));
-  }, []);
+  }, [lite]);
   const go = useCallback((delta: number) => {
     seek(0);
     setView(old => ({
@@ -38,9 +45,13 @@ export default function Atlas({ data }: { data: HomeData }) {
     sync();
     const node = root.current!.closest('main')!;
     let distance = 0, last = 0, previousDelta = 0, settle = 0;
-    let consumed = false, peak = 0;
+    let consumed = false, peak = 0, committedAt = 0, rebound = 0;
+    // 与 home-arrive 的 520ms 入场动画同步，避免惯性间断后再次翻屏。
+    const transitionMs = 520;
     function commit() {
       consumed = true;
+      committedAt = performance.now();
+      rebound = 0;
       go(Math.sign(distance));
       distance = 0;
     }
@@ -51,12 +62,19 @@ export default function Atlas({ data }: { data: HomeData }) {
       const delta = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? node.clientHeight : 1);
       const amount = Math.abs(delta);
       const prior = Math.abs(previousDelta);
-      // 一次手势只提交一次。惯性尚未结束时，先明显衰减再发力才算新手势。
-      const renewed = consumed && prior <= peak * .25 && amount >= Math.max(10, prior * 2);
-      if (now - last > 120 || delta * previousDelta < 0 || renewed) {
-        distance = 0;
+      const gap = now - last;
+      const reversed = delta * previousDelta < 0;
+      const settled = gap > 120 && (!consumed || now - committedAt >= transitionMs);
+      // 连续触控板输入须先降到尾速，再连续两次加速。单个回弹不触发翻屏。
+      const renewed = consumed && gap <= 120 && rebound > 0 && amount >= rebound * 1.5;
+      const start = renewed ? Math.sign(delta) * rebound : 0;
+      rebound = consumed && gap <= 120 && prior <= Math.min(5, peak * .25) &&
+        amount >= Math.max(10, prior * 2) ? amount : 0;
+      if (settled || reversed || renewed) {
+        distance = start;
         peak = 0;
         consumed = false;
+        rebound = 0;
       }
       last = now;
       previousDelta = delta;
@@ -98,13 +116,14 @@ export default function Atlas({ data }: { data: HomeData }) {
   useEffect(() => {
     if (previous < 0) return;
     history.replaceState(history.state, '', '#' + (step + 1));
+    if (lite) return;
     const timer = setTimeout(() => setView(old => ({ ...old, previous: -1 })), 850);
     return () => clearTimeout(timer);
-  }, [previous, step]);
+  }, [previous, step, lite]);
 
   return <div ref={root} className="absolute inset-0 touch-pan-x touch-pinch-zoom overscroll-none font-serif font-light antialiased [--dx:0px] [--dy:0px] [--sign:1] data-[direction=-1]:[--sign:-1] [--unit:min(1vw,1.714dvh)] [--rail-top:37.85%] [--rail-size:calc(2*var(--unit))] phone:[--unit:min(1vw,.49dvh)] phone:[--rail-top:min(53.65%,calc(76dvh_-_140px))] phone:[--rail-size:calc(4.1*var(--unit))] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-[#dcc49e]" data-direction={direction}
     onPointerMove={event => {
-      if (event.pointerType !== 'mouse') return;
+      if (lite || event.pointerType !== 'mouse') return;
       const node = event.currentTarget;
       node.style.setProperty('--dx', (event.clientX / node.clientWidth - 0.5) * 26 + 'px');
       node.style.setProperty('--dy', (event.clientY / node.clientHeight - 0.5) * 22 + 'px');
@@ -131,11 +150,11 @@ export default function Atlas({ data }: { data: HomeData }) {
       const dy = origin.y - finger.clientY;
       if (Math.abs(dy) > Math.max(36, Math.abs(origin.x - finger.clientX))) go(Math.sign(dy));
     }}>
-    <Sky chapters={data.chapters} step={step} />
+    <Sky chapters={data.chapters} step={step} lite={lite} simplify={simplify} />
     <Link href="#home" className="absolute top-[4%] left-[3.2%] z-20 text-center text-[clamp(20px,2vw,36px)] leading-[1.35] tracking-[.11em] phone:left-[5.4%] phone:text-[22px]" aria-label="返回首页">
       {data.brand}<span className="block font-sans text-[.29em] leading-[2.2] tracking-[.2em] text-[#dcc49e] phone:text-[7px]">{data.englishBrand}</span>
     </Link>
-    {[previous, step].filter(n => n >= 0).map(n => <Scene key={n} step={n} current={n === step} data={data} />)}
+    {[lite ? -1 : previous, step].filter(n => n >= 0).map(n => <Scene lite={lite} key={n} step={n} current={n === step} data={data} />)}
     <button className="absolute bottom-[calc(72px+max(16px,env(safe-area-inset-bottom)))] left-1/2 z-20 h-11 -translate-x-1/2 cursor-pointer font-sans text-sm tracking-[.14em] [@media(max-height:670px)_and_(orientation:landscape)]:left-[12%]" onClick={() => go(1)}>
       <span className="phone:hidden">↓　{data.scroll}</span><span className="hidden phone:inline">↑　{data.swipe}</span>
     </button>

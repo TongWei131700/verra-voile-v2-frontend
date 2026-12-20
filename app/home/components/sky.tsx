@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Image from 'next/image';
 import type { HomeData } from '../../../server/home';
 
@@ -32,23 +32,28 @@ function pose(photo: number, step: number, portrait: boolean): Pose {
     [50 - side * 43, 68, 10, .24, 3], [50 + side * 41, 17, 9, .21, -3]][slot - 2] as Pose;
 }
 
-export default function Sky({ step, chapters }: { step: number; chapters: HomeData['chapters'] }) {
+export default function Sky({ step, chapters, lite, simplify }: { lite: boolean; simplify: () => void; step: number; chapters: HomeData['chapters'] }) {
   const count = chapters.length * 2;
   const press = useRef<{ x: number; y: number } | null>(null);
   const sky = useRef<HTMLDivElement>(null);
   const destination = useRef(step);
-  useEffect(() => { destination.current = step; }, [step]);
-  useEffect(() => {
+  useLayoutEffect(() => { destination.current = step; }, [step]);
+  useLayoutEffect(() => {
     const node = sky.current!;
     const photos = Array.from(node.querySelectorAll<HTMLElement>('[data-photo]'));
     const path = node.querySelector('path')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const portrait = matchMedia('(max-width: 1024px) and (orientation: portrait)');
     let frame = 0, last = 0, camera = destination.current, preview = 0;
-    let width = 0, height = 0;
+    let width = 0, height = 0, slowFrames = 0;
+    let previousStep = destination.current;
+    let drawn = false;
     function render(time: number) {
       if (document.hidden) return;
-      if (!reduced.matches && time - last < 30 && Math.abs(camera - destination.current) < .001 && !preview) {
+      if (!lite && last && time - last > 80) {
+        if (++slowFrames >= 4) { simplify(); return; }
+      } else if (time - last >= 30) slowFrames = 0;
+      if (!lite && !reduced.matches && time - last < 30 && Math.abs(camera - destination.current) < .001 && !preview) {
         frame = requestAnimationFrame(render);
         return;
       }
@@ -57,7 +62,7 @@ export default function Sky({ step, chapters }: { step: number; chapters: HomeDa
       const target = destination.current + preview;
       // 在最后一屏与首屏之间沿最短方向穿过，反向滚动可以直接折返。
       const distance = ((target - camera + count * 1.5) % count) - count / 2;
-      camera = (camera + (reduced.matches || Math.abs(distance) < .001 ? distance : distance * (1 - Math.exp(-dt / 145))) + count) % count;
+      camera = (camera + (lite || reduced.matches || Math.abs(distance) < .001 ? distance : distance * (1 - Math.exp(-dt / 145))) + count) % count;
       const base = Math.floor(camera);
       const t = camera - base;
       const scale = Math.min(width, height) / 100;
@@ -66,10 +71,26 @@ export default function Sky({ step, chapters }: { step: number; chapters: HomeDa
         const b = pose(i, (base + 1) % count, portrait.matches);
         const [x, y, size, alpha, angle] = a.map((v, j) => v + (b[j] - v) * t);
         const bend = Math.sin(t * Math.PI) * (b[0] - a[0]) * .14;
-        const drift = reduced.matches ? 0 : Math.sin(time / 2400 + i) * 4;
+        const drift = lite || reduced.matches ? 0 : Math.sin(time / 2400 + i) * 4;
         const cx = x * width / 100;
         const cy = (y + bend) * height / 100 + drift;
-        photo.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${size * scale / 600}) rotate(${angle + bend}deg)`;
+        if (lite) {
+          // 按实际显示尺寸绘制，避免高像素密度下为每个缩略图保留大纹理。
+          const diameter = size * scale;
+          const rotation = `rotate(${angle}deg)`;
+          photo.style.width = photo.style.height = diameter + 'px';
+          photo.style.left = cx - diameter / 2 + 'px';
+          photo.style.top = cy - diameter / 2 + 'px';
+          photo.style.transform = rotation;
+          if (previousStep !== destination.current && !reduced.matches && photo.animate) {
+            const [oldX,oldY,oldSize] = pose(i, previousStep, portrait.matches);
+            photo.getAnimations?.().forEach(animation => animation.cancel());
+            photo.animate([
+              {transform: `translate(${(oldX-x)*width/100}px,${(oldY-y)*height/100}px) scale(${Math.min(2,oldSize/size)}) ${rotation}`},
+              {transform: rotation},
+            ], {duration: 280, easing:'ease-out'});
+          }
+        } else photo.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${size * scale / 600}) rotate(${angle + bend}deg)`;
         photo.style.opacity = String(alpha);
         photo.style.zIndex = String(Math.round(size));
         return [cx, cy];
@@ -82,19 +103,25 @@ export default function Sky({ step, chapters }: { step: number; chapters: HomeDa
         return `M ${x} ${y} Q ${(x + nextX) / 2} ${(y + nextY) / 2 + arc} ${nextX} ${nextY}`;
       });
       path.setAttribute('d', route.join(' '));
-      if (!reduced.matches) frame = requestAnimationFrame(render);
+      drawn = true;
+      previousStep = destination.current;
+      if (!lite && !reduced.matches) frame = requestAnimationFrame(render);
     }
     function refresh() {
+      const w = node.clientWidth, h = node.clientHeight;
+      // 首次布局、步数同步和 ResizeObserver 可能依次报告同一帧。
+      if (lite && drawn && previousStep === destination.current && width === w && height === h) return;
       cancelAnimationFrame(frame);
-      width = node.clientWidth;
-      height = node.clientHeight;
+      width = w;
+      height = h;
       render(performance.now());
     }
     function move(event: Event) {
       preview = (event as CustomEvent<number>).detail;
     }
-    const observer = new ResizeObserver(refresh);
-    observer.observe(node);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
+    if (observer) observer.observe(node);
+    else window.addEventListener('resize', refresh);
     document.addEventListener('visibilitychange', refresh);
     reduced.addEventListener('change', refresh);
     node.addEventListener('seek', move);
@@ -102,19 +129,20 @@ export default function Sky({ step, chapters }: { step: number; chapters: HomeDa
     refresh();
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      observer?.disconnect();
+      window.removeEventListener('resize', refresh);
       document.removeEventListener('visibilitychange', refresh);
       reduced.removeEventListener('change', refresh);
       node.removeEventListener('seek', move);
       node.removeEventListener('refresh', refresh);
     };
-  }, [count]);
-  useEffect(() => { sky.current?.dispatchEvent(new Event('refresh')); }, [step]);
+  }, [count, lite, simplify]);
+  useLayoutEffect(() => { sky.current?.dispatchEvent(new Event('refresh')); }, [step]);
 
-  return <div className="pointer-events-none absolute inset-0 isolate motion-safe:[transform:translate(var(--dx),var(--dy))] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-out" ref={sky} data-sky="">
+  return <div className={'pointer-events-none absolute inset-0 isolate ' + (lite ? '' : 'motion-safe:[transform:translate(var(--dx),var(--dy))] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-out')} ref={sky} data-sky="" data-lite={lite}>
     <svg aria-hidden="true" className="absolute inset-0 size-full"><path fill="none" stroke="#dcc49e" strokeOpacity=".34" strokeDasharray="2 6" /></svg>
-    {chapters.map(({ category, cover, name, listing }, i) => <div key={category} data-photo={category} className="absolute top-0 left-0 size-[600px] rounded-full border-[1.5px] border-[#e8d5b54d] bg-[radial-gradient(circle,#343132_10%,#201f22_54%,transparent_74%)] opacity-0 shadow-[0_0_140px_#d8c4ac24,inset_0_0_80px_#cabba21c] will-change-transform before:absolute before:inset-[-8%] before:rounded-full before:border before:border-[#fff2d516] after:absolute after:-top-1 after:left-1/2 after:size-2 after:rounded-full after:bg-[#dcc49e]">
-      <Image className="m-[17%] size-[66%] rounded-[10px] object-cover" alt="" src={cover} width={480} height={480}
+    {chapters.map(({ category, cover, name, listing }, i) => <div key={category} data-photo={category} className={(lite ? 'bg-[#242326] after:scale-50 ' : 'bg-[radial-gradient(circle,#343132_10%,#201f22_54%,transparent_74%)] shadow-[0_0_140px_#d8c4ac24,inset_0_0_80px_#cabba21c] will-change-transform ') + "absolute top-0 left-0 size-[600px] rounded-full border-[1.5px] border-[#e8d5b54d] opacity-0 before:absolute before:inset-[-8%] before:rounded-full before:border before:border-[#fff2d516] after:absolute after:-top-1 after:left-1/2 after:size-2 after:rounded-full after:bg-[#dcc49e]"}>
+      <Image className="m-[17%] size-[66%] rounded-[3%] object-cover" alt="" src={cover} width={480} height={480}
         sizes={Math.floor(step / 2) === i ? '(max-width: 760px) 50vw, 32vw' : '80px'}
         draggable={false} loading="eager" fetchPriority={Math.floor(step / 2) === i ? 'high' : 'low'} />
       {step === i * 2 && <Link className="pointer-events-auto absolute inset-[17%] cursor-pointer rounded-[10px] hover:inset-ring-2 hover:inset-ring-[#dcc49ea6]" href={listing}

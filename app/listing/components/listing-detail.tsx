@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import type { Category } from '../../../server/design/categories';
 import type { ListingCard } from '../../../server/design/listings';
-import { ChapelInfo, Gallery, useChapel } from '../../design/components/chapel-info';
+import { ChapelInfo, DetailSkeleton, Gallery, useChapel } from '../../design/components/chapel-info';
 
 // 板块卡片详情面板沿用设计页的底部抽屉、详情接口与原色调，仅将底部按钮改为“开始设计”并带入当前板块。
 export default function ListingDetail({ category, item, onClose }: { category: Category; item: ListingCard; onClose: () => void }) {
@@ -46,8 +46,9 @@ export default function ListingDetail({ category, item, onClose }: { category: C
             <span aria-hidden className="absolute inset-x-0 bottom-0 text-xs text-[#d4b896]">◇</span>
           </section>
           {data && <ChapelInfo data={data} name={item.name} />}
-          {!data && <p role="status" className="mt-5 text-sm text-slate-500">
-            {error === 404 ? '内容已下架' : error ? <button type="button" onClick={reload}>加载失败，点击重试</button> : '正在加载详情…'}
+          {!data && !error && <DetailSkeleton />}
+          {error && <p role="status" className="mt-5 text-sm text-slate-500">
+            {error === 404 ? '内容已下架' : <button type="button" onClick={reload}>加载失败，点击重试</button>}
           </p>}
         </div>
       <div className="sticky bottom-0 bg-white  lg:border-t lg:border-neutral-100 lg:px-10 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">

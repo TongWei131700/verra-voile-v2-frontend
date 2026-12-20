@@ -1,0 +1,11 @@
+// 工作台和加载占位共用断点、列宽和间距。
+export const workspace = {
+  shell: 'relative flex min-h-dvh w-full flex-col bg-[linear-gradient(#e6f5df,#f7f6fd_330px)] px-[13px] pt-3.5 text-sm lg:px-10 2xl:px-[max(4vw,calc((100vw-1920px)/2))] 2xl:bg-[linear-gradient(145deg,#edf4ec,#f8f7f4_50%,#eeeff5)] lg:pt-8 text-[#15171a] [&_button]:cursor-pointer',
+  header: 'relative flex h-11 items-start justify-between lg:h-auto lg:items-center lg:mb-7 2xl:mt-auto 2xl:mb-[clamp(12px,calc(10dvh-76px),36px)] 2xl:[&_p:first-child]:text-2xl',
+  columns: 'contents lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-6 2xl:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] 2xl:gap-8',
+  options: 'contents lg:block lg:min-w-0 lg:rounded-[28px] lg:border lg:border-white lg:bg-white/70 lg:p-7 2xl:p-[clamp(20px,calc(8dvh-50px),48px)] 2xl:[&>div:first-child]:mt-0 2xl:[&_h2]:text-2xl lg:shadow-[0_16px_50px_rgba(38,64,62,0.06)]',
+  heading: 'mt-2 flex h-[42px] max-h-[60px] grow-[0.18] items-center justify-between lg:mt-6 lg:mb-4 lg:h-auto lg:max-h-none lg:grow-0',
+  ideas: 'flex w-max gap-3 px-[13px] lg:px-0 2xl:grid 2xl:w-full 2xl:grid-cols-3 2xl:[&>button]:min-w-0 2xl:[&>button]:max-w-none 2xl:[&>button]:h-[clamp(46px,5dvh,68px)] 2xl:[&>button>span:last-child]:ml-auto 2xl:[&_img]:size-9',
+  footer: 'sticky bottom-0 mt-auto lg:static lg:ml-auto lg:mt-6 lg:w-[calc(46.5116%-11.1628px)] 2xl:w-[calc(58%-18.56px)] 2xl:mb-auto 2xl:pb-4 lg:bg-none lg:pt-0 lg:pb-8 bg-gradient-to-t from-[#f7f6fd] via-[#f7f6fd] to-transparent pt-6 pb-[max(24px,env(safe-area-inset-bottom))]',
+  rail: 'grid min-h-[112px] basis-[120px] max-h-[202px] grow grid-rows-1 grid-flow-col auto-cols-[28.5%] lg:auto-cols-[220px] 2xl:auto-cols-[calc((100%-3rem)/4)] 2xl:h-[clamp(176px,calc(40dvh-126px),352px)] 2xl:scroll-px-0 2xl:[&>button]:rounded-2xl 2xl:[&>button>span:last-child]:text-base lg:h-[240px] lg:min-h-0 lg:basis-auto lg:max-h-none lg:grow-0 lg:gap-4 lg:mx-0 lg:px-0 gap-2.5 -mx-[13px] px-[13px] py-px overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-px-[13px] [scrollbar-width:none] lg:[scrollbar-width:thin] lg:pb-2 [&>button]:snap-start [&>button]:flex [&>button]:flex-col [&>button]:items-center',
+} as const;
