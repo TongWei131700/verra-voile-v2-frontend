@@ -96,7 +96,8 @@ test('分类卡片进入对应设计筛选，返回首页锚点与首页入口�
     expect(new URL(page.url()).hash).toBe('#venues');
 
     await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: '查看更多', exact: true }).first().click();
+    await page.getByRole('button', { name: /探索/ }).click();
+    await page.getByRole('link', { name: /查看更多/ }).first().click();
     await page.waitForURL(sectionUrl('venue'));
     await page.getByRole('heading', { level: 1, name: '婚礼场地分类', exact: true }).waitFor();
   } finally { await page.close(); }
@@ -368,6 +369,8 @@ test('点击场地卡片打开与设计页一致的详情面板并可开始设�
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
       return Math.abs(r - 15) <= 2 && Math.abs(g - 23) <= 2 && Math.abs(b - 42) <= 2;
     })).toBe(true);
+    // 弹窗先显示封面，详情接口返回后才挂载完整相册。
+    await panel.locator('[data-carousel] img:not([aria-hidden=true])').nth(1).waitFor({ state: 'attached', timeout: 4000 });
     expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').count()).toBeGreaterThan(1);
     expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').first().getAttribute('src')).toBe(detail.photos[0]);
     expect(await panel.innerText()).toContain('法国 · Venue 1 · 戛纳 · 城堡');

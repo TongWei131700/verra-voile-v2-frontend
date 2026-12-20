@@ -343,12 +343,12 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </svg>
       <small className="absolute right-4 top-2.5 text-xs text-[#527880] lg:hidden">欧婚纪 · 婚礼设计</small>
       {!loaded ? <div aria-busy="true" /> : !expanded ? <>
-        <h1 className="break-words text-xl font-semibold">{chapel ? '设计您的' + chapel.title : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
-        {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800">
+        <h1 className="break-words text-xl font-semibold lg:mt-auto lg:text-center lg:text-2xl">{chapel ? '设计您的' + chapel.title : meadow ? '设计您的草原风格场地' : '设计您的婚礼'}</h1>
+        {venueMode && <p aria-live="polite" className="mt-1 text-[13px] text-teal-800 lg:mt-2 lg:text-center lg:text-base">
           {preview?.meadow ? (preview.over ? '松开选择' : '拖到这里选择') + preview.value : chapel ? chapel.prompt : '选择一处草地，作为婚礼的背景'}
         </p>}
-        <div className="mt-3 flex items-center justify-between">
-          <svg width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
+        <div className="mt-3 flex items-center justify-between lg:mb-auto lg:flex-col lg:gap-5">
+          <svg className="lg:w-40" width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
           <button className="rounded-full bg-neutral-950 px-5 py-2.5 text-[13px] text-white"
             onClick={() => edit(plan[lastGroup.current]?.length ? lastGroup.current : plan.findIndex(list => list.length))}>
             开始编排<span aria-hidden="true"> →</span>
@@ -420,7 +420,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       {suggestions.length ? suggestions.slice(0,12).filter((_,i) => i % 2 === lane).map(item => (
         <button key={item.id} data-original-id={item.id} aria-pressed={locationIds.includes(item.id)}
           {...bind({meadowId:item.id, value:item.name, image:item.image})}
-          className="flex h-11 max-w-[230px] shrink-0 touch-pan-x select-none items-center gap-2 rounded-xl bg-white px-3 lg:ring-1 lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:ring-1 aria-pressed:ring-teal-700"
+          className="flex h-11 max-w-[230px] shrink-0 touch-pan-x select-none items-center gap-2 rounded-xl bg-white px-3 lg:ring-1 lg:ring-inset lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:ring-1 aria-pressed:ring-teal-700"
           onClick={e => { if (!e.detail || !suppressClick.current) setDetail(item); }}>
           <img alt="" loading="lazy" draggable={false} src={item.image} className="size-7 shrink-0 rounded-full object-cover"/>
           <span className="truncate">{item.name}</span>
@@ -429,7 +429,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       )) : [first,second].flatMap(i => groups[i].ideas.map(value => {
         const added = all.includes(value);
         const item = { value, group: active < 0 ? i : active, image: ideaImage };
-        return <button key={value} {...bind(item)} aria-haspopup="dialog" aria-pressed={added} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 lg:ring-1 lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
+        return <button key={value} {...bind(item)} aria-haspopup="dialog" aria-pressed={added} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 lg:ring-1 lg:ring-inset lg:ring-slate-200 lg:hover:bg-teal-50 aria-pressed:bg-teal-50 aria-pressed:text-teal-800 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-teal-700"
           onClick={event => { if (!event.detail || !suppressClick.current) setIdea(item); }}>{value}<span aria-hidden="true" className={added ? 'font-semibold' : 'text-slate-400'}>{added ? '✓' : '→'}</span></button>;
       }))}
       </div>

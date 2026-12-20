@@ -36,7 +36,7 @@ quick('quick','01','选择服务',table([
  ['发布管理 · 独立服务','https://www.europewedding.cn/verravoile-release 为线上前缀。本地为 http://127.0.0.1:3050 。发布管理器版本 b641969。']
 ])+'<h4>只读查询 · 可直接在终端试用</h4>'+pre("curl -sS https://www.europewedding.cn/verravoile/api/graphql -H 'Content-Type: application/json' --data '"+JSON.stringify({query:'{ listingStyles { defaultStyleSlug } }'})+"'")+pre({data:{listingStyles:{defaultStyleSlug:'castle'}}}));
 quick('flow','02','页面与调用顺序',table([
- ['首页 /','homeStyleCards → 标题和末尾入口进入 /listing?category=<板块>。'],
+ ['首页 /','GET /api/home 聚合七组主题与推荐。主图和查看更多进入 /listing，标题和风格卡进入 /design。'],
  ['/listing?category=<板块>','原站板块分类目录，不调用 GraphQL；类别入口进入 /design?category=<板块>&style=<风格>。七个板块列表页统一采用深色市场模式（#0a0a0a 背景、固定顶栏、分组标签、搜索与浅色筛选抽屉），静态分类分组各自独立展开收起并在收起时平滑锚定分组标题。场地列表的“场地”分组（原站目的地）经 GET /api/design/destinations?page=&pageSize=&q=&venueType= 分页读取原站场地，页面支持搜索与场地类型多选筛选（不提供国家筛选，接口仍兼容 country 参数与 facets.countries），响应含 facets 筛选项与数量与虚拟滚动；其余六个板块（婚礼团队、花艺、礼服、摄影、酒水、旅拍）的数据分组经 GET /api/design/listing/<category>?page=&pageSize=&q=&<分组key>= 分页读取原站目录，支持关键词搜索与按各板块静态分类分组多选组合筛选（分类与筛选不含“国家”维度，未知 country 参数忽略），响应含 facets 筛选项与数量（按数量降序，不含国家分组），参数非法返回 400、未知或 venue 板块返回 404、上游失败返回 502，页面在数据分组下提供浅色筛选抽屉（不展示国家分组）与已选数量角标。点击卡片打开与设计页一致的详情抽屉（沿用设计页浅色色调，酒水与礼服图集按 contain 展示），详情读取 GET /api/design/catalog/<category>/<slug>，底部“开始设计”进入 /design?category=<category> 并自动将该卡片带入设计框并持久保存。各板块顶部横幅打开对应板块的灵感输入面板（标题、提示文案、输入框占位与六张推荐卡片按板块配置），面板与推荐卡片一起展开收起；首页不展示动图，推荐卡片由两侧横向飞入后合拢叠加成堆并最终上移，堆叠下方在卡片动画结束后淡入展示提示文案（场地为“您最想去哪儿办梦中婚礼”），底部输入框占位文字与提示文案一致，点击推荐卡片或输入想法后解析出的灵感在面板中以与设计页编排区一致的图文选项卡展示（图片使用该板块默认主图），确认“加入编排”后将选中的灵感写入对应板块设计计划并进入设计框。'],
  ['/ota/[slug] → /order','otaVenue 和 otaConfiguration → 浏览器保存选项 ID → otaOrderSummary。'],
  ['匿名草稿','saveDesignDraft → designDraft。与浏览器保存的 OTA 选项相互独立。']

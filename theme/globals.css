@@ -14,13 +14,21 @@ html:has(#style-picker[open]) {
   overscroll-behavior: none;
 }
 
-html:has(#home) {
-  scroll-snap-type: y mandatory;
-}
+@custom-variant phone (@media (max-width: 1024px) and (orientation: portrait));
 
-@media (prefers-reduced-motion: no-preference) {
-  html:has(#home) {
-    scroll-behavior: smooth;
+@theme {
+  --animate-home-arrive: home-arrive .52s cubic-bezier(.16,.7,.24,1) both;
+  --animate-home-depart: home-depart .24s ease-in both;
+  --animate-home-reveal: home-reveal .5s cubic-bezier(.16,.7,.24,1) both;
+
+  @keyframes home-arrive {
+    from { opacity: 0; transform: scale(calc(1 - var(--sign) * .17)); }
+  }
+  @keyframes home-depart {
+    to { opacity: 0; transform: scale(calc(1 + var(--sign) * .38)); }
+  }
+  @keyframes home-reveal {
+    from { opacity: 0; transform: translateY(calc(var(--sign) * 4dvh)); }
   }
 }
 

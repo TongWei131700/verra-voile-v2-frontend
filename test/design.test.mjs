@@ -217,12 +217,16 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
     const home = await page.goto(server.url + '/');
+    await page.getByRole('button', {name:/上滑探索/}).click();
     const entry = page.getByRole('list', { name: '婚礼场地风格' }).first().locator('li a[href*="/design?category=venue&style="]');
+    await entry.first().waitFor();
     expect(await entry.count()).toBe(3);
     await entry.first().click({ position: { x: 30, y: 25 } });
     await page.waitForURL(server.url + '/design?category=venue&style=meadow');
     await page.getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(home.url());
+    await page.getByRole('button', {name:/上滑探索/}).click();
+    await entry.first().waitFor();
     expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/listing?category=venue"]').count()).toBeGreaterThan(0);
   } finally { await page.close(); }
 });
@@ -418,7 +422,11 @@ test('原站七个板块均可从风格卡进入、查看详情并独立保存',
     await page.goto(server.url + '/', {waitUntil: 'domcontentloaded'});
     const urls = [];
     for (const id of ['venues','wedding-team','flowers','dresses','photography','wine','travel-photo']) {
+      if (urls.length) await page.keyboard.press('ArrowDown');
+      await page.locator('#' + id).waitFor();
+      await page.locator('main button').filter({hasText:/探索/}).click();
       const cards = page.locator('#' + id + ' li a[href*="/design?category="][href*="style="]');
+      await cards.first().waitFor();
       expect(await cards.count()).toBe(3);
       urls.push(await cards.first().evaluate(el => el.href));
     }
@@ -694,7 +702,7 @@ test('自定义标签在编排与方案中使用各模块首页主图', async ()
   } finally { await page.close(); }
 }, 25000);
 
-test('首页底栏固定显示三个入口，不遮挡旅拍与页脚', async () => {
+test('首页底栏固定显示三个入口，不遮挡旅拍翻屏入口', async () => {
   const page = await browser.newPage({viewport:{width:516,height:805}, reducedMotion:'reduce'});
   page.setDefaultTimeout(4000);
   try {
@@ -705,10 +713,10 @@ test('首页底栏固定显示三个入口，不遮挡旅拍与页脚', async ()
     expect(bar.x).toBeGreaterThanOrEqual(14);
     expect(bar.y + bar.height).toBeLessThanOrEqual(791);
     expect(await nav.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('gradient');
-    const back = await page.locator('#travel-photo a[href="#home"]').boundingBox();
+    const back = await page.getByRole('button',{name:/上滑探索/}).boundingBox();
     expect(back.y + back.height).toBeLessThanOrEqual(bar.y);
     await nav.getByText('首页').click();
-    await page.waitForFunction(() => scrollY < 2);
+    await page.locator('#venues').waitFor();
     await nav.getByText('我的方案').click();
     await page.getByRole('heading',{name:'我的方案'}).waitFor();
     await nav.getByText('我的',{exact:true}).click();
@@ -954,13 +962,17 @@ test('首页屏外图片延迟请求，图片未完成时单击即可进入设�
       await route.abort();
     });
     await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
-    await page.locator('#venues img:visible').first().waitFor({timeout:3000});
-    expect(images.some(url => /cover-team|uploads\/crawled/.test(url))).toBe(false);
+    await page.locator('[data-photo=venue] img').waitFor({timeout:3000});
+    for (let i = 0; i < 100 && !images.some(url => url.includes('cover-destination')); i++) await page.waitForTimeout(20);
+    expect(images.some(url => /home\/styles|uploads\/crawled/.test(url))).toBe(false);
     expect(images.find(url => url.includes('cover-destination'))).not.toContain('w=3840');
+    await page.getByRole('button',{name:/上滑探索/}).tap();
     await page.locator('#venues a[href*="style=meadow"]').tap();
     await page.waitForURL('**/design?category=venue&style=meadow', {waitUntil:'commit', timeout:10000});
     release();
     await page.goto(server.url + '/#wedding-team', {waitUntil:'domcontentloaded'});
+    await page.locator('#wedding-team').waitFor();
+    await page.getByRole('button',{name:/上滑探索/}).tap();
     await page.locator('#wedding-team li img').first().waitFor({timeout:5000});
   } finally { release(); await page.close(); }
 });
@@ -977,6 +989,7 @@ test('设计跳转不等网络响应就显示骨架，单次点击只发起一�
       await route.continue();
     });
     await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button',{name:/上滑探索/}).tap();
     await page.locator('#venues a[href*="style=meadow"]').tap();
     const skeleton = page.getByRole('status',{name:'设计页加载中'});
     await skeleton.waitFor({timeout:1000});
@@ -1025,6 +1038,7 @@ test('首页横滑卡片隐藏滚动条并保留横向滚动', async () => {
   const page = await browser.newPage({viewport:{width:390,height:844}});
   try {
     await page.goto(server.url + '/');
+    await page.getByRole('button',{name:/上滑探索/}).click();
     const track = page.locator('#venue-preview ul');
     const styles = await track.evaluate(node => [
       getComputedStyle(node).scrollbarWidth,
@@ -1067,9 +1081,53 @@ test('全站滚动条隐藏且页面仍可滚动', async () => {
         .map(el => el.tagName));
       expect({path,exposed}).toEqual({path,exposed:[]});
       if (path === '/') {
+        await page.locator("#venues").waitFor();
         await page.mouse.wheel(0, 720);
-        await page.waitForFunction(() => window.scrollY > 0, null, {timeout:2000});
+        await page.waitForFunction(() => document.querySelector('[data-current=true]')?.dataset.step === '1', null, {timeout:2000});
       }
     }
   } finally { await page.close(); }
 },30000);
+
+test('宽屏下编排引导居中，灵感边框在按钮内侧', async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 778 }, reducedMotion: 'reduce' });
+  try {
+    for (const path of ['/design', '/design?category=venue&style=chapel']) {
+      await page.goto(server.url + path, { waitUntil: 'domcontentloaded' });
+      const start = page.getByRole('button', { name: '开始编排' });
+      await start.waitFor({ timeout: 4000 });
+      const panel = await page.locator('[data-drop]').boundingBox();
+      const title = await page.locator('[data-drop] h1').boundingBox();
+      const button = await start.boundingBox();
+      expect(button.x + button.width / 2).toBeCloseTo(panel.x + panel.width / 2, 0);
+      expect((title.y + button.y + button.height) / 2).toBeCloseTo(panel.y + panel.height / 2, 0);
+      expect(await page.locator('[data-ideas] button').first().evaluate(el => getComputedStyle(el).boxShadow)).toContain('inset');
+    }
+  } finally { await page.close(); }
+});
+
+test('宽屏下报价详情和商家列表居中，手机端保留底部面板', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  try {
+    await page.addInitScript(() => localStorage.setItem('verra.design.chapels.v1.plan', JSON.stringify([[], [], [], ['花门']])));
+    await page.goto(server.url + '/?tab=plans', { waitUntil: 'domcontentloaded' });
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 778 });
+      for (const name of [/报价商家/, '查看更多']) {
+        await page.getByRole('button', { name }).first().click();
+        const dialog = page.getByRole('dialog');
+        const box = await dialog.boundingBox();
+        expect(box.x + box.width / 2).toBeCloseTo(width / 2, 0);
+        expect(box.y + box.height * (width < 1024 ? 1 : 0.5)).toBeCloseTo(width < 1024 ? 778 : 389, 0);
+        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        if (width >= 1024 && name instanceof RegExp) {
+          const cover = await dialog.locator('article img').boundingBox();
+          expect(cover.height).toBeCloseTo(box.height, 0);
+          expect(cover.width).toBeLessThan(box.width / 2);
+        }
+        await dialog.getByRole('button', { name: '关闭' }).click();
+      }
+    }
+  } finally { await page.close(); }
+});

@@ -53,31 +53,32 @@ after(async () => {
   }
 });
 
-test('首页按官网顺序展示七个分类，场地卡只出现一次', () => {
-  assert.deepEqual(Array.from(homepage.matchAll(/<h[12]\b[^>]*>([^<]+)<\/h[12]>/g), m => m[1]),
-    ['设计场地', '设计婚礼团队', '设计婚礼花艺', '设计礼服', '设计摄影', '设计酒水宴席', '设计目的地旅拍']);
-  assert.equal((homepage.match(/aria-label="婚礼场地风格"/g) ?? []).length, 1);
-  for (const id of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
-    assert.ok(homepage.includes(`href="#${id}"`));
+test('星图首页提供首屏骨架，接口返回七个主题与可访问的推荐图', async () => {
+  assert.match(homepage, /id="venue-preview"/);
+  assert.match(homepage, /aria-label="首页加载中"/);
+  const response = await fetch(origin + basePath + '/api/home');
+  assert.equal(response.status, 200);
+  const { chapters } = await response.json();
+  assert.deepEqual(chapters.map(item => item.category), ['venue','wedding-team','flowers','dresses','photography','wine','travel-photo']);
+  assert.deepEqual(chapters[0].cards.map(card => card.title), ['草原','教堂','城堡']);
+  for (const { category, listing, design, cover, cards } of chapters) {
+    assert.equal(listing, '/listing?category=' + category);
+    assert.equal(design, '/design?category=' + category);
+    assert.equal(cards.length, 3);
+    for (const card of cards) assert.ok(card.href.startsWith(design + '&style='));
+    for (const src of [cover, ...cards.map(card => card.image)]) {
+      assert.ok(src.startsWith(basePath + '/home/'), src);
+      const image = await fetch(origin + src, { method: 'HEAD' });
+      assert.equal(image.status, 200);
+      assert.match(image.headers.get('content-type'), /^image\//);
+    }
   }
-  for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
-    assert.ok(homepage.includes(`href="${basePath}/listing?category=${category}"`), category);
-  }
-  assert.match(homepage, /href="#home"/);
 });
 
-test('首页启用纵向整屏吸附', async () => {
-  const urls = [...homepage.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(([, href]) => href);
-  const sheets = await Promise.all(urls.map(async href => (await fetch(origin + href)).text()));
-  const css = sheets.join(' ');
-  assert.match(css, /html:has\(#home\)\s*\{[^}]*scroll-snap-type:\s*y mandatory/);
-  assert.match(css, /scroll-snap-stop:\s*always/);
-});
-
-test('首页保留风格卡片，已清理的页面没有导航入口', async () => {
-  for (const name of ['草原', '教堂', '城堡']) {
-    assert.ok(homepage.includes(name), name);
-  }
+test('旧预览入口重定向到首页，已移除的目录不再提供', async () => {
+  const atlas = await fetch(origin + basePath + '/atlas');
+  assert.equal(atlas.status, 200);
+  assert.equal(new URL(atlas.url).pathname.replace(/\/$/, ''), basePath);
   for (const path of ['/styles', '/categories/venue', '/styles/castle/venue-1', '/my-wedding']) {
     assert.ok(!homepage.includes(`href="${basePath}${path}`), path);
     assert.equal((await fetch(origin + basePath + path)).status, 404, path);
@@ -87,37 +88,12 @@ test('首页保留风格卡片，已清理的页面没有导航入口', async ()
   assert.ok(legacy.url.endsWith(basePath + '/listing?category=venue'), legacy.url);
 });
 
-test('Figma 首页图片由本站提供', async () => {
-  const paths = ['/home/hero/cover-destination.jpg', '/home/styles/meadow.jpg', '/home/styles/chapel.jpg', '/home/styles/castle.jpg'];
-  for (const path of paths) {
-    assert.ok(homepage.includes(encodeURIComponent(basePath + path)), path);
-    const response = await fetch(origin + basePath + path);
-    assert.equal(response.status, 200, path);
-    assert.match(response.headers.get('content-type'), /^image\//);
-    assert.ok((await response.arrayBuffer()).byteLength > 0, path);
-  }
-});
-
 test('构建样式和图片优化请求使用应用路径', async () => {
   const css = homepage.match(/<link rel="stylesheet" href="([^"]+)"/)?.[1];
   assert.ok(css?.startsWith(basePath + '/_next/static/'));
   assert.equal((await fetch(origin + css)).status, 200);
   const image = basePath + '/_next/image?url=' + encodeURIComponent(basePath + '/home/hero/cover-destination.jpg') + '&w=640&q=75';
   assert.equal((await fetch(origin + image)).status, 200);
-});
-
-test('首页首屏的风格卡与查看更多按目标跳转', () => {
-  const links = [...homepage.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-  for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
-    const more = links.filter(([, href, card]) => href === basePath + '/listing?category=' + category && card.includes('查看更多'));
-    assert.equal(more.length, 2, category);
-    assert.equal(more.filter(([, , card]) => card.includes('All Styles')).length, 1, category);
-  }
-  for (const [name, path, count] of [
-    ['草原', '/design?category=venue&amp;style=meadow', 1], ['教堂', '/design?category=venue&amp;style=chapel', 1], ['城堡', '/design?category=venue&amp;style=castle', 1],
-  ]) {
-    assert.equal(links.filter(([, href, card]) => href === basePath + path && card.includes(name)).length, count, name);
-  }
 });
 
 test('订单汇总的初始页面显示设计表标题', async () => {

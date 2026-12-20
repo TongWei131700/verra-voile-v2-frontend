@@ -1,0 +1,143 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import type { HomeData } from '../../../server/home';
+import Sky from './sky';
+import Scene from './scene';
+
+function initialStep(chapters: HomeData['chapters']) {
+  const hash = location.hash.slice(1);
+  const chapter = chapters.findIndex(item => item.id === hash);
+  if (chapter >= 0) return chapter * 2;
+  if (hash === 'venue-preview') return 1;
+  const step = Number(hash);
+  return Number.isInteger(step) && step > 0 && step <= chapters.length * 2 ? step - 1 : 0;
+}
+
+export default function Atlas({ data }: { data: HomeData }) {
+  const count = data.chapters.length * 2;
+  const root = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [view, setView] = useState(() => ({ step: initialStep(data.chapters), previous: -1, direction: 1 }));
+  const { step, previous, direction } = view;
+  const seek = useCallback((progress: number) => {
+    root.current?.querySelector('[data-sky]')?.dispatchEvent(new CustomEvent('seek', { detail: progress }));
+  }, []);
+  const go = useCallback((delta: number) => {
+    seek(0);
+    setView(old => ({
+      step: (old.step + delta + count) % count,
+      previous: old.step,
+      direction: Math.sign(delta),
+    }));
+  }, [seek, count]);
+
+  useEffect(() => {
+    const sync = () => setView({ step: initialStep(data.chapters), previous: -1, direction: 1 });
+    sync();
+    const node = root.current!.closest('main')!;
+    let distance = 0, last = 0, previousDelta = 0, settle = 0;
+    let consumed = false, peak = 0;
+    function commit() {
+      consumed = true;
+      go(Math.sign(distance));
+      distance = 0;
+    }
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      const now = performance.now();
+      const delta = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? node.clientHeight : 1);
+      const amount = Math.abs(delta);
+      const prior = Math.abs(previousDelta);
+      // 一次手势只提交一次。惯性尚未结束时，先明显衰减再发力才算新手势。
+      const renewed = consumed && prior <= peak * .25 && amount >= Math.max(10, prior * 2);
+      if (now - last > 120 || delta * previousDelta < 0 || renewed) {
+        distance = 0;
+        peak = 0;
+        consumed = false;
+      }
+      last = now;
+      previousDelta = delta;
+      peak = Math.max(peak, amount);
+      if (consumed) return;
+      clearTimeout(settle);
+      distance += delta;
+      if (Math.abs(distance) >= 75) {
+        commit();
+        return;
+      }
+      seek(distance / 75);
+      settle = window.setTimeout(() => {
+        if (Math.abs(distance) >= 30) commit();
+        else {
+          seek(0);
+          distance = 0;
+        }
+      }, 95);
+    }
+    function key(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const next = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(event.key);
+      if (!next && !['ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key)) return;
+      event.preventDefault();
+      if (!event.repeat) go(next ? 1 : -1);
+    }
+    node.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('keydown', key);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      clearTimeout(settle);
+      node.removeEventListener('wheel', wheel);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, [go, seek, data]);
+
+  useEffect(() => {
+    if (previous < 0) return;
+    history.replaceState(history.state, '', '#' + (step + 1));
+    const timer = setTimeout(() => setView(old => ({ ...old, previous: -1 })), 850);
+    return () => clearTimeout(timer);
+  }, [previous, step]);
+
+  return <div ref={root} className="absolute inset-0 touch-pan-x touch-pinch-zoom overscroll-none font-serif font-light antialiased [--dx:0px] [--dy:0px] [--sign:1] data-[direction=-1]:[--sign:-1] [--unit:min(1vw,1.714dvh)] [--rail-top:37.85%] [--rail-size:calc(2*var(--unit))] phone:[--unit:min(1vw,.49dvh)] phone:[--rail-top:min(53.65%,calc(76dvh_-_140px))] phone:[--rail-size:calc(4.1*var(--unit))] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-[#dcc49e]" data-direction={direction}
+    onPointerMove={event => {
+      if (event.pointerType !== 'mouse') return;
+      const node = event.currentTarget;
+      node.style.setProperty('--dx', (event.clientX / node.clientWidth - 0.5) * 26 + 'px');
+      node.style.setProperty('--dy', (event.clientY / node.clientHeight - 0.5) * 22 + 'px');
+    }}
+    onTouchStart={event => {
+      seek(0);
+      const finger = event.touches[0];
+      touch.current = event.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
+    }}
+    onTouchMove={event => {
+      if (!touch.current) return;
+      const finger = event.touches[0];
+      const dy = touch.current.y - finger.clientY;
+      if (Math.abs(dy) > Math.abs(touch.current.x - finger.clientX))
+        seek(Math.max(-1, Math.min(1, dy / 220)));
+    }}
+    onTouchCancel={() => { touch.current = null; seek(0); }}
+    onTouchEnd={event => {
+      seek(0);
+      const origin = touch.current;
+      touch.current = null;
+      if (!origin) return;
+      const finger = event.changedTouches[0];
+      const dy = origin.y - finger.clientY;
+      if (Math.abs(dy) > Math.max(36, Math.abs(origin.x - finger.clientX))) go(Math.sign(dy));
+    }}>
+    <Sky chapters={data.chapters} step={step} />
+    <Link href="#home" className="absolute top-[4%] left-[3.2%] z-20 text-center text-[clamp(20px,2vw,36px)] leading-[1.35] tracking-[.11em] phone:left-[5.4%] phone:text-[22px]" aria-label="返回首页">
+      {data.brand}<span className="block font-sans text-[.29em] leading-[2.2] tracking-[.2em] text-[#dcc49e] phone:text-[7px]">{data.englishBrand}</span>
+    </Link>
+    {[previous, step].filter(n => n >= 0).map(n => <Scene key={n} step={n} current={n === step} data={data} />)}
+    <button className="absolute bottom-[calc(72px+max(16px,env(safe-area-inset-bottom)))] left-1/2 z-20 h-11 -translate-x-1/2 cursor-pointer font-sans text-sm tracking-[.14em] [@media(max-height:670px)_and_(orientation:landscape)]:left-[12%]" onClick={() => go(1)}>
+      <span className="phone:hidden">↓　{data.scroll}</span><span className="hidden phone:inline">↑　{data.swipe}</span>
+    </button>
+  </div>;
+}

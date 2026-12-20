@@ -160,11 +160,11 @@ export default function DesignPage({ returnPath, backHome = false }: { returnPat
       </svg>
       <small className="absolute right-4 top-2.5 text-xs text-[#527880] lg:hidden">欧婚纪 · 婚礼设计</small>
       {!expanded ? <>
-        <h1 className="break-words text-xl font-semibold">{all.length
+        <h1 className="break-words text-xl font-semibold lg:mt-auto lg:text-center lg:text-2xl">{all.length
           ? <>已选 {all.length} 个婚礼环节<br/>{all.slice(0, 2).join(' · ')}</>
           : <>在南法的花园里，<br/>办一场属于我们的婚礼</>}</h1>
-        <div className="mt-3 flex items-center justify-between">
-          <svg width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
+        <div className="mt-3 flex items-center justify-between lg:mb-auto lg:flex-col lg:gap-5">
+          <svg className="lg:w-40" width="46%" viewBox="0 0 162 29" aria-hidden="true"><path d="M2 26C58 0 116 1 87 16C58 26 79 4 160 9" stroke="#5ba4a0" fill="none"/></svg>
           <button className="rounded-full bg-neutral-950 px-5 py-2.5 text-[13px] text-white"
             onClick={() => edit(plan[lastGroup.current]?.length ? lastGroup.current : plan.findIndex(list => list.length))}>
             {all.length ? '继续编排' : '开始编排'}<span aria-hidden="true"> →</span>
@@ -227,7 +227,7 @@ export default function DesignPage({ returnPath, backHome = false }: { returnPat
       <div className="flex w-max gap-3 px-[13px] lg:px-0">
       {[first,second].flatMap(i => groups[i].ideas.map(value => {
         const item = { value, group: active < 0 ? i : active };
-        return <button key={value} {...bind(item)} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 lg:ring-1 lg:ring-slate-200 lg:hover:bg-teal-50"
+        return <button key={value} {...bind(item)} aria-label={value} className="flex h-11 shrink-0 touch-pan-x select-none items-center gap-3 rounded-xl bg-white px-4 lg:ring-1 lg:ring-inset lg:ring-slate-200 lg:hover:bg-teal-50"
           onClick={event => { if (!event.detail || !suppressClick.current) place(item); }}>{value}<span className="text-slate-400">→</span></button>;
       }))}
       </div>

@@ -1,6 +1,6 @@
 import QuoteBadge from './quote-badge';
 import Link from 'next/link';
-import styles from '@generated/styles/home.module.css';
+
 
 const tabs = [
   { id: 'home', label: '首页', href: '/' },
@@ -27,19 +27,23 @@ function TabArt({ id }: { id: Tab }) {
   );
 }
 
-export default function HomeTabs({ active = 'home' }: { active?: Tab }) {
+export default function HomeTabs({ active = 'home', homeHref = '#home' }: { active?: Tab; homeHref?: string }) {
+  const HomeLink = active === "home" ? "a" : Link;
   return (
-    <nav aria-label="主导航" className={styles.tabs}>
-      {tabs.map(({ id, href, label }) => (
-        <Link key={id} href={id === 'home' && active === id ? '#home' : href}
-          aria-current={active === id ? 'page' : undefined} prefetch={false}>
+    <nav aria-label="主导航" className="fixed inset-x-[4%] bottom-[max(16px,env(safe-area-inset-bottom))] z-40 mx-auto grid h-[66px] max-w-[520px] grid-cols-3 rounded-full bg-[linear-gradient(160deg,#393630d6,#1f1e1ce6)] shadow-[inset_0_0_0_1px_#fff8e84d,0_6px_24px_#16130e30] backdrop-blur-[18px]">
+      {tabs.map(({ id, href, label }) => {
+        const TabLink = id === "home" ? HomeLink : Link;
+        return (
+        <TabLink className="m-[5px] flex flex-col items-center justify-center gap-0.5 rounded-full text-xs text-white outline-offset-[-3px] hover:text-ivory aria-[current=page]:font-semibold aria-[current=page]:text-[#ffe1a6]" key={id} href={id === 'home' && active === 'home' ? homeHref : href}
+          aria-current={active === id ? 'page' : undefined} {...(TabLink === Link ? {prefetch:false} : {})}>
           <span className="relative">
             <TabArt id={id} />
             {id === 'plans' && <QuoteBadge viewingPlans={active === 'plans'} />}
           </span>
           {label}
-        </Link>
-      ))}
+        </TabLink>
+        );
+      })}
     </nav>
   );
 }

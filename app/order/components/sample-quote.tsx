@@ -68,8 +68,8 @@ export default function SampleQuote({ category }: { category: string }) {
     </div>
     <dialog ref={list} aria-label="报价商家" onClose={() => setShowList(false)}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[70dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-neutral-900 backdrop:bg-slate-950/45">
-      {showList && <div className="min-h-full p-5">
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[70dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-neutral-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:h-fit lg:max-h-[calc(100dvh-64px)] lg:rounded-3xl lg:max-w-[680px]">
+      {showList && <div className="min-h-full p-5 lg:min-h-0 lg:p-8">
         <header className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold">报价商家</h2>
           <button type="button" aria-label="关闭" onClick={() => list.current?.close()}
@@ -97,12 +97,14 @@ export default function SampleQuote({ category }: { category: string }) {
     </dialog>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label={name}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[70dvh] max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-neutral-900 backdrop:bg-slate-950/45">
-      {open && <article className="min-h-full">
-        <img src={covers[index]} alt="" className="h-[min(25dvh,220px)] w-full object-cover" />
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto h-[70dvh] max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-neutral-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:h-fit lg:max-h-[calc(100dvh-64px)] lg:rounded-3xl lg:max-w-[900px]">
+      {open && <article className="min-h-full lg:grid lg:min-h-[400px] lg:grid-cols-[42%_1fr]">
+        <div className="relative h-[min(25dvh,220px)] lg:h-auto">
+          <img src={covers[index]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
         <button type="button" aria-label="关闭" onClick={() => dialog.current?.close()}
           className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl">×</button>
-        <div className="space-y-4 px-6 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-4 px-6 pt-5 lg:p-8 lg:pt-16 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xl font-semibold">
             <h2>{name}</h2><span>¥{price}</span>
           </div>

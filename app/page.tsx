@@ -7,7 +7,7 @@ import HomePage from './home/home-page';
 // Next.js 的首页路由入口，负责页面元数据。首页界面由 app/home/home-page.tsx 组装。
 export const metadata: Metadata = {
   title: '欧婚纪 | The Wedding Atlas',
-  description: '探索草原、教堂与城堡婚礼风格。',
+  description: '从场地、团队、花艺到婚纱、摄影、宴席和旅拍，设计自己的欧洲婚礼。',
 };
 
 export const dynamic = 'force-dynamic';
