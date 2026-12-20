@@ -11,8 +11,8 @@ import { OTA_ORDER_SUMMARY } from '../../graphql/operations';
 import { requestGraphQL } from '../../utils/graphql-client';
 import { publicAsset } from '../../utils/public-asset';
 import { readConfigurationSelection } from '../ota/configuration-selection';
-import { modulePlanKey, chapelKey, readSelectionIds, readMeadowIds } from '../design/plan-storage';
-import { readModule, loadModule, sources, type SavedModule } from './design-summary';
+import { chapelKey, readSelectionIds, readMeadowIds } from '../design/plan-storage';
+import { readModule, loadModule, sources, summaryPlanKey, type SavedModule } from './design-summary';
 import OrderDetailsTable, { type SummaryModule } from './components/order-details-table';
 
 type SummaryResponse = { otaOrderSummary: { venueName: string; modules: SummaryModule[] } | null };
@@ -42,7 +42,7 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
           .filter(entry => entry.locations.length || entry.plan.some(list => list.length)));
       } else {
         const next = source.plan.map((list, i) => i === item.group ? list.filter(value => value !== item.title) : list);
-        localStorage.setItem(modulePlanKey(source.key), JSON.stringify(next));
+        localStorage.setItem(summaryPlanKey(source.key), JSON.stringify(next));
         setModules(current => current.map(entry => entry.key === source.key ? { ...entry, plan: next } : entry)
           .filter(entry => entry.locations.length || entry.plan.some(list => list.length)));
       }
@@ -64,7 +64,8 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
   useEffect(() => {
     const controller = new AbortController();
     if (fromDesign) {
-      const entries = sources();
+      // 默认编排使用独立存储，分类方案和首页不展示旧版标签。
+      const entries = sources(!homeTab && designPath === '/design');
       const rows: number[][] = [];
       const requests = entries.map(async entry => {
         const saved = readModule(entry);
@@ -108,7 +109,7 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
         if (!controller.signal.aborted) setRequest({ status: 'error' });
       });
     return () => controller.abort();
-  }, [venueSlug, attempt, fromDesign]);
+  }, [venueSlug, attempt, fromDesign, homeTab, designPath]);
 
   const PlanContainer = homeTab ? 'div' : 'details';
   const summary = request.status === 'ready' ? request.summary : null;
@@ -163,7 +164,7 @@ export default function OrderPage({ orderQuery, homeTab = false, designPath, ven
                   designPath={designLink(designPath.split('&')[0] === entry.designPath.split('&')[0] &&
                     designPath.endsWith('style=chapel') === (entry.key === chapelKey) ? designPath : entry.designPath)}
                   remove={item => removeOption(item, entry)} locations={entry.locations}
-                  suggestionIds={entry.suggestionIds} plan={entry.plan} mediaKey={modulePlanKey(entry.key)} />
+                  suggestionIds={entry.suggestionIds} plan={entry.plan} mediaKey={summaryPlanKey(entry.key)} />
               ))}</div>
             </PlanContainer>
           ) : <>

@@ -3,6 +3,14 @@ import { chromium } from 'playwright-core';
 import { startNextServer } from './support/next-server.cjs';
 
 let browser, server;
+
+function matchesHome(suffix) {
+  const expected = new URL(server.url + '/' + suffix);
+  return url => url.origin === expected.origin &&
+    url.pathname.replace(/\/$/, '') === expected.pathname.replace(/\/$/, '') &&
+    url.search === expected.search && url.hash === expected.hash;
+}
+
 beforeAll(async () => {
   server = process.env.DESIGN_TEST_URL ? { url: process.env.DESIGN_TEST_URL } : await startNextServer();
   browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
@@ -219,7 +227,7 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
   } finally { await page.close(); }
 });
 
-test('设计页和底部面板占满窗口，横滑不撑宽页面', async () => {
+test('设计页不横向溢出，主选项窄屏铺满、宽屏居中', async () => {
   const page = await browser.newPage();
   try {
     await page.goto(server.url + '/design');
@@ -228,7 +236,9 @@ test('设计页和底部面板占满窗口，横滑不撑宽页面', async () =>
       expect((await page.locator('main').boundingBox()).width).toBe(width);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.getByRole('button', { name: '查看全部主选项' }).click();
-      expect((await page.getByRole('dialog').boundingBox()).width).toBe(width);
+      const dialog = await page.getByRole('dialog').boundingBox();
+      expect(dialog.width).toBe(width === 1280 ? 900 : width);
+      expect(dialog.x).toBe((width - dialog.width) / 2);
       await page.keyboard.press('Escape');
     }
   } finally { await page.close(); }
@@ -461,7 +471,7 @@ test('设计页返回对应首页板块并对齐视口顶部', async () => {
       const style = category === 'wedding-team' ? '&style=intimate' : '';
       await page.goto(server.url + '/design?category=' + category + style);
       await page.getByRole('button', { name: '返回首页' }).click({ timeout: 4000 });
-      await page.waitForURL(server.url + '/#' + category, { timeout: 3000 });
+      await page.waitForURL(matchesHome('#' + category), { timeout: 3000 });
       await page.waitForFunction(id => {
         const section = document.getElementById(id);
         return section && Math.abs(section.getBoundingClientRect().top) < 2;
@@ -856,7 +866,7 @@ test('方案入口返回原页面，刷新后仍保留来源', async () => {
       await page.waitForURL(url => url.pathname.endsWith('/design'));
       await page.reload();
       await page.getByRole('button',{name:'返回我的方案'}).click();
-      await page.waitForURL(server.url + path);
+      await page.waitForURL(path === order ? server.url + path : matchesHome('?tab=plans'));
     }
   } finally { await page.close(); }
 },30000);
@@ -944,7 +954,7 @@ test('首页屏外图片延迟请求，图片未完成时单击即可进入设�
       await route.abort();
     });
     await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
-    await page.locator('#venues img').first().waitFor({timeout:3000});
+    await page.locator('#venues img:visible').first().waitFor({timeout:3000});
     expect(images.some(url => /cover-team|uploads\/crawled/.test(url))).toBe(false);
     expect(images.find(url => url.includes('cover-destination'))).not.toContain('w=3840');
     await page.locator('#venues a[href*="style=meadow"]').tap();
