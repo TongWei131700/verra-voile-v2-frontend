@@ -113,14 +113,18 @@ test('桌面静止期星图漂移逐帧更新，不隔帧 stutter', async () => 
     const distinct = await page.evaluate(() => new Promise(resolve => {
       const photo = document.querySelector('[data-photo="1"]');
       const seen = new Set();
+      let ticks = 0;
       const started = performance.now();
       const tick = () => {
+        ticks++;
         seen.add(photo.style.transform);
         if (performance.now() - started < 600) requestAnimationFrame(tick);
-        else resolve(seen.size);
+        else resolve({ ticks, distinct: seen.size });
       };
       requestAnimationFrame(tick);
     }));
-    expect(distinct).toBeGreaterThanOrEqual(30);
+    // 比例断言不依赖 runner 帧率：隔帧绘制≈0.5 必败，逐帧≈1 必过。
+    expect(distinct.ticks).toBeGreaterThan(10);
+    expect(distinct.distinct).toBeGreaterThanOrEqual(distinct.ticks * 0.8);
   } finally { await page.close(); }
 });
