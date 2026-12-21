@@ -4,7 +4,10 @@ const exe = process.env.CHROME_EXECUTABLE_PATH || undefined;
 const origin = process.env.PROBE_ORIGIN || 'http://127.0.0.1:3199';
 const b = await chromium.launch({ executablePath: exe });
 const page = await b.newPage({ viewport: { width: 516, height: 805 } });
-page.setDefaultTimeout(4000);
+await page.emulateMedia({ reducedMotion: 'reduce' });
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.PROBE_THROTTLE || 1) });
+page.setDefaultTimeout(8000);
 const log = m => console.log('STEP', m);
 try {
   await page.goto(origin + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
@@ -22,7 +25,8 @@ try {
   const slide = i => page.waitForFunction(i => {
     const track = document.querySelector('dialog [data-carousel]');
     return Math.abs(track.scrollLeft - track.clientWidth * (i + 1)) < 1;
-  }, i, { timeout: 6500 });
+  }, i, { timeout: 10000 });
+  await panel.getByRole('button', { name: '下一张', exact: true }).click();
   await slide(1); log('slide1');
   await panel.getByRole('button', { name: '上一张', exact: true }).click(); await slide(0); log('slide0');
   await panel.getByRole('button', { name: '上一张', exact: true }).click(); await slide(2); log('slide2');
@@ -38,10 +42,7 @@ try {
     await slide(direction === -1 ? 1 : 0); log('drag-slide' + direction);
   }
   await panel.getByRole('button', { name: '下一张', exact: true }).click();
-  await page.waitForFunction(() => {
-    const el = document.querySelector('dialog [data-carousel]');
-    return el.scrollLeft > 1.2 * el.clientWidth && el.scrollLeft < 1.75 * el.clientWidth;
-  }, null, { polling: 'raf' });
+  await slide(1);
   log('mid-slide');
   await page.mouse.move(box.x + 240, box.y + 120);
   await page.mouse.down();

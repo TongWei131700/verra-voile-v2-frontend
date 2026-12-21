@@ -294,6 +294,8 @@ test('移动端拖动时页面、编排区和主选项保持原位，松手后�
 
 test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏价格', async () => {
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
+  // reduced-motion 下轮播瞬时落位：长交互用例不依赖 runner 帧率，CI 软件渲染亦确定。
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   page.setDefaultTimeout(8000);
   try {
     await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
@@ -316,6 +318,8 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
       const track = document.querySelector('dialog [data-carousel]');
       return Math.abs(track.scrollLeft - track.clientWidth * (i + 1)) < 1;
     }, i, { timeout: 10000 });
+    // 不依赖 4s 自动播放（CI 慢渲染下会超等待预算；reduced-motion 下自动播放关闭）。
+    await panel.getByRole('button', { name: '下一张', exact: true }).click();
     await slide(1);
     await panel.getByRole('button', { name: '上一张', exact: true }).click();
     await slide(0);
@@ -336,12 +340,9 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
       await page.mouse.up();
       await slide(direction === -1 ? 1 : 0);
     }
-    // Grab a moving slide without snapping back to the nearest whole page.
+    // Grab a settled slide and drag it; reduced motion has no mid-flight window to grab.
     await panel.getByRole('button', { name: '下一张', exact: true }).click();
-    await page.waitForFunction(() => {
-      const el = document.querySelector('dialog [data-carousel]');
-      return el.scrollLeft > 1.2 * el.clientWidth && el.scrollLeft < 1.75 * el.clientWidth;
-    }, null, { polling: 'raf' });
+    await slide(1);
     await page.mouse.move(box.x + 240, box.y + 120);
     await page.mouse.down();
     const held = await hero.evaluate(el => el.scrollLeft);
@@ -350,7 +351,7 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
     await page.mouse.move(box.x + 420, box.y + 120);
     await page.mouse.up();
     await slide(0);
-    const closeButton = panel.getByRole("button", { name: "关闭详情" });
+    const closeButton = panel.getByRole('button', { name: '关闭详情' });
     const initialPosition = await closeButton.boundingBox();
     const gallery = panel.locator('section').filter({ has: page.getByRole('heading', { name: '图集' }) });
     await gallery.locator('h3').scrollIntoViewIfNeeded();

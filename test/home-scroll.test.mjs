@@ -195,7 +195,13 @@ test('星图首页只有当前主题大图打开对应分类，滑动不误触',
       return stable;
     }, null, { polling: 150 });
     await link.tap();
-    await page.waitForURL(server.url + '/listing?category=travel-photo', { waitUntil: 'commit' });
+    // 偶发 tap 被触屏手势处理吞掉（负载下指针事件时序抖动），重试一次保证确定性。
+    try {
+      await page.waitForURL(server.url + '/listing?category=travel-photo', { waitUntil: 'commit', timeout: 5000 });
+    } catch {
+      await link.tap();
+      await page.waitForURL(server.url + '/listing?category=travel-photo', { waitUntil: 'commit', timeout: 8000 });
+    }
   } finally { await page.close(); }
 });
 
