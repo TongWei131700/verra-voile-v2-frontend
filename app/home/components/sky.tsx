@@ -71,14 +71,12 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
       const since = last ? time - last : 16;
       if (!lite && last && since > 80) {
         if (++slowFrames >= 4) { simplify(); return; }
-      } else if (since >= 30) slowFrames = 0;
+      } else slowFrames = 0;
       const target = destination.current + preview;
       // 在最后一屏与首屏之间沿最短方向穿过，反向滚动可以直接折返。
       let remaining = ((target - camera + count * 1.5) % count) - count / 2;
-      if (drawn && !lite && !reduced.matches && since < 30 && preview === 0 && Math.abs(remaining) < .001) {
-        frame = requestAnimationFrame(render);
-        return;
-      }
+      // 桌面静止期仍需逐帧绘制漂移；隔帧早退会把漂移降成 30fps 与 CSS 动画叠加产生 stutter。
+      // 轻量/减少动态的静止零重绘由末尾的调度条件保证。
       last = time;
       const dt = since > 100 ? 16 : Math.min(50, since);
       if (!width || !height) { width = node.clientWidth; height = node.clientHeight; }
@@ -174,7 +172,7 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
   return <div className={'pointer-events-none absolute inset-0 isolate ' + (lite ? '' : 'motion-safe:[transform:translate(var(--dx),var(--dy))] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-out')} ref={sky} data-sky="" data-lite={lite}>
     <svg aria-hidden="true" className="absolute inset-0 size-full"><path fill="none" stroke="#dcc49e" strokeOpacity=".34" strokeDasharray="2 6" className={lite ? '' : 'motion-safe:animate-constellation-dash'} /></svg>
     {chapters.map(({ category, cover, name, listing }, i) => <div key={category} data-photo={category} className={(lite ? 'bg-[#242326] after:scale-50 ' : 'bg-[radial-gradient(circle,#343132_10%,#201f22_54%,transparent_74%)] shadow-[0_0_140px_#d8c4ac24,inset_0_0_80px_#cabba21c] will-change-transform ') + "absolute top-0 left-0 size-[600px] rounded-full border-[1.5px] border-[#e8d5b54d] opacity-0 before:absolute before:inset-[-8%] before:rounded-full before:border before:border-[#fff2d516] after:absolute after:-top-1 after:left-1/2 after:size-2 after:rounded-full after:bg-[#dcc49e]"}>
-      <Image className={`m-[17%] size-[66%] rounded-[3%] object-cover ${Math.floor(step / 2) === i ? 'motion-safe:animate-home-float' : ''}`} alt="" src={cover} width={480} height={480}
+      <Image className="m-[17%] size-[66%] rounded-[3%] object-cover motion-safe:animate-home-float" alt="" src={cover} width={480} height={480}
         sizes={Math.floor(step / 2) === i ? '(max-width: 760px) 50vw, 32vw' : '80px'}
         draggable={false} loading="eager" fetchPriority={Math.floor(step / 2) === i ? 'high' : 'low'} />
       {step === i * 2 && <Link className="pointer-events-auto absolute inset-[17%] cursor-pointer rounded-[10px] hover:inset-ring-2 hover:inset-ring-[#dcc49ea6]" href={listing}

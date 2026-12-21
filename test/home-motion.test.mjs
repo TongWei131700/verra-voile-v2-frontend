@@ -98,3 +98,29 @@ test('首屏照片在轻量模式持续运动，减少动态效果时停下', as
     expect(await moving()).toBe(false);
   } finally { await page.close(); }
 });
+
+test('桌面静止期星图漂移逐帧更新，不隔帧 stutter', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.route('**/api/home', route => route.fulfill({ json: {
+      chapters: Array.from({ length: 7 }, (_, i) => ({
+        category: String(i), title: '婚礼', cover: '/cover.jpg', cards: [], listing: '/', design: '/',
+      })),
+    } }));
+    await page.goto(server.url + '/#3');
+    await page.locator('[data-photo="1"]').waitFor();
+    await page.waitForTimeout(1200);
+    const distinct = await page.evaluate(() => new Promise(resolve => {
+      const photo = document.querySelector('[data-photo="1"]');
+      const seen = new Set();
+      const started = performance.now();
+      const tick = () => {
+        seen.add(photo.style.transform);
+        if (performance.now() - started < 600) requestAnimationFrame(tick);
+        else resolve(seen.size);
+      };
+      requestAnimationFrame(tick);
+    }));
+    expect(distinct).toBeGreaterThanOrEqual(30);
+  } finally { await page.close(); }
+});
