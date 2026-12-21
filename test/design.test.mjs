@@ -1309,3 +1309,24 @@ test('灵感面板随软键盘可见区域移动，收起后恢复原位并保�
     await sheet.waitFor({state:'detached'});
   } finally { await page.close(); }
 });
+
+test('灵感接口同源校验支持代理 HTTPS 与本地 HTTP，拒绝跨域及协议不符', async () => {
+  const local = await startNextServer({
+    ...process.env, INSPIRATION_MODE: 'rules', ADMIN_DATABASE_URL: 'postgres://localhost/unused',
+  });
+  try {
+    // 空输入通过来源校验后应进入参数校验（400），不会读写数据库。
+    const post = async (origin, proto) => (await fetch(local.url + '/api/design/inspiration', {
+      method: 'POST', body: '{}', headers: {
+        'Content-Type': 'application/json', ...(origin && { origin }),
+        ...(proto && { 'X-Forwarded-Proto': proto }),
+      },
+    })).status;
+    const https = local.origin.replace('http:', 'https:');
+    expect(await post(https, 'https')).toBe(400);
+    expect(await post(local.origin)).toBe(400);
+    expect(await post(local.origin, 'https')).toBe(403);
+    expect(await post('https://example.org', 'https')).toBe(403);
+    expect(await post('', 'https')).toBe(403);
+  } finally { await local.close(); }
+});

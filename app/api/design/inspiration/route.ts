@@ -16,7 +16,11 @@ export async function POST(request: Request) {
   if (!inspirationAvailable()) {
     return new Response(null, { status: 404 });
   }
-  if (request.headers.get('origin') !== 'http://' + request.headers.get('host') ||
+  // 生产代理终止 TLS 并覆盖 X-Forwarded-Proto，直连时使用请求自身的协议。
+  const host = request.headers.get('host');
+  const protocol = request.headers.get('x-forwarded-proto') ?? new URL(request.url).protocol.slice(0, -1);
+  if (!host || !['http', 'https'].includes(protocol) ||
+      request.headers.get('origin') !== `${protocol}://${host}` ||
       !request.headers.get('content-type')?.startsWith('application/json')) return new Response(null, { status: 403 });
   const body = await request.json().catch(() => null);
   if (!isCategory(body?.category) || typeof body.input !== 'string' || !body.input.trim() || body.input.length > 2000) {
