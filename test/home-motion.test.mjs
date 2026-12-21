@@ -128,3 +128,32 @@ test('桌面静止期星图漂移逐帧更新，不隔帧 stutter', async () => 
     expect(distinct.distinct).toBeGreaterThanOrEqual(distinct.ticks * 0.8);
   } finally { await page.close(); }
 });
+
+test('float 动画仅当前章运行，其余暂停保姿态（无类切换 snap 且低渲染负载）', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.route('**/api/home', route => route.fulfill({ json: {
+      chapters: Array.from({ length: 7 }, (_, i) => ({
+        category: String(i), title: '婚礼', cover: '/cover.jpg', cards: [], listing: '/', design: '/',
+      })),
+    } }));
+    await page.goto(server.url + '/#3');
+    await page.locator('[data-photo="1"]').waitFor();
+    await page.waitForTimeout(600);
+    const states = await page.evaluate(() => [...document.querySelectorAll('[data-photo] img')].map(el => ({
+      category: el.closest('[data-photo]').dataset.photo,
+      play: el.getAnimations().some(a => a.playState === 'running') ? 'running' : 'paused',
+    })));
+    expect(states.find(s => s.category === '1').play).toBe('running');
+    expect(states.filter(s => s.category !== '1').every(s => s.play === 'paused')).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(900);
+    const after = await page.evaluate(() => [...document.querySelectorAll('[data-photo] img')].map(el => ({
+      category: el.closest('[data-photo]').dataset.photo,
+      play: el.getAnimations().some(a => a.playState === 'running') ? 'running' : 'paused',
+    })));
+    expect(after.find(s => s.category === '2').play).toBe('running');
+    expect(after.filter(s => s.category !== '2').every(s => s.play === 'paused')).toBe(true);
+  } finally { await page.close(); }
+});
