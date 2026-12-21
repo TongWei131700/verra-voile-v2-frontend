@@ -31,6 +31,10 @@ html:has(#home) body {
     35% { transform: translate3d(1.8%, -2.8%, 0) rotate(-1.6deg) scale(1.045); }
     70% { transform: translate3d(-1.6%, -.7%, 0) rotate(.8deg) scale(1.018); }
   }
+  --animate-constellation-dash: constellation-dash 24s linear infinite;
+  @keyframes constellation-dash {
+    to { stroke-dashoffset: -64; }
+  }
   --animate-home-arrive: home-arrive .52s cubic-bezier(.22,.72,.2,1) both;
   --animate-home-depart: home-depart .32s cubic-bezier(.4,0,.72,.24) both;
   --animate-home-reveal: home-reveal .5s cubic-bezier(.22,.72,.2,1) both;

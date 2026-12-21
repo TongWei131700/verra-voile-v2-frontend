@@ -163,7 +163,7 @@ export default function Atlas({ data }: { data: HomeData }) {
       {data.brand}<span className="block font-sans text-[.29em] leading-[2.2] tracking-[.2em] text-[#dcc49e] phone:text-[7px]">{data.englishBrand}</span>
     </Link>
     {[previous, step].filter(n => n >= 0).map(n => <Scene key={n} step={n} current={n === step} data={data} />)}
-    <button className="absolute bottom-[calc(72px+max(16px,env(safe-area-inset-bottom)))] left-1/2 z-20 h-11 -translate-x-1/2 cursor-pointer font-sans text-sm tracking-[.14em] [@media(max-height:670px)_and_(orientation:landscape)]:left-[12%]" onClick={() => go(1)}>
+    <button className="absolute bottom-[calc(72px+max(16px,env(safe-area-inset-bottom)))] left-1/2 z-20 h-11 -translate-x-1/2 cursor-pointer font-sans text-sm tracking-[.14em]" onClick={() => go(1)}>
       <span className="phone:hidden">↓　{data.scroll}</span><span className="hidden phone:inline">↑　{data.swipe}</span>
     </button>
   </div>;
