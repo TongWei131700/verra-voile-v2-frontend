@@ -1,6 +1,6 @@
 # GraphQL 维护说明
 
-字段契约在 [schema.graphql](schema.graphql)，页面操作在 [operations](operations/index.ts)。改动后运行 `npm run graphql:generate` 更新类型。CI 校验查询、生成结果和相对基线提交的破坏性字段改动。
+字段契约在 [schema.graphql](schema.graphql)，页面操作在 [operations](operations/index.ts)。改动后运行 `npm run graphql:generate` 更新类型。CI 校验查询、生成结果和相对基线提交的破坏性字段改动。整块下线等故意移除需先在 [removed.json](removed.json) 登记类型或字段及原因，门禁只豁免登记在册的移除，其余破坏仍拦截；登记条目在对应移除合入后保留一个发布周期再清理。
 
 同源 POST 端点为 `/api/graphql`，带部署前缀时为 `/verravoile/api/graphql`。发送 JSON 的 `query`、可选 `variables` 和 `operationName`。例如 `{"query":"query DefaultStyle { listingStyles { defaultStyleSlug } }"}`。
 

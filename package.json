@@ -9,7 +9,7 @@
     "dev:web": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/qwen.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
+    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/qwen.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs test/graphql-contract.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
     "test:inspiration:photo": "node test/inspiration-photo-browser.mjs",
     "test:inspiration": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/inspiration-harness.test.mjs test/qwen.test.mjs test/wedding-inspiration.test.mjs test/inspiration.test.mjs",
     "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",

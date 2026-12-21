@@ -1,0 +1,14 @@
+{
+  "removals": [
+    { "kind": "type", "name": "OtaVenue", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaVenueAddress", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaVenueFeature", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaVenuePhoto", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaConfigurationModule", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaConfigurationOption", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "type", "name": "OtaOrderSummary", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "field", "parent": "Query", "name": "otaVenue", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "field", "parent": "Query", "name": "otaConfiguration", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" },
+    { "kind": "field", "parent": "Query", "name": "otaOrderSummary", "date": "2026-12-21", "reason": "旧 OTA 模块整体移除，由商品目录后台与公开目录接口取代" }
+  ]
+}

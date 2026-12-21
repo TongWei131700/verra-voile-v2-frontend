@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
-import { buildSchema, findBreakingChanges, Kind, parse, validate } from 'graphql';
+import { buildSchema, Kind, parse, validate } from 'graphql';
+import { contractBreakingChanges } from './graphql-contract.mjs';
 
 const schemaText = await readFile('graphql/schema.graphql', 'utf8');
 const schema = buildSchema(schemaText);
@@ -10,7 +11,9 @@ if (baseline && /^[a-f0-9]{40}$/.test(baseline) && !/^0+$/.test(baseline)) {
   if (commit.status !== 0) throw new Error('GraphQL baseline commit unavailable');
   const previous = spawnSync('git', ['show', baseline + ':graphql/schema.graphql'], { encoding: 'utf8' });
   if (previous.status === 0) {
-    const breaking = findBreakingChanges(buildSchema(previous.stdout), schema);
+    const removed = await readFile(new URL('../graphql/removed.json', import.meta.url), 'utf8')
+      .then(text => JSON.parse(text).removals ?? []).catch(() => []);
+    const breaking = contractBreakingChanges(previous.stdout, schemaText, removed);
     if (breaking.length) throw new Error(breaking.map(change => change.description).join('\n'));
   }
 }
