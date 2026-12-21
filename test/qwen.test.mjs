@@ -80,3 +80,19 @@ test('明确改口允许某花材时解除上一轮排除项',async()=>{
   assert.equal(r.cards.length,3);
   assert.ok(r.cards.every(c=>c.kind==='catalog'));
 });
+
+test('灵感门控按服务端配置裁决，未配置环境关闭',async()=>{
+  const {inspirationAvailable}=await import('../server/inspiration/categories.ts');
+  const base={ADMIN_DATABASE_URL:'postgres://app@127.0.0.1:5432/db',INSPIRATION_MODE:'qwen',
+    DASHSCOPE_API_KEY:'sk-test-key',QWEN_BASE_URL:'https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1'};
+  assert.equal(inspirationAvailable({}),false);
+  assert.equal(inspirationAvailable({...base,ADMIN_DATABASE_URL:undefined}),false);
+  assert.equal(inspirationAvailable({...base,INSPIRATION_MODE:undefined}),false);
+  assert.equal(inspirationAvailable({...base,INSPIRATION_MODE:'off'}),false);
+  assert.equal(inspirationAvailable({...base,DASHSCOPE_API_KEY:undefined}),false);
+  assert.equal(inspirationAvailable({...base,DASHSCOPE_API_KEY:'sk-sp-exclusive'}),false);
+  assert.equal(inspirationAvailable({...base,QWEN_BASE_URL:'https://evil.example/v1'}),false);
+  assert.equal(inspirationAvailable(base),true);
+  assert.equal(inspirationAvailable({ADMIN_DATABASE_URL:base.ADMIN_DATABASE_URL,INSPIRATION_MODE:'mock'}),true);
+  assert.equal(inspirationAvailable({ADMIN_DATABASE_URL:base.ADMIN_DATABASE_URL,INSPIRATION_MODE:'rules'}),true);
+});

@@ -2,7 +2,7 @@ import InspirationCards, { useInspiration, rememberInspiration } from './inspira
 import { submitInspiration } from '../submit-inspiration';
 import { publicAsset } from '../../../utils/public-asset';
 import { sectionConfigs } from '../../listing/section-config';
-import { categoryKeys, type Category } from '../../../server/design/categories';
+import { type Category } from '../../../server/design/categories';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
@@ -41,6 +41,17 @@ export function parseIdeas(text: string) {
 
 export type TagSheetRecommendation = { label: string; caption?: string; image: string };
 
+// 可用性探测在页面加载时发起一次（模块级单例），打开弹窗时结果已就绪，避免首条消息降级。
+let availabilityProbe: Promise<{ enabled: boolean; categories: string[] }> | null = null;
+function probeAvailability() {
+  if (typeof window === 'undefined') return Promise.resolve({ enabled: false, categories: [] as string[] });
+  availabilityProbe ??= fetch(publicAsset('/api/design/inspiration'))
+    .then(response => response.ok ? response.json() : null)
+    .then(data => data ? { enabled: !!data.enabled, categories: Array.isArray(data.categories) ? data.categories as string[] : [] } : { enabled: false, categories: [] as string[] })
+    .catch(() => ({ enabled: false, categories: [] as string[] }));
+  return availabilityProbe;
+}
+
 export default function TagSheet({ category, initial, existing, close, confirm, title = '您的婚礼灵感', prompt = '请尽情描述您的梦中婚礼', closeLabel = '关闭婚礼灵感', placeholder, defaultImage, recommendations }: {
   category: string;
   initial: ReturnType<typeof parseIdeas>;
@@ -64,7 +75,14 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState('');
-  const inspired = process.env.NODE_ENV === 'development' && (categoryKeys as readonly string[]).includes(category);
+  // 选项卡按服务端可用性展示：探测失败或关闭时静默降级本地规则标签。
+  const [availability, setAvailability] = useState<{ enabled: boolean; categories: string[] }>({ enabled: false, categories: [] });
+  useEffect(() => {
+    let alive = true;
+    probeAvailability().then(data => { if (alive) setAvailability(data); });
+    return () => { alive = false; };
+  }, []);
+  const inspired = availability.enabled && availability.categories.includes(category);
   const local = (text:string) => setPending(parseIdeas(text));
   const agent = useInspiration(category as Category, inspired ? initial.input : '', local);
   const [closing, setClosing] = useState(false);
@@ -224,7 +242,7 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
               if (!agent.loading) { void agent.send(draft.trim(),chosen); setDraft(''); }
               return;
             }
-            if (process.env.NODE_ENV === 'development') {
+            if (availability.enabled) {
               setReceipt('正在匹配商品…');
               void submitInspiration(category, draft.trim()).then(count => {
                 setReceipt(count === -1 ? '后台记录失败，请重新发送' : count ? '已记录 ' + count + ' 项待审核灵感' : '没有新增商品草稿');

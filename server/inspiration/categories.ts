@@ -68,3 +68,11 @@ export function enabledCategories(): Category[] {
     (categoryKeys as readonly string[]).includes(value));
   return [...new Set(picked)];
 }
+
+// 灵感服务按服务端配置开放：未配置的环境（含 CI 冒烟构建）保持关闭，不读库不调模型。
+export function inspirationAvailable(env: Record<string, string | undefined> = process.env): boolean {
+  if (!env.ADMIN_DATABASE_URL || !['rules', 'mock', 'qwen'].includes(env.INSPIRATION_MODE ?? '')) return false;
+  if (env.INSPIRATION_MODE !== 'qwen') return true;
+  return !!env.DASHSCOPE_API_KEY && !env.DASHSCOPE_API_KEY.startsWith('sk-sp-')
+    && env.QWEN_BASE_URL === 'https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1';
+}

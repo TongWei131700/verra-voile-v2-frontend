@@ -1,13 +1,19 @@
 import { recommend } from '../../../../server/inspiration/service';
-import { enabledCategories } from '../../../../server/inspiration/categories';
+import { enabledCategories, inspirationAvailable } from '../../../../server/inspiration/categories';
 import { writer } from '../../../../server/admin-db';
 import { readCatalog } from '../../../../server/catalog-admin';
 import { isCategory } from '../../../../server/design/catalog';
 import { candidates, normalizeName } from '../../../../utils/inspiration';
 import { sectionConfigs } from '../../../listing/section-config';
 
+// 公开可用性探测：仅返回开关与灰度名单，不含密钥与内部配置。
+export async function GET() {
+  const enabled = inspirationAvailable();
+  return Response.json({ enabled, categories: enabled ? enabledCategories() : [] });
+}
+
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== 'development' || !process.env.ADMIN_DATABASE_URL?.includes('@127.0.0.1:')) {
+  if (!inspirationAvailable()) {
     return new Response(null, { status: 404 });
   }
   if (request.headers.get('origin') !== 'http://' + request.headers.get('host') ||

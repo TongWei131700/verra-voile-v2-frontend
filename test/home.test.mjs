@@ -111,7 +111,10 @@ test('商品后台独立登录，旧配置页面和接口已移除', async () =>
   assert.match(await (await fetch(url + '/admin/catalog')).text(), /管理员密码/);
 });
 
-test('灵感试点接口在非开发环境关闭', async () => {
+test('灵感接口在未配置环境关闭，可用性探测不泄露配置', async () => {
+  const probe = await (await fetch(origin + basePath + '/api/design/inspiration')).json();
+  assert.equal(probe.enabled, false);
+  assert.deepEqual(probe.categories, []);
   for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
     const response = await fetch(origin + basePath + '/api/design/inspiration', {
       method: 'POST', headers: { 'content-type': 'application/json' },

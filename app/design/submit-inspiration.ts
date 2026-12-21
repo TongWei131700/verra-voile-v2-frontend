@@ -1,7 +1,7 @@
 import { publicAsset } from '../../utils/public-asset';
 
 export async function submitInspiration(category: string, input: string) {
-  if (process.env.NODE_ENV !== 'development' || !input.trim()) return;
+  if (!input.trim()) return;
   try {
     const response = await fetch(publicAsset('/api/design/inspiration'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

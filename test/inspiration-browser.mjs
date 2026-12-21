@@ -11,6 +11,7 @@ for(const width of [390,1280]){
  let calls=0;
  const names=['灵感甲','灵感乙','灵感丙','灵感丁'].slice(0,width===390?2:4).map(n=>category+' '+n);
  await p.route('**/api/design/inspiration',async r=>{
+   if(r.request().method()==='GET') return r.fulfill({json:{enabled:true,categories:['venue','wedding-team','flowers','dresses','photography','wine','travel-photo']}});
    calls++;
    await new Promise(resolve=>setTimeout(resolve,700));
    return r.fulfill({json:{mode:'mock',category,contextId:'ctx',count:0,intent:{keywords:['白色'],exclude:['玫瑰'],preferences:['白色多一些']},warnings:[],

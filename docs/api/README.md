@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 主站 | 4 个 Query、1 个 Mutation、完整字段字典 | [HTTP 层](../../app/api/graphql/route.ts)、[执行层](../../server/execute.ts)、[目录](../../server/catalog.ts)、[草稿](../../server/design.ts) |
 | 商品与风格 | GET 读取板块、POST 登录、退出与编辑 | [后台路由](../../app/api/admin/catalog/route.ts) |
-| 全板块灵感选项卡 | POST 生成七板块灵感卡（仅开发环境与本地数据库，`INSPIRATION_CATEGORIES` 灰度） | [路由](../../app/api/design/inspiration/route.ts)、[编排与校验](../../server/inspiration/plan.ts)、[板块配置](../../server/inspiration/categories.ts)、[千问适配](../../server/inspiration/provider.ts)、[持久化](../../server/inspiration/service.ts)，配置见 [README](../../README.md#灵感选项卡本机七板块) |
+| 全板块灵感选项卡 | POST 生成七板块灵感卡（按服务端配置开放，未配置 404；GET 探测 `{enabled,categories}`；`INSPIRATION_CATEGORIES` 灰度） | [路由](../../app/api/design/inspiration/route.ts)、[编排与校验](../../server/inspiration/plan.ts)、[板块配置](../../server/inspiration/categories.ts)、[千问适配](../../server/inspiration/provider.ts)、[持久化](../../server/inspiration/service.ts)，配置见 [README](../../README.md#灵感选项卡本机七板块) |
 | 发布管理 | 7 个面板操作、4 个 Actions 操作及可选 OAuth 跳转说明 | 独立仓库 verra-release-manager 的 b641969，核对 release_manager.py、github_gate.py、console.js 和 production.py |
 
 主站生产参照 622c4f2。发布管理的操作仅供运维客户端使用。OAuth 浏览器重定向未列入 JSON API。写操作示例仅演示格式，禁止把配置样例直接保存到生产。
@@ -47,5 +47,6 @@
 2026-12-19 · 页面流程按用户确认调整：筛选抽屉采用浅色面板，场地筛选仅保留场地类型（不展示或发送国家筛选，`GET /api/design/destinations` 仍兼容 `country` 参数与 `facets.countries`）；移除婚礼团队、花艺、摄影、旅拍的国家分类分组，六个板块目录接口 `facets` 不含国家分组且忽略未知 `country` 参数；未改变 GraphQL 契约或字段类型。
 
 2026-12-21 · 增补本机花艺灵感试点接口 `POST /api/design/inspiration`（仅开发环境与本地数据库，支持 rules/mock/qwen 模式、每日预算与待审核草稿），未改变 GraphQL 契约与发布管理 OpenAPI。
+2026-12-22 · 灵感接口门控改为按服务端配置开放（0020）：新增 `GET /api/design/inspiration` 可用性探测，生产注入配置后开放、未配置仍 404；前端选项卡按探测展示。
 
 2026-12-21 · 灵感选项卡扩面至七个婚礼板块：新增 `INSPIRATION_CATEGORIES` 服务端灰度名单（留空全开），提示词、澄清问题、缺图示意与快照键按板块定制，跨板块诉求仅提示切换；响应新增 `category` 字段，草稿按请求板块入库；未改变 GraphQL 契约与发布管理 OpenAPI。

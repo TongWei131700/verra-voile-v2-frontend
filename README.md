@@ -11,7 +11,7 @@ Admin: /admin/catalog (ADMIN_PASSWORD and ADMIN_DATABASE_URL).
 
 ## 灵感选项卡（本机七板块）
 
-开发环境可在七个板块（`venue`、`wedding-team`、`flowers`、`dresses`、`photography`、`wine`、`travel-photo`）的 `/listing?category=…` 与 `/design?category=…` 使用千问生成图文选项卡，待审核记录在 `/admin/catalog?review=1` 按板块查看。接口仅在 `NODE_ENV=development` 且 `ADMIN_DATABASE_URL` 指向本机数据库（`@127.0.0.1:`）时开放，其余环境返回 404。
+开发环境可在七个板块（`venue`、`wedding-team`、`flowers`、`dresses`、`photography`、`wine`、`travel-photo`）的 `/listing?category=…` 与 `/design?category=…` 使用千问生成图文选项卡，待审核记录在 `/admin/catalog?review=1` 按板块查看。接口按服务端配置开放：`ADMIN_DATABASE_URL` 与 `INSPIRATION_MODE`（rules/mock/qwen）齐备，qwen 模式还需有效 `DASHSCOPE_API_KEY` 与固定地域 `QWEN_BASE_URL`；未配置的环境返回 404。`GET /api/design/inspiration` 返回 `{enabled, categories}` 供前端探测展示。生产环境通过服务器运行环境注入上述配置（密钥不入版本库），移除配置即整体关闭。
 
 环境变量示例（写入不提交的 `.env.development.local`）：
 
