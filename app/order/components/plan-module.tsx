@@ -3,11 +3,11 @@ import SampleQuote from './sample-quote';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 import type { Venue } from '../../design/plan-storage';
-import { OptionDetail } from '../../design/components/design-detail';
+import DesignDetail, { OptionDetail } from '../../design/components/design-detail';
 import LocalVideo, { videoPrefix } from '../../design/components/local-video';
 import { groups } from '../../design/mock/options';
 
-export type PlanItem = { title: string; subtitle: string; image: string; video?: string; location?: Venue; group?: number };
+export type PlanItem = { snapshot?: ReturnType<typeof savedInspiration>; title: string; subtitle: string; image: string; video?: string; location?: Venue; group?: number };
 
 const dottedRule = 'bg-[linear-gradient(to_right,#59616b_1px,transparent_1px)] bg-[length:8px_1px] bg-bottom-left bg-repeat-x';
 
@@ -33,13 +33,14 @@ export default function PlanModule({ quoteCategory, defaultImage, mediaKey = '',
   }
   plan.forEach((values, index) => {
     for (const value of values) {
+      const snapshot = pathCategory ? savedInspiration(pathCategory, value) : undefined;
       const main = groups.find(group => group.name === value);
       const idea = groups.find(group => group.ideas.includes(value));
       const group = main ?? idea ?? groups[index];
       const video = value.startsWith(videoPrefix) ? value : undefined;
       const kind = main ? '主选项' : idea ? '灵感选项' : '您的选项';
       sections[kind].push({
-        group: index, title: value, image: (pathCategory && savedInspiration(pathCategory, value)) || (defaultImage ?? group.image), video,
+        group: index, title: value, snapshot, image: snapshot?.image || (defaultImage ?? group.image), video,
         subtitle: main ? main.hint : video ? '本地视频' : group.name,
       });
     }
@@ -87,7 +88,7 @@ export default function PlanModule({ quoteCategory, defaultImage, mediaKey = '',
               const id = JSON.stringify([item.location?.id, item.group, title]);
               return <li key={id} className={index < items.length - 1 ? dottedRule : undefined}>
                 <div className="flex items-center gap-3">
-                {item.location || groups.some(group => group.name === title || group.ideas.includes(title)) ?
+                {item.snapshot || item.location || groups.some(group => group.name === title || group.ideas.includes(title)) ?
                   <button type="button" aria-haspopup="dialog" onClick={() => setActive(item)}
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-3 text-left active:bg-neutral-50">{content}</button> :
                   <div className="flex min-w-0 flex-1 items-center gap-3 py-3">{content}</div>}
@@ -114,7 +115,9 @@ export default function PlanModule({ quoteCategory, defaultImage, mediaKey = '',
       ))}
       {quoteCategory && <SampleQuote category={quoteCategory} />}
     </div>
-    {active && <OptionDetail {...(active.location ? { location: active.location, endpoint } : { value: active.title })}
+    {active?.snapshot ? <DesignDetail inspiration {...active.snapshot} added
+      onClose={() => setActive(null)} onToggle={() => { setActive(null); remove(active); }} /> :
+      active && <OptionDetail {...(active.location ? { location: active.location, endpoint } : { value: active.title })}
       added onClose={() => setActive(null)} onToggle={() => { setActive(null); remove(active); }} />}
   </section>;
 }

@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-21T19:48:45.351Z",
+  "source": "production 4fbb1995 (pre-mastra old engine), docker logs --since 24h",
+  "requests": 2,
+  "steps": {
+    "intent": {
+      "count": 2,
+      "successRate": 1,
+      "mean": 2232,
+      "p95": 2437
+    },
+    "search": {
+      "count": 2,
+      "successRate": 1,
+      "mean": 4392,
+      "p95": 7065
+    },
+    "cards": {
+      "count": 2,
+      "successRate": 1,
+      "mean": 4504,
+      "p95": 4717
+    }
+  },
+  "note": "低流量小样本，仅备生产同组对比基线；脱敏（匿名请求编号/步级耗时/用量）。",
+  "raw": [
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 intent 200 2437 640 undefined",
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 search 200 1719 sources 8",
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 cards 200 4291 542 undefined",
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 decision match",
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 introduction ready",
+    "inspiration 34e8ce91-098c-4d16-b150-03a901568001 photo missing timeout",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 intent 200 2027 631 undefined",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 search 200 7065 sources 8",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 cards 200 4717 559 undefined",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 decision invalid_fields",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 decision pending",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 introduction ready",
+    "inspiration 8da78471-1467-4ef8-b932-e5aacde3bcc8 photo missing timeout"
+  ]
+}

@@ -1,4 +1,5 @@
 export type Landmark = {
+  destination?:boolean;
   city:string; address:string; credit?:string; photoSource?:string; license?:string;
 };
 

@@ -7,7 +7,7 @@ for(const category of categories){
 for(const width of [390,1280]){
  const p=await b.newPage({viewport:{width,height:850}});
  p.setDefaultTimeout(8000);
- const origin='http://127.0.0.1:3000';
+ const origin=process.env.PROBE_ORIGIN || 'http://127.0.0.1:3000';
  let calls=0;
  const names=['灵感甲','灵感乙','灵感丙','灵感丁'].slice(0,width===390?2:4).map(n=>category+' '+n);
  await p.route('**/api/design/inspiration',async r=>{
@@ -22,12 +22,7 @@ for(const width of [390,1280]){
  const type=async s=>{await p.getByLabel('继续补充灵感').fill(s);await p.getByRole('button',{name:'发送',exact:true}).click()};
  await type('想要白色多一些');
  await p.getByText('正在生成您的婚礼选项…',{exact:true}).waitFor({timeout:3000});
- const bubble=p.getByText('想要白色多一些',{exact:true});
- const bg=await bubble.evaluate(el=>getComputedStyle(el).backgroundColor);
- const lab=bg.match(/^lab\(([\d.]+) ([-\d.e]+) ([-\d.e]+)\)$/);
- const rgb=bg.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
- assert.ok(lab ? Math.abs(+lab[2])<1 && Math.abs(+lab[3])<1 && +lab[1]<20 : rgb && rgb[1]===rgb[2] && rgb[2]===rgb[3] && +rgb[1]<40, '对话气泡应为中性深色而非绿色: '+bg);
-
+ assert.equal(await p.getByText('想要白色多一些',{exact:true}).count(),0);
  const status=p.getByText('正在生成您的婚礼选项…',{exact:true});
  const preview=p.locator('[data-card-skeleton]');
  assert.equal(await preview.count(),1);
@@ -35,7 +30,7 @@ for(const width of [390,1280]){
  const line=await status.boundingBox();
  assert.ok(line.y+line.height<=box.y,'思考文字应独立位于卡片上方');
  const grid=await p.locator('ul[aria-label="灵感选项卡"]').boundingBox();
- assert.ok(Math.abs(box.width-(grid.width+12)/(width<1024?2:4)+12)<1);
+ assert.ok(Math.abs(box.width-(grid.width+(width<1024?10:16))/(width<1024?4:5)+(width<1024?10:16))<1);
  assert.equal(await preview.evaluate(el=>getComputedStyle(el,'::after').animationName),'inspiration-sweep');
  await p.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await preview.evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
@@ -43,18 +38,20 @@ for(const width of [390,1280]){
  const cards=p.locator('ul[aria-label="灵感选项卡"] button');
  await cards.nth(0).waitFor();
  assert.equal(await cards.count(),names.length);
+ // 错峰入场含 scale，须等动画停稳后再量宽度，避免量到中间态。
+ await cards.first().evaluate(el=>Promise.all((el.closest('.inspiration-option')??el).getAnimations().map(a=>a.finished)));
  assert.ok(Math.abs((await cards.first().boundingBox()).width-box.width)<1);
  const {chapters}=await (await p.request.get(origin+'/api/home')).json();
  const expected=chapters.find(c=>c.category===category).cover;
  assert.equal(await cards.locator('img').count(),names.length);
- await cards.first().getByText('示意图').waitFor();
+ assert.equal(await cards.first().getByText('示意图').count(),0);
  const checkCover=async img=>{
    assert.equal(await img.getAttribute('src'),expected);
    await img.evaluate(el=>el.decode());
  };
  await checkCover(cards.first().locator('img'));
  assert.equal(await p.locator('[data-card-skeleton]').count(),0);
- await p.getByText('白色多一些 ×',{exact:true}).waitFor();
+ assert.equal(await p.locator('dialog').getByText(/我理解的婚礼需求|千问|白色多一些 ×|待审核灵感/).count(),0);
  const pad=p.locator('dialog h2#detail-name');
  const pick=async index=>{
    await cards.nth(index).click();
@@ -71,7 +68,8 @@ for(const width of [390,1280]){
  await p.getByRole('button',{name:'取消',exact:true}).click();
  await pad.waitFor({state:'detached'});
  await type('白色多一些');
- await p.getByText('白色多一些',{exact:true}).waitFor();
+ await status.waitFor();
+ await status.waitFor({state:'hidden'});
  await p.getByText('加入编排',{exact:true}).click();
  await p.waitForURL('**/design?category='+category);
  await p.reload();

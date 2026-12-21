@@ -1,10 +1,11 @@
+import { regions } from '../../utils/destination-regions';
 import { landmarkCopy } from '../../utils/landmark-copy';
 import type { Landmark } from './landmarks';
 import { createHash } from 'node:crypto';
 import { inspirationConfig } from './categories';
 import type { Category } from '../design/categories';
 
-export type Intent = { region?:string; candidate?:string; alternatives?:string[]; city?:string; subject?:string; scope?:string; item?:string; needsDisambiguation?:boolean; keywords: string[]; exclude: string[]; preferences: string[]; question?: string };
+export type Intent = { destination?:boolean; region?:string; candidate?:string; alternatives?:string[]; city?:string; subject?:string; scope?:string; item?:string; needsDisambiguation?:boolean; keywords: string[]; exclude: string[]; preferences: string[]; question?: string };
 type Product = { id:string; name:string; image:string; description:string; local:string; styles:string[] };
 type Source = { title:string; url:string };
 export type Provider = (step:'intent'|'search'|'cards'|'images'|'intro'|'review', data:unknown) => Promise<any>;
@@ -30,13 +31,6 @@ function readPad(value:unknown,intent:Intent,category:Category):InspirationPad|u
   return intent.subject?{fit,suggestion}:{fit,suggestion,check};
 }
 
-// 使用运行时中文地区名称，避免为任何地点维护别名表。
-const regions=new Set<string>();
-const labels=new Intl.DisplayNames('zh-CN',{type:'region',fallback:'none'});
-for(let n=0;n<676;n++){
-  const label=labels.of(String.fromCharCode(65+Math.floor(n/26),65+n%26));
-  if(label && label.length>=2) regions.add(label);
-}
 function explicitRegion(text:string){
   const matches=[...regions].filter(r=>text.includes(r)).sort((a,b)=>b.length-a.length);
   return matches.find(r=>!matches.some(other=>other!==r&&!other.includes(r)));
@@ -174,6 +168,11 @@ export async function plan(input:string,previous:Intent|null,products:Product[],
     intent.keywords=[singleItem];
     result.question='';
   }
+  if(category==='venue' && regions.has(input.trim()) && !blocked(input.trim(),intent,category)){
+    result.subject=input.trim();
+    result.question='';
+    intent.keywords=[result.subject];
+  }
   if(!intent.keywords.length||valid(result.question,120)) return {intent,cards:[],warnings,
     question:valid(result.question,120)?result.question:inspirationConfig(category).question};
   if(category==='venue'){
@@ -181,14 +180,15 @@ export async function plan(input:string,previous:Intent|null,products:Product[],
     if(subject){
       intent.subject=subject;
       intent.keywords=[subject];
-      if(subject===result.city) intent.city=subject;
+      if(regions.has(subject)) intent.destination=true;
+      else if(subject===result.city) intent.city=subject;
     }
   }
   const scoped=intent.region && intent.subject && !intent.subject.includes(intent.region);
   const photoQuery=[intent.region,intent.subject].filter(Boolean).join(' ');
   if(intent.subject && !scoped) preparePhoto?.(intent.subject,intent.subject);
   const city=intent.city;
-  const ranked=(city?[]:products).filter(p=>!scoped||[p.local,p.description].join(' ').includes(intent.region!)).filter(p=>!intent.subject||norm(p.name,category)===norm(intent.subject,category)).map(p=>{
+  const ranked=(city || intent.destination ? [] : products).filter(p=>!scoped||[p.local,p.description].join(' ').includes(intent.region!)).filter(p=>!intent.subject||norm(p.name,category)===norm(intent.subject,category)).map(p=>{
     const text=norm([p.name,p.local,p.description,...p.styles].join(' '),category);
     const hits=intent.keywords.filter(k=>text.includes(norm(k,category)));
     return {p,hits,score:blocked(text,intent,category)?0:hits.length+hits.filter(k=>norm(p.name,category)===norm(k,category)).length*10};
@@ -199,7 +199,7 @@ export async function plan(input:string,previous:Intent|null,products:Product[],
   const existing=select(direct,intent,products,[],category).slice(0,4);
 
   let sources:Source[]=[];
-  if(!existing.length && !city) {
+  if(!existing.length && !city && !intent.destination) {
     try { sources=await call('search',intent.subject?{subject:intent.subject,...(scoped?{region:intent.region}:{})}:intent.keywords); } catch { warnings.push('搜索暂不可用'); }
     if(!sources.length) warnings.push('未取得可核验的网络来源，仅展示目录或创意示意');
   }
@@ -246,17 +246,18 @@ export async function plan(input:string,previous:Intent|null,products:Product[],
       const linked=sourceId>=0;
       [exact]=select([{
         kind:linked?'web':'concept',name,sourceId,keywords:[name],
-        reason:'地标景观',
+        reason:intent.destination?'婚礼目的地':'地点介绍',
         description:recoveredIntro||name,
-        pad:{fit:'从远处观察'+name+'的整体轮廓，再走近寻找有层次的取景角度。',
-          suggestion:'先拍一张保留地标全貌的远景，再以建筑或自然景观的细节衬托双人近景。'}
       }],intent,[],sources,category);
       if(exact) trace?.(linked?'source_fallback':'pending');
     }
     if(!exact) return {intent,cards:[],warnings,question:'当前要求下没有可展示的方案，是否调整偏好或排除项？'};
     if(!exact.catalogId && normalizePlace(exact.description)===normalizePlace(name)) exact.description=recoveredIntro;
     exact.landmark={city:'',address:name};
-    if(city){
+    if(intent.destination){
+      exact.landmark.destination=true;
+      Object.assign(exact,landmarkCopy(exact));
+    } else if(city){
       exact.pad=undefined;
       exact.landmark={city:'城市',address:city};
     } else if(!exact.catalogId) Object.assign(exact,landmarkCopy(exact));

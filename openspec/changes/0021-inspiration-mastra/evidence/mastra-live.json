@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-12-21T19:30:30.017Z",
+  "model": "qwen-plus",
+  "endpoint": "fixed-beijing-compatible-mode",
+  "realCalls": 6,
+  "probes": [
+    {
+      "id": "intent-mastra-json",
+      "ok": true,
+      "latencyMs": 1905,
+      "detail": {
+        "keywords": 3,
+        "exclude": 0,
+        "preferences": 0
+      }
+    },
+    {
+      "id": "cards-mastra-json",
+      "ok": true,
+      "latencyMs": 20084,
+      "detail": {
+        "cards": 4,
+        "kinds": [
+          "concept"
+        ]
+      }
+    },
+    {
+      "id": "search-dedicated-responses",
+      "ok": true,
+      "latencyMs": 6179,
+      "detail": {
+        "httpsSources": 9,
+        "totalTokens": 256
+      }
+    },
+    {
+      "id": "model-driven-tool-calling",
+      "ok": true,
+      "latencyMs": 1630,
+      "detail": {
+        "supported": true,
+        "toolCalls": 1,
+        "finishReason": "tool-calls"
+      }
+    },
+    {
+      "id": "intent-old-transport-compare",
+      "ok": true,
+      "latencyMs": 1454,
+      "detail": {
+        "keywords": 3,
+        "totalTokens": 112
+      }
+    },
+    {
+      "id": "abort-midflight",
+      "ok": true,
+      "latencyMs": 510,
+      "detail": {
+        "aborted": true,
+        "errorName": "AbortError"
+      }
+    }
+  ],
+  "capabilities": {
+    "jsonObjectMode": true,
+    "dedicatedWebSearch": true,
+    "modelDrivenToolCalling": true,
+    "abortPropagation": true,
+    "oldTransportCompatible": true
+  },
+  "stopConditions": [
+    "schema 校验失败即停止，不重试",
+    "http 非 2xx 即停止，不切换引擎",
+    "AbortSignal 取消即停止后续付费调用",
+    "模型驱动工具不被支持时保留应用驱动只读工具编排"
+  ],
+  "note": "受控真实请求脱敏记录；密钥仅经请求头发送，不落盘。"
+}

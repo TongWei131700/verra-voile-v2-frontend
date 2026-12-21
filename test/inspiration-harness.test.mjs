@@ -44,7 +44,7 @@ for(const [label,scenario,expected,kind] of [
     assert.equal(result.cards[0].kind,kind);
     assert.deepEqual(result.cards[0].sources,kind==='web'?[source]:[]);
     assert.deepEqual(events,expected);
-    if(expected.includes('invalid_pad')) assert.equal(result.cards[0].pad,undefined);
+    if(expected.includes('invalid_pad') || !expected.includes('match')) assert.equal(result.cards[0].pad,undefined);
     else assert.ok(result.cards[0].pad);
   });
 }
@@ -292,4 +292,45 @@ test('标题重复、空介绍、清洗后无正文时单独补写，补写失�
  const bad={name:'四姑娘山',description:'四姑娘山',landmark:{},reason:'山景'};
  await ensureIntroduction(bad,intent,async()=>({description:'四姑娘山'}));
  assert.equal(bad.description,'');
+});
+
+test('国家按婚礼目的地生成，不检索地标或编造拍摄建议',async()=>{
+  for(const subject of ['加拿大','意大利']){
+    const steps=[];
+    const r=await plan(subject,null,[],async(step,data)=>{
+      steps.push(step);
+      if(step==='intent') return {subject,keywords:[subject],exclude:[],preferences:[]};
+      if(step==='search') return [];
+      assert.equal(data.intent.destination,true);
+      return {cards:[{kind:'concept',name:subject,keywords:[subject],description:subject+'的目的地婚礼',
+        reason:'目的地选择',pad:{fit:'比较湖畔与城区的交通条件',suggestion:'把仪式和晚宴安排在同一区域'}}]};
+    },'venue');
+    assert.deepEqual(steps,['intent','cards']);
+    assert.equal(r.cards[0].landmark.destination,true);
+    assert.equal(r.cards[0].pad.fit,'比较湖畔与城区的交通条件');
+  }
+});
+
+test('旧卡片与新卡片均不使用整体轮廓模板',async()=>{
+  const {landmarkCopy}=await import('../utils/landmark-copy.ts');
+  const old=landmarkCopy({name:'加拿大',description:'加拿大介绍',reason:'地标景观',
+    pad:{fit:'从远处观察加拿大的整体轮廓，再走近寻找有层次的取景角度。',suggestion:'先拍一张保留地标全貌的远景。'}});
+  assert.equal(old.pad,undefined);
+  const {result}=await replay({cards:[]});
+  assert.equal(result.cards[0].pad,undefined);
+});
+
+test('国家建议去除未核实的交通和气温，保留可行的备选安排',async()=>{
+  const {landmarkCopy}=await import('../utils/landmark-copy.ts');
+  const copy=landmarkCopy({name:'加拿大',landmark:{destination:true},description:'加拿大的婚礼。',reason:'目的地',
+    pad:{fit:'温哥华适合海边仪式。',suggestion:'乘1.5小时高铁即可抵达。气温10–18℃。请在酒店预留室内仪式空间。'}});
+  assert.equal(copy.pad?.suggestion,'请在酒店预留室内仪式空间。');
+});
+
+test('国家卡只过滤不可靠的段落，仍保留有效地区对比',async()=>{
+  const {landmarkCopy}=await import('../utils/landmark-copy.ts');
+  const copy=landmarkCopy({name:'加拿大',landmark:{destination:true},description:'加拿大婚礼',reason:'目的地',
+    pad:{fit:'温哥华的海岸与魁北克城的老街各有特色。',suggestion:'乘高铁直达。'}});
+  assert.equal(copy.pad?.fit,'温哥华的海岸与魁北克城的老街各有特色。');
+  assert.equal(copy.pad?.suggestion,'');
 });

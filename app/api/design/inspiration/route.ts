@@ -6,10 +6,10 @@ import { isCategory } from '../../../../server/design/catalog';
 import { candidates, normalizeName } from '../../../../utils/inspiration';
 import { sectionConfigs } from '../../../listing/section-config';
 
-// 公开可用性探测：仅返回开关与灰度名单，不含密钥与内部配置。
+// 公开可用性探测：仅返回开关、灰度名单与流式开关，不含密钥与内部配置。
 export async function GET() {
   const enabled = inspirationAvailable();
-  return Response.json({ enabled, categories: enabled ? enabledCategories() : [] });
+  return Response.json({ enabled, categories: enabled ? enabledCategories() : [], streaming: enabled && process.env.INSPIRATION_STREAMING === 'true' });
 }
 
 export async function POST(request: Request) {
@@ -29,7 +29,9 @@ export async function POST(request: Request) {
   const category: keyof typeof sectionConfigs = body.category;
   const input = body.input.trim();
   if (enabledCategories().includes(category) && body.requestId && ['qwen','mock'].includes(process.env.INSPIRATION_MODE ?? '')) {
-    return recommend(request, input, body.requestId, body.contextId ?? null, category);
+    // 流式仅在服务端启用且客户端显式协商 text/event-stream 时生效，默认保持 JSON。
+    const stream = process.env.INSPIRATION_STREAMING === 'true' && !!request.headers.get('accept')?.includes('text/event-stream');
+    return recommend(request, input, body.requestId, body.contextId ?? null, category, stream);
   }
   const catalog = await readCatalog(category);
   const known = new Set([

@@ -2,8 +2,8 @@ import type { Venue } from '../plan-storage';
 import { groups, descriptions, ideaImage } from '../mock/options';
 import { ChapelInfo, DetailSkeleton, Gallery, useChapel } from './chapel-info';
 import { useLayoutEffect, useRef } from 'react';
-export default function DesignDetail({ inspiration = false, pad, sources, landmark, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
-  inspiration?: boolean; endpoint?: `/${string}`; chapelSlug?: string;
+export default function DesignDetail({ readOnly, inspiration = false, pad, sources, landmark, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
+  readOnly?: boolean; inspiration?: boolean; endpoint?: `/${string}`; chapelSlug?: string;
   name: string;
   image: string;
   sources?: {url:string;title:string}[];
@@ -26,7 +26,7 @@ export default function DesignDetail({ inspiration = false, pad, sources, landma
   }, []);
 
   return (
-    <dialog style={inspiration ? {height:'70dvh'} : chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby={inspiration ? 'detail-label' : 'detail-name'}
+    <dialog style={inspiration ? {height:'70dvh'} : chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby={inspiration && label ? "detail-label" : "detail-name"}
       onClose={event => { event.stopPropagation(); onClose(); }}
       onCancel={event => event.stopPropagation()}
       onClick={event => {
@@ -44,7 +44,7 @@ export default function DesignDetail({ inspiration = false, pad, sources, landma
       </div>}
       <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6">
       <div className="px-6 pt-5 lg:px-8 lg:pt-10">
-        <p id="detail-label" className="pr-10 text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
+        {label && <p id="detail-label" className="pr-10 text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>}
         {!chapelSlug && <h2 id="detail-name" className="mt-1 text-2xl font-semibold wrap-anywhere">{name}</h2>}
         {!chapelSlug && description && <p className="mt-3 text-[15px] leading-7 text-slate-600">{description}</p>}
         {sources?.map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer"
@@ -55,12 +55,13 @@ export default function DesignDetail({ inspiration = false, pad, sources, landma
             {landmark.license && <a className="ml-2 underline" href={landmark.license} target="_blank" rel="noreferrer">图片许可</a>}
           </p>}
           <ChapelInfo name={name} data={{
-            city:landmark.city,address:landmark.address,source:'',description,feature:'地标',
-            photos:image?[image]:[],map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,landmark.city,landmark.address].join(' ')),
+            heading:landmark.destination?'目的地婚礼建议':undefined,
+            city:landmark.destination?null:landmark.city,address:landmark.destination?null:landmark.address,source:'',description,feature:'地标',
+            photos:landmark.destination ? [] : image?[image]:[],map:landmark.destination?null:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,landmark.city,landmark.address].join(' ')),
             groups:pad?[
-              {title:'景观与视野',subtitle:'',items:[pad.fit]},
-              {title:'取景与布置',subtitle:'',items:[pad.suggestion]},
-            ]:[]
+              {title:landmark.destination?'地区选择':'景观与视野',subtitle:'',items:[pad.fit]},
+              {title:landmark.destination?'行程安排':'取景与布置',subtitle:'',items:[pad.suggestion]},
+            ].filter(group => group.items[0]):[]
           }}/>
         </>}
         {inspiration && !landmark && pad && <dl className="mt-5 space-y-4 border-t border-neutral-200 pt-4">
@@ -90,8 +91,8 @@ export default function DesignDetail({ inspiration = false, pad, sources, landma
       <div className={'sticky bottom-0 bg-white lg:static lg:ml-auto lg:px-8 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]' + (inspiration && !image ? '' : ' lg:w-1/2')}>
         <button disabled={error === 404 && !added} className={'disabled:opacity-40 h-12 w-full rounded-full text-base font-semibold focus-visible:outline-2 focus-visible:outline-slate-500 ' +
           (added ? 'bg-[#f5f6f8] text-[#181b21] active:bg-[#e9ebef]' : 'bg-black text-white active:bg-neutral-800')}
-          onClick={() => { ref.current?.close(); onToggle(); }}>
-          {added ? '取消' : '加入'}
+          onClick={() => { ref.current?.close(); if (!readOnly) onToggle(); }}>
+          {readOnly ? '关闭' : added ? '取消' : '加入'}
         </button>
       </div>
     </dialog>

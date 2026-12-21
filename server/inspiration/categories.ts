@@ -61,8 +61,8 @@ export function inspirationConfig(category: Category): InspirationConfig {
 }
 
 // 灰度名单仅服务端裁决；未配置或配置为空时默认七板块全开，非法板块名忽略。
-export function enabledCategories(): Category[] {
-  const raw = process.env.INSPIRATION_CATEGORIES;
+export function enabledCategories(env: Record<string, string | undefined> = process.env): Category[] {
+  const raw = env.INSPIRATION_CATEGORIES;
   if (!raw || !raw.trim()) return [...categoryKeys];
   const picked = raw.split(',').map(value => value.trim()).filter((value): value is Category =>
     (categoryKeys as readonly string[]).includes(value));

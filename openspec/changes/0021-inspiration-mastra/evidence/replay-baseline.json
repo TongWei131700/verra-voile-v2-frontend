@@ -1,0 +1,709 @@
+{
+  "generatedAt": "2026-12-21T19:22:24.211Z",
+  "node": "v24.18.0",
+  "note": "当前工作树离线回放基准（脱敏）；success 表示回放断言全部通过，含预期失败场景。",
+  "aggregate": {
+    "scenarios": 15,
+    "successRate": 1,
+    "avgCalls": 2.1333333333333333,
+    "p95Ms": 9
+  },
+  "scenarios": [
+    {
+      "id": "venue-canada",
+      "category": "venue",
+      "input": "加拿大",
+      "durationMs": 9,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "match"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "加拿大"
+          ],
+          "exclude": [],
+          "preferences": [],
+          "region": "加拿大",
+          "subject": "加拿大",
+          "destination": true
+        },
+        "cards": [
+          {
+            "id": "idea-6930e3f7dd59ab4d2f00e770",
+            "category": "venue",
+            "landmark": {
+              "city": "",
+              "address": "加拿大",
+              "destination": true
+            },
+            "pad": {
+              "fit": "温哥华适合海边仪式，魁北克城适合老城氛围。",
+              "suggestion": "把仪式和晚宴安排在同一区域，预留室内备选。"
+            },
+            "kind": "concept",
+            "name": "加拿大",
+            "description": "加拿大的目的地婚礼，湖岸与老城各有氛围。",
+            "keywords": [
+              "加拿大"
+            ],
+            "reason": "目的地选择",
+            "sources": [],
+            "catalogId": null,
+            "image": "/home/hero/cover-destination.jpg",
+            "illustrative": true
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "venue-hangzhou",
+      "category": "venue",
+      "input": "杭州",
+      "durationMs": 2,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "match"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "杭州"
+          ],
+          "exclude": [],
+          "preferences": [],
+          "subject": "杭州",
+          "city": "杭州"
+        },
+        "cards": [
+          {
+            "id": "idea-a8027f71a8e38bcb912f7c24",
+            "category": "venue",
+            "landmark": {
+              "city": "城市",
+              "address": "杭州"
+            },
+            "kind": "concept",
+            "name": "杭州",
+            "description": "杭州地处钱塘江下游，西湖与群山环抱城区，茶山与湿地交织，四季分明，人文古迹密集。",
+            "keywords": [
+              "杭州"
+            ],
+            "reason": "城市特色",
+            "sources": [],
+            "catalogId": null,
+            "image": "/home/hero/cover-destination.jpg",
+            "illustrative": true
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "venue-tokyo-tower",
+      "category": "venue",
+      "input": "想在东京塔下举办婚礼",
+      "durationMs": 1,
+      "calls": 3,
+      "steps": [
+        "intent",
+        "search",
+        "cards"
+      ],
+      "trace": [
+        "match"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "东京塔"
+          ],
+          "exclude": [],
+          "preferences": [
+            "塔下举办"
+          ],
+          "subject": "东京塔"
+        },
+        "cards": [
+          {
+            "id": "idea-56e1c98561ce099c66570457",
+            "category": "venue",
+            "landmark": {
+              "city": "",
+              "address": "东京塔"
+            },
+            "pad": {
+              "fit": "塔身红白钢结构与周边绿地形成层次。",
+              "suggestion": "仪式安排在塔下绿地，晚宴衔接港区室内场地。"
+            },
+            "kind": "web",
+            "name": "东京塔",
+            "description": "东京塔位于港区芝公园，红白相间的自立式铁塔，夜间点亮时与城市天际线相映。",
+            "keywords": [
+              "东京塔"
+            ],
+            "reason": "城市地标景观",
+            "sources": [
+              {
+                "title": "东京塔官网",
+                "url": "https://www.tokyotower.co.jp/"
+              }
+            ],
+            "catalogId": null,
+            "image": "/home/hero/cover-destination.jpg",
+            "illustrative": true
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "venue-harbin-ice",
+      "category": "venue",
+      "input": "哈尔滨冰雪大世界",
+      "durationMs": 1,
+      "calls": 3,
+      "steps": [
+        "intent",
+        "search",
+        "cards"
+      ],
+      "trace": [
+        "match"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "哈尔滨冰雪大世界"
+          ],
+          "exclude": [],
+          "preferences": [],
+          "subject": "哈尔滨冰雪大世界"
+        },
+        "cards": [
+          {
+            "id": "idea-03bf9611a69217ca6cfea285",
+            "category": "venue",
+            "landmark": {
+              "city": "",
+              "address": "哈尔滨冰雪大世界"
+            },
+            "pad": {
+              "fit": "冰灯映照的仪式区。",
+              "suggestion": "蓝调时刻入场。"
+            },
+            "kind": "web",
+            "name": "哈尔滨冰雪大世界",
+            "description": "冬日冰雕在夜间点亮。",
+            "keywords": [
+              "哈尔滨冰雪大世界"
+            ],
+            "reason": "冰雪景观",
+            "sources": [
+              {
+                "title": "哈尔滨冰雪大世界官网",
+                "url": "https://ice.hrbicesnow.com/"
+              }
+            ],
+            "catalogId": null,
+            "image": "/home/hero/cover-destination.jpg",
+            "illustrative": true
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "venue-catalog-sufficient",
+      "category": "venue",
+      "input": "城堡婚礼",
+      "durationMs": 1,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_pad",
+        "invalid_pad",
+        "invalid_pad"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "城堡"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "v-c1",
+            "category": "venue",
+            "kind": "catalog",
+            "name": "城堡仪式堂",
+            "description": "欧式城堡仪式堂",
+            "keywords": [
+              "城堡"
+            ],
+            "reason": "匹配城堡",
+            "sources": [],
+            "catalogId": "v-c1",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          },
+          {
+            "id": "v-c2",
+            "category": "venue",
+            "kind": "catalog",
+            "name": "城堡庄园晚宴",
+            "description": "城堡庄园晚宴厅",
+            "keywords": [
+              "城堡"
+            ],
+            "reason": "匹配城堡",
+            "sources": [],
+            "catalogId": "v-c2",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          },
+          {
+            "id": "v-c3",
+            "category": "venue",
+            "kind": "catalog",
+            "name": "城堡草坪仪式",
+            "description": "城堡外草坪仪式区",
+            "keywords": [
+              "城堡"
+            ],
+            "reason": "匹配城堡",
+            "sources": [],
+            "catalogId": "v-c3",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "venue-ambiguous",
+      "category": "venue",
+      "input": "想去那个古城",
+      "durationMs": 0,
+      "calls": 1,
+      "steps": [
+        "intent"
+      ],
+      "trace": [
+        "clarify_place"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [],
+          "exclude": [],
+          "preferences": [],
+          "alternatives": [
+            "丽江",
+            "丽江古城",
+            "大理古城"
+          ],
+          "candidate": "丽江",
+          "question": "你指的是的「丽江」吗？"
+        },
+        "cards": [],
+        "warnings": [],
+        "question": "你指的是的哪个地方？也可以直接输入正确地名。"
+      }
+    },
+    {
+      "id": "cross-flowers",
+      "category": "flowers",
+      "input": "天鹅湖",
+      "durationMs": 1,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_product"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "天鹅湖"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "f-swan",
+            "category": "flowers",
+            "kind": "catalog",
+            "name": "天鹅湖",
+            "description": "白色花艺组合",
+            "keywords": [
+              "天鹅湖"
+            ],
+            "reason": "匹配天鹅湖",
+            "sources": [],
+            "catalogId": "f-swan",
+            "image": "/design/flower-aisle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "cross-venue",
+      "category": "venue",
+      "input": "天鹅湖",
+      "durationMs": 0,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_product",
+        "match"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "天鹅湖"
+          ],
+          "exclude": [],
+          "preferences": [],
+          "subject": "天鹅湖"
+        },
+        "cards": [
+          {
+            "id": "v-swan",
+            "category": "venue",
+            "landmark": {
+              "city": "",
+              "address": "天鹅湖"
+            },
+            "kind": "catalog",
+            "name": "天鹅湖",
+            "description": "湖畔仪式场地",
+            "keywords": [
+              "天鹅湖"
+            ],
+            "reason": "匹配天鹅湖",
+            "sources": [],
+            "catalogId": "v-swan",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "flowers-legacy-multiturn",
+      "category": "flowers",
+      "input": "想要白色多一些",
+      "durationMs": 1,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_pad"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "白色",
+            "紫藤"
+          ],
+          "exclude": [
+            "玫瑰"
+          ],
+          "preferences": [
+            "白色多一些"
+          ]
+        },
+        "cards": [
+          {
+            "id": "f-wisteria",
+            "category": "flowers",
+            "kind": "catalog",
+            "name": "紫藤花瀑布",
+            "description": "白色紫藤垂坠花艺",
+            "keywords": [
+              "白色",
+              "紫藤"
+            ],
+            "reason": "匹配白色、紫藤",
+            "sources": [],
+            "catalogId": "f-wisteria",
+            "image": "/design/flower-aisle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "flowers-exclusion",
+      "category": "flowers",
+      "input": "绣球桌花，不要玫瑰",
+      "durationMs": 1,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_pad",
+        "blocked"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "绣球"
+          ],
+          "exclude": [
+            "玫瑰"
+          ],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "f-hydrangea",
+            "category": "flowers",
+            "kind": "catalog",
+            "name": "绣球桌花",
+            "description": "绣球桌花组合",
+            "keywords": [
+              "绣球"
+            ],
+            "reason": "匹配绣球",
+            "sources": [],
+            "catalogId": "f-hydrangea",
+            "image": "/design/flower-aisle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "wedding-team-catalog",
+      "category": "wedding-team",
+      "input": "私密目的地婚礼团队",
+      "durationMs": 0,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_pad"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "私密",
+            "目的地"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "wt-1",
+            "category": "wedding-team",
+            "kind": "catalog",
+            "name": "私密目的地团队",
+            "description": "小型目的地婚礼策划团队",
+            "keywords": [
+              "私密",
+              "目的地"
+            ],
+            "reason": "匹配私密、目的地",
+            "sources": [],
+            "catalogId": "wt-1",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    },
+    {
+      "id": "dresses-bad-json",
+      "category": "dresses",
+      "input": "鱼尾蕾丝婚纱",
+      "durationMs": 7,
+      "calls": 1,
+      "steps": [
+        "intent"
+      ],
+      "trace": [],
+      "success": true,
+      "result": {
+        "error": "schema"
+      }
+    },
+    {
+      "id": "photography-bad-source",
+      "category": "photography",
+      "input": "纪实风格",
+      "durationMs": 1,
+      "calls": 3,
+      "steps": [
+        "intent",
+        "search",
+        "cards"
+      ],
+      "trace": [
+        "invalid_source"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "纪实"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [],
+        "warnings": [],
+        "question": "喜欢哪种拍摄风格，比如纪实、自然光或复古胶片？"
+      }
+    },
+    {
+      "id": "wine-search-down",
+      "category": "wine",
+      "input": "香槟",
+      "durationMs": 1,
+      "calls": 3,
+      "steps": [
+        "intent",
+        "search",
+        "cards"
+      ],
+      "trace": [],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "香槟"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "idea-904ce8174413163d02405ff5",
+            "category": "wine",
+            "pad": {
+              "fit": "适合开场祝酒。",
+              "suggestion": "仪式后集中祝酒。",
+              "check": "确认酒量"
+            },
+            "kind": "concept",
+            "name": "香槟祝酒",
+            "description": "香槟祝酒环节",
+            "keywords": [
+              "香槟"
+            ],
+            "reason": "婚宴祝酒",
+            "sources": [],
+            "catalogId": null,
+            "image": "/home/hero/cover-wine-dining.jpg",
+            "illustrative": true
+          }
+        ],
+        "warnings": [
+          "搜索暂不可用",
+          "未取得可核验的网络来源，仅展示目录或创意示意"
+        ],
+        "question": null
+      }
+    },
+    {
+      "id": "travel-photo-catalog",
+      "category": "travel-photo",
+      "input": "湖畔旅拍",
+      "durationMs": 0,
+      "calls": 2,
+      "steps": [
+        "intent",
+        "cards"
+      ],
+      "trace": [
+        "invalid_pad"
+      ],
+      "success": true,
+      "result": {
+        "intent": {
+          "keywords": [
+            "湖畔"
+          ],
+          "exclude": [],
+          "preferences": []
+        },
+        "cards": [
+          {
+            "id": "tp-1",
+            "category": "travel-photo",
+            "kind": "catalog",
+            "name": "湖畔取景",
+            "description": "湖畔自然光取景",
+            "keywords": [
+              "湖畔"
+            ],
+            "reason": "匹配湖畔",
+            "sources": [],
+            "catalogId": "tp-1",
+            "image": "/home/styles/castle.jpg",
+            "illustrative": false
+          }
+        ],
+        "warnings": [],
+        "question": null
+      }
+    }
+  ]
+}

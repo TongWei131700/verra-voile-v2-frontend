@@ -78,7 +78,7 @@ test('千问 -1 不限量仍计数，0 禁用，正数并发限额有效', async
   t.after(()=>{process.env=saved;});
   process.env.QWEN_BASE_URL='https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1';
   process.env.DASHSCOPE_API_KEY='test';
-  const network=t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:'{}'}}]}));
+  const network=t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'{"keywords":[],"exclude":[],"preferences":[]}'}}]}));
   const call=provider(new AbortController().signal,'budget-test');
   const spend=()=>call('intent',{});
   process.env.QWEN_DAILY_CALL_LIMIT='0';

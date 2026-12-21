@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // Next 16 exports 不暴露 next/headers；服务级单测映射到可控 Cookie 替身。
+    if (specifier === 'next/headers') {
+      return { url: new URL('./next-headers-stub.mjs', import.meta.url).href, format: 'module', shortCircuit: true };
+    }
     try {
       return nextResolve(specifier, context);
     } catch (error) {

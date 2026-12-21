@@ -1330,3 +1330,86 @@ test('灵感接口同源校验支持代理 HTTPS 与本地 HTTP，拒绝跨域�
     expect(await post('', 'https')).toBe(403);
   } finally { await local.close(); }
 });
+
+test('生成选项跨页面打开同一份 Pad：设计卡、全部设计要素、我的方案', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(3500);
+  try {
+    await page.goto(server.url + '/');
+    await page.evaluate(() => {
+      const card = { id:'idea-ice', name:'冰雪婚礼', category:'venue', kind:'web', keywords:['雪景'],
+        image:'', description:'冰雕环绕的仪式区', reason:'喜欢雪景',
+        pad:{fit:'冰灯映照',suggestion:'蓝调时刻入场',check:'确认开放时间'},
+        sources:[{title:'冰雪介绍',url:'https://example.org/ice'}] };
+      localStorage.setItem('verra.design.catalog.venue.plan',JSON.stringify([[],[],[],[card.name]]));
+      localStorage.setItem('vv.inspiration.venue.name.'+card.name,card.id);
+      localStorage.setItem('vv.inspiration.venue.card.'+card.id,JSON.stringify(card));
+    });
+    const check = async root => {
+      await root.getByRole('button',{name:/冰雪婚礼/}).filter({hasText:'冰雪婚礼'}).first().click();
+      const pad = page.locator('dialog[open]').filter({hasText:'冰雕环绕的仪式区'}).last();
+      for (const text of ['冰灯映照','蓝调时刻入场','确认开放时间','冰雪介绍']) await pad.getByText(text,{exact:false}).waitFor();
+      await pad.getByLabel('关闭详情').click();
+    };
+    await page.goto(server.url + '/design?category=venue');
+    await check(page.locator('[data-plan-row]'));
+    await page.getByRole('button',{name:'全部设计要素'}).click();
+    await check(page.getByRole('dialog',{name:'全部设计要素'}));
+    await page.goto(server.url + '/?tab=plans');
+    await check(page);
+    await page.evaluate(() => {
+      const key = 'vv.inspiration.venue.card.idea-ice';
+      const card = JSON.parse(localStorage.getItem(key));
+      card.landmark = { city:'哈尔滨', address:'哈尔滨冰雪大世界' };
+      localStorage.setItem(key, JSON.stringify(card));
+    });
+    await page.goto(server.url + '/order?category=venue');
+    await page.getByRole('button',{name:/冰雪婚礼/}).first().click();
+    const detail = page.locator('dialog[open]');
+    await detail.getByText('哈尔滨冰雪大世界',{exact:true}).waitFor();
+    await detail.getByText('蓝调时刻入场').waitFor();
+  } finally { await page.close(); }
+});
+
+test('设计页直接输入场地想法调用模型，生成中扫光，完成后仅显示简洁卡片', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(3500);
+  try {
+    await page.route('**/api/design/inspiration', async route => {
+      if (route.request().method() === 'GET') return route.fulfill({json:{enabled:true,categories:['venue']}});
+      if (!route.request().postDataJSON().requestId) return route.fulfill({json:{count:0}});
+      await new Promise(resolve => setTimeout(resolve,500));
+      await route.fulfill({json:{mode:'qwen',intent:{keywords:['雪景'],exclude:[]},cards:['冰湖','雪松'].map(name =>
+        ({id:name,name,category:'venue',kind:'concept',description:'雪景仪式',reason:'冬季',keywords:[],illustrative:true}))}});
+    });
+    await page.goto(server.url+'/design?category=venue&style=meadow');
+    const field=page.getByLabel('自定义环节');
+    await field.fill('想去雪地办婚礼');
+    await field.evaluate(el=>el.form.requestSubmit());
+    await page.locator('[data-card-skeleton]').waitFor();
+    const cards=page.locator('.inspiration-option');
+    await cards.nth(1).waitFor();
+    expect(await cards.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).animationDelay))).toEqual(['0s','0.08s']);
+    expect(await page.locator('[data-tag-sheet]').innerText()).not.toMatch(/想去雪地办婚礼|千问|我理解的婚礼需求/);
+  } finally { await page.close(); }
+});
+
+test('旧加拿大卡片不再展示示意图、单体场地模板或虚假街址',async()=>{
+  const page=await browser.newPage({viewport:{width:515,height:805}});
+  try {
+    await page.goto(server.url+'/');
+    await page.evaluate(()=>{
+      const card={id:'ca',name:'加拿大',category:'venue',illustrative:true,reason:'地标景观',description:'目的地介绍',
+        landmark:{address:'加拿大',city:''},pad:{fit:'从远处观察加拿大的整体轮廓',suggestion:'保留地标全貌的远景'}};
+      localStorage.setItem('vv.inspiration.venue.card.ca',JSON.stringify(card));
+      localStorage.setItem('vv.inspiration.venue.name.加拿大','ca');
+      localStorage.setItem('verra.design.catalog.venue.plan',JSON.stringify([[],[],[],['加拿大']]));
+    });
+    await page.goto(server.url+'/?tab=plans');
+    await page.getByRole('button',{name:/加拿大/}).first().click();
+    const detail=page.locator('dialog[open]');
+    await detail.getByText('目的地介绍').waitFor();
+    expect(await detail.innerText()).not.toMatch(/示意图|场地特色|整体轮廓|地标全貌|地点/);
+    expect(await detail.locator('#detail-label').count()).toBe(0);
+  } finally {await page.close();}
+});

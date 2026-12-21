@@ -29,7 +29,7 @@ export function rememberCards(category: string, cards: CardSnapshot[], names: st
   }
 }
 
-export function savedCard(category: string, name: string): string | null {
+export function savedCardSnapshot(category: string, name: string) {
   try {
     let id = localStorage.getItem(snapshotKey(category, 'name', name));
     if (!id && category === 'flowers') {
@@ -42,8 +42,15 @@ export function savedCard(category: string, name: string): string | null {
     }
     if (id) {
       const saved = JSON.parse(localStorage.getItem(snapshotKey(category, 'card', id)) ?? 'null');
-      return saved?.illustrative ? moduleCover(category) ?? null : saved?.image ?? null;
+      if (saved && saved.name === name && (!saved.category || saved.category === category)) {
+        return saved as Awaited<ReturnType<typeof import('../server/inspiration/plan').plan>>['cards'][number];
+      }
     }
   } catch {}
   return null;
+}
+
+export function savedCard(category: string, name: string): string | null {
+  const saved = savedCardSnapshot(category, name);
+  return saved?.illustrative ? moduleCover(category) ?? null : saved?.image ?? null;
 }

@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-12-21T19:47:39.505Z",
+  "model": "qwen-plus",
+  "samples": 5,
+  "realCalls": 10,
+  "old": {
+    "mean": 1339,
+    "p95": 1836,
+    "max": 1836
+  },
+  "mastra": {
+    "mean": 1259,
+    "p95": 1539,
+    "max": 1539
+  },
+  "overhead": {
+    "mean": -80,
+    "p95": 335,
+    "max": 335
+  },
+  "successRate": {
+    "old": 1,
+    "mastra": 1
+  },
+  "note": "同 prompt intent 单次外调对照；请求级 P95 增幅需结合 cards/search 总耗时评估（见 metrics.md）。脱敏，不含密钥。",
+  "pairs": [
+    {
+      "i": 0,
+      "oldMs": 1836,
+      "oldOk": true,
+      "oldTokens": 112,
+      "newMs": 1224,
+      "newOk": true,
+      "overheadMs": -612
+    },
+    {
+      "i": 1,
+      "oldMs": 1144,
+      "oldOk": true,
+      "oldTokens": 114,
+      "newMs": 1220,
+      "newOk": true,
+      "overheadMs": 76
+    },
+    {
+      "i": 2,
+      "oldMs": 1174,
+      "oldOk": true,
+      "oldTokens": 114,
+      "newMs": 1162,
+      "newOk": true,
+      "overheadMs": -12
+    },
+    {
+      "i": 3,
+      "oldMs": 1338,
+      "oldOk": true,
+      "oldTokens": 112,
+      "newMs": 1151,
+      "newOk": true,
+      "overheadMs": -187
+    },
+    {
+      "i": 4,
+      "oldMs": 1204,
+      "oldOk": true,
+      "oldTokens": 112,
+      "newMs": 1539,
+      "newOk": true,
+      "overheadMs": 335
+    }
+  ]
+}

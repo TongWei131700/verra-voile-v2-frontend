@@ -1,7 +1,6 @@
 'use client';
 
 import { savedInspiration } from './components/inspiration-cards';
-import { submitInspiration } from './submit-inspiration';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import LocalVideo, { videoPrefix, videoStore } from './components/local-video';
@@ -39,7 +38,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   const suggestions = chapel?.suggestions ?? [];
   const router = useRouter();
   const [meadowIds, setLocationIds] = useState<string[]>([]);
-  const [inspiration, setInspiration] = useState<{ id: string; group: number; value: string; image: string } | null>(null);
+  const [inspiration, setInspiration] = useState<{ snapshot?: ReturnType<typeof savedInspiration>; id: string; group: number; value: string; image: string } | null>(null);
   const [idea, setIdea] = useState<{ value: string; group: number } | null>(null);
   const [detail, setDetail] = useState<typeof meadows[number] | null>(null);
   const locations = chapel ? chapels : meadowIds.flatMap(id => meadows.filter(place => place.id === id));
@@ -67,9 +66,11 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   const orderKey = (chapel?.storageKey ?? meadowKey) + '.order';
   const [order, setOrder] = useState<string[]>([]);
   const defaultImage = moduleCover(chapel?.category ?? 'venue');
-  const elements = plan.flatMap((items, group) => items.map(value => ({
-    id: group + ':' + value, value, group, image: (chapel?.category && savedInspiration(chapel.category, value)) || (defaultImage ?? imageFor(value, group)),
-  }))).reverse();
+  const elements: NonNullable<typeof inspiration>[] = plan.flatMap((items, group) => items.map(value => {
+    const snapshot = savedInspiration(chapel?.category ?? 'venue', value);
+    return { id: group + ':' + value, value, group, snapshot,
+      image: snapshot?.image || (defaultImage ?? imageFor(value, group)) };
+  })).reverse();
   for (const location of locations) elements.push({ id: 'venue:' + location.id, value: location.name, group: -1, image: location.image });
   const rank = new Map(order.map((id, i) => [id, i]));
   const selected = elements.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
@@ -471,18 +472,12 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           const field = input.current;
           const value = [field?.value.trim(), ...videos.keys()].filter(Boolean).join('\n');
           if (!field || !value) return field?.focus();
-          if (process.env.NODE_ENV === 'development' && chapel?.category === 'flowers' && field.value.trim()) {
-            setSubmitted({ ...parseIdeas([...videos.keys()].join('\n')), input: field.value.trim() });
-          } else {
-            void submitInspiration(chapel?.category ?? 'venue', field.value.trim());
-            setSubmitted(parseIdeas(value));
-          }
+          setSubmitted({ ...parseIdeas([...videos.keys()].join('\n')), input: field.value.trim() });
           field.value = '';
           field.style.height = '';
           field.blur();
         }}>
         <button type="button" aria-label="上传文案或视频" title="上传文案或视频" className="px-1 text-2xl" onClick={() => picker.current?.click()}>＋</button>
-        {process.env.NODE_ENV === 'development' && chapel?.category === 'flowers' && <small className="max-w-24 text-xs text-slate-500">千问处理文字，可能联网</small>}
         <textarea ref={input} aria-label="自定义环节"
           onMouseDown={event => {
             // 空白入口由弹层接管焦点，避免先唤起底层键盘再切换输入框。
@@ -547,7 +542,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </div>
     </dialog>
     {inspiration && <DesignDetail inspiration added name={inspiration.value} image={inspiration.image}
-      hint={inspiration.value} label="您的灵感" description=""
+      hint={inspiration.value} label="您的灵感" description="" {...inspiration.snapshot}
       onClose={() => setInspiration(null)} onToggle={() => removeSelected(inspiration)} />}
     {idea && <OptionDetail value={idea.value} added={!!addedIdea} onClose={() => setIdea(null)}
       onToggle={() => {
@@ -574,9 +569,15 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </div>
       {sheet === '全部设计要素' ? <ol className="grid gap-2">
         {selected.map((item, index) => <li key={item.id} className="flex items-center gap-3 rounded-xl bg-white p-2">
+          {item.snapshot ? <button type="button" aria-haspopup="dialog" onClick={() => setInspiration(item)}
+            className="flex min-w-0 flex-1 items-center gap-3 text-left">
+            <img src={item.image} alt="" className="size-14 rounded-lg object-cover"/>
+            <span className="break-words">{item.value}</span>
+          </button> : <>
           {item.value.startsWith(videoPrefix) ? <LocalVideo controls source={key + item.value} className="w-1/3 rounded-lg bg-black" /> :
             <img src={item.image} alt="" className="size-14 rounded-lg object-cover"/>}
           <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{item.value}</span>
+          </>}
           {index > 0 && <button className="p-2 text-xs text-teal-800" onClick={() => {
             promote(item.id);
             dialog.current?.close();

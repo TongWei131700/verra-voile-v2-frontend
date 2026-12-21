@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
+import { parseEnv, promisify } from 'node:util';
 import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { migrate } from '../db/migrate.mjs';
@@ -76,7 +76,14 @@ try {
     await pool.end();
   }
   const env = { ...process.env, DATABASE_URL: databaseUrl, APP_ORIGIN: '', VERRA_TEST_DATABASE: preview ? '' : 'isolated' };
-  if (preview && env.ADMIN_PASSWORD) env.ADMIN_DATABASE_URL = databaseUrl;
+  // next start 不加载开发环境文件。只给本地预览传入灵感配置，写入当前隔离库。
+  if (preview && existsSync('.env.development.local')) {
+    const local = parseEnv(await readFile('.env.development.local', 'utf8'));
+    for (const [key, value] of Object.entries(local)) {
+      if (/^(DASHSCOPE_API_KEY$|QWEN_|INSPIRATION_)/.test(key)) env[key] ??= value;
+    }
+  }
+  if (preview && (env.ADMIN_PASSWORD || env.INSPIRATION_MODE)) env.ADMIN_DATABASE_URL = databaseUrl;
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
   if (persistent && process.argv.includes('--check')) {

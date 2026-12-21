@@ -68,7 +68,7 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
   const [receipt, setReceipt] = useState('');
   const panel = useRef<HTMLDialogElement>(null);
   const feed = useRef<HTMLDivElement>(null);
-  const [pending, setPending] = useState<typeof initial | null>(initial.tags.length || initial.removed.size ? initial : null);
+  const [pending, setPending] = useState<typeof initial | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [hint, setHint] = useState('');
@@ -76,13 +76,27 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState('');
   // 选项卡按服务端可用性展示：探测失败或关闭时静默降级本地规则标签。
-  const [availability, setAvailability] = useState<{ enabled: boolean; categories: string[] }>({ enabled: false, categories: [] });
+  const queuedForm = useRef<HTMLFormElement | null>(null);
+  const [availability, setAvailability] = useState<{ enabled: boolean; categories: string[] }>();
   useEffect(() => {
     let alive = true;
-    probeAvailability().then(data => { if (alive) setAvailability(data); });
+    probeAvailability().then(data => {
+      if (!alive) return;
+      setAvailability(data);
+      const fallback = initial.input && !(data.enabled && data.categories.includes(category));
+      if (fallback && data.enabled) void submitInspiration(category, initial.input);
+      const parsed = fallback ? parseIdeas([initial.input, ...initial.tags].join('\n')) : initial;
+      if (parsed.tags.length || parsed.removed.size || fallback) setPending(parsed);
+    });
     return () => { alive = false; };
-  }, []);
-  const inspired = availability.enabled && availability.categories.includes(category);
+  }, [category, initial]);
+  useEffect(() => {
+    if (!availability || !queuedForm.current) return;
+    const form = queuedForm.current;
+    queuedForm.current = null;
+    form.requestSubmit();
+  }, [availability]);
+  const inspired = availability?.enabled && availability.categories.includes(category);
   const local = (text:string) => setPending(parseIdeas(text));
   const agent = useInspiration(category as Category, inspired ? initial.input : '', local);
   const [closing, setClosing] = useState(false);
@@ -233,11 +247,14 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
           </p> : <p className="mt-4 text-sm text-neutral-500">{hint || '点选标签调整选择，或继续输入想法，追加新标签。'}</p>}
       </div>
       <footer className="shrink-0 space-y-3 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] lg:mx-auto lg:w-full lg:max-w-[740px] lg:px-0 lg:pb-8">
-        {inspired && <p className="text-xs text-slate-500">发送后由千问处理文字，可能联网搜索。请勿填写个人信息。</p>}
         <form className="flex items-center gap-2 rounded-3xl bg-white p-1.5 pl-4 ring-1 ring-black/10 focus-within:ring-neutral-500"
           onSubmit={event => {
             event.preventDefault();
             if (!draft.trim() || saving || pending) return;
+            if (!availability) {
+              queuedForm.current = event.currentTarget;
+              return;
+            }
             if (inspired) {
               if (!agent.loading) { void agent.send(draft.trim(),chosen); setDraft(''); }
               return;
@@ -252,7 +269,7 @@ export default function TagSheet({ category, initial, existing, close, confirm, 
             setDraft('');
             event.currentTarget.querySelector('input')?.focus({preventScroll:true});
           }}>
-          <input aria-label="继续补充灵感" placeholder={tags.length ? "继续说说你的想法…" : placeholder ?? "写下你的婚礼想法"} enterKeyHint="send" maxLength={2000}
+          <input aria-label="继续补充灵感" placeholder={tags.length || agent.cards.length ? "继续说说你的想法…" : placeholder ?? "写下你的婚礼想法"} enterKeyHint="send" maxLength={2000}
             disabled={saving} value={draft} onChange={event => setDraft(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }}
             className="min-w-0 flex-1 text-base outline-none"/>

@@ -170,7 +170,7 @@ html:has(#home) body {
 }
 
 @keyframes inspiration-enter {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(14px) scale(.95); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -184,6 +184,6 @@ html:has(#home) body {
   }
 
   .inspiration-option {
-    animation: inspiration-enter 280ms ease-out;
+    animation: inspiration-enter 420ms cubic-bezier(.22,.74,.3,1) backwards;
   }
 }

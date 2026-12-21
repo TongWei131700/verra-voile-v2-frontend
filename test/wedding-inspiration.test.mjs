@@ -179,7 +179,7 @@ test('明确地标在来源标题缺失或模型引用无效时仍展示地标�
    assert.deepEqual(result.cards.map(c=>c.name),[name]);
    assert.equal(result.cards[0].kind,'concept');
    assert.deepEqual(result.cards[0].sources,[]);
-   assert.ok(result.cards[0].pad);
+   assert.equal(result.cards[0].pad,undefined);
  }
 });
 

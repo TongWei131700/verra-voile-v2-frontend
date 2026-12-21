@@ -9,9 +9,9 @@
     "dev:web": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/qwen.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs test/graphql-contract.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
+    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/qwen.test.mjs test/mastra.test.mjs test/mastra-replay.test.mjs test/mastra-service.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs test/graphql-contract.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
     "test:inspiration:photo": "node test/inspiration-photo-browser.mjs",
-    "test:inspiration": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/inspiration-harness.test.mjs test/qwen.test.mjs test/wedding-inspiration.test.mjs test/inspiration.test.mjs",
+    "test:inspiration": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/mastra.test.mjs test/mastra-replay.test.mjs test/mastra-service.test.mjs test/inspiration-harness.test.mjs test/qwen.test.mjs test/wedding-inspiration.test.mjs test/inspiration.test.mjs",
     "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "test:smoke": "node --test test/home.test.mjs",
     "api:generate": "node docs/api/build.mjs",
@@ -25,13 +25,15 @@
     "db:import:chapels": "node db/import-chapels.mjs"
   },
   "dependencies": {
+    "@mastra/core": "1.91.0",
     "graphql": "16.15.0",
     "ipaddr.js": "^2.2.0",
     "next": "^16.5.1",
     "pg": "8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.4.1",
