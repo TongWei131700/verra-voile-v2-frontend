@@ -106,6 +106,11 @@ test('首屏照片在轻量模式持续运动，减少动态效果时停下', as
 test('桌面静止期星图漂移逐帧更新，不隔帧 stutter', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
+    // 明确选择桌面完整动画模式，避免 CI 的低核数触发轻量模式。
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 8 });
+      Object.defineProperty(navigator, 'deviceMemory', { value: 8 });
+    });
     await page.route('**/api/home', route => route.fulfill({ json: {
       chapters: Array.from({ length: 7 }, (_, i) => ({
         category: String(i), title: '婚礼', cover: '/cover.jpg', cards: [], listing: '/', design: '/',
@@ -114,6 +119,7 @@ test('桌面静止期星图漂移逐帧更新，不隔帧 stutter', async () => 
     await page.goto(server.url + '/#3');
     await page.locator('[data-photo="1"]').waitFor();
     await page.waitForTimeout(1200);
+    expect(await page.locator('[data-sky]').getAttribute('data-lite')).toBe('false');
     const distinct = await page.evaluate(() => new Promise(resolve => {
       const photo = document.querySelector('[data-photo="1"]');
       const seen = new Set();
