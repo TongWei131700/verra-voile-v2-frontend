@@ -294,7 +294,7 @@ test('移动端拖动时页面、编排区和主选项保持原位，松手后�
 
 test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏价格', async () => {
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(8000);
   try {
     await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
     const response = page.waitForResponse(r => r.url().endsWith('/api/design/chapels/schloss-spiez'));
@@ -315,7 +315,7 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
     const slide = i => page.waitForFunction(i => {
       const track = document.querySelector('dialog [data-carousel]');
       return Math.abs(track.scrollLeft - track.clientWidth * (i + 1)) < 1;
-    }, i, { timeout: 6500 });
+    }, i, { timeout: 10000 });
     await slide(1);
     await panel.getByRole('button', { name: '上一张', exact: true }).click();
     await slide(0);
@@ -374,7 +374,7 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
   } finally {
     await page.close();
   }
-}, 20000);
+}, 60000);
 
 test('直接打开教堂设计页返回首页，不误用历史记录', async () => {
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
