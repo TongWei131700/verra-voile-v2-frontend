@@ -35,3 +35,5 @@
 随后用户暂停实施，并选定 Mastra 为主框架。用户随后要求全部统一到 Mastra。保留 0021 编号，目录改为 0021-inspiration-mastra。本次恢复本地修改与验证，生产发布仍暂停。
 
 2026-12-22 用户追加授权：测试通过后合并到 main，跳过 GitHub Actions 直接部署上线，随后拉新的本地 daily 分支；期间用户不参与，全程由代理自主完成并记录证据。生产发布暂停解除，按场地试点→花艺→其余五板块分批验收扩面。
+
+2026-12-22 用户撤销跳过 Actions 的直发授权（直发遇 basePath 缓存陷阱与 npm 慢源，候选健康检查失败已自动回滚，线上未受影响），要求改走 GitHub Actions 部署。main 69db72bf 已推送且 CI 三 job 全绿，经 deploy.yml workflow_dispatch（target=docker）发布，随后拉新 daily 分支。
