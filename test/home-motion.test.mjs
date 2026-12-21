@@ -93,9 +93,13 @@ test('首屏照片在轻量模式持续运动，减少动态效果时停下', as
     const image = page.locator('[data-photo]:has(a) img');
     const moving = () => image.evaluate(el => el.getAnimations().some(a =>
       a.playState === 'running' && a.effect.getTiming().iterations === Infinity));
+    const circlesMoving = () => page.locator('[data-photo]').evaluateAll(nodes =>
+      nodes.filter(node => node.getAnimations().some(a => a.playState === 'running')).length);
     expect(await moving()).toBe(true);
+    expect(await circlesMoving()).toBe(7);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await moving()).toBe(false);
+    expect(await circlesMoving()).toBe(0);
   } finally { await page.close(); }
 });
 

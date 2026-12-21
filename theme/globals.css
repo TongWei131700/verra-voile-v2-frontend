@@ -25,6 +25,12 @@ html:has(#home) body {
 @custom-variant phone (@media (max-width: 1024px) and (orientation: portrait));
 
 @theme {
+  --animate-home-orbit: home-orbit 14s ease-in-out infinite;
+  @keyframes home-orbit {
+    0%, 100% { translate: -4px 2px; }
+    33% { translate: 3px -7px; }
+    67% { translate: 6px 5px; }
+  }
   --animate-home-float: home-float 12s ease-in-out infinite;
   @keyframes home-float {
     0%, 100% { transform: none; }

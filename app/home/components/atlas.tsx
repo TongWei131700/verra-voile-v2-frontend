@@ -84,7 +84,8 @@ export default function Atlas({ data }: { data: HomeData }) {
         commit();
         return;
       }
-      seek(distance / 75);
+      // 翻屏后的微小回弹只累计距离，避免星图反复预览、归位。
+      if (!committedAt || now - committedAt > 1200 || Math.abs(distance) >= 10) seek(distance / 75);
       settle = window.setTimeout(() => {
         if (Math.abs(distance) >= 30) commit();
         else {

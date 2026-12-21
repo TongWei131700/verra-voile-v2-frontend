@@ -278,3 +278,25 @@ test('低配置触屏首页静止时不重绘，摄影到旅拍逐屏展示主�
     }
   } finally { await page.close(); }
 });
+
+test('翻屏后微小反向回弹和间断尾速不会重新拉动星图', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(server.url + '/');
+    await page.waitForFunction(() => document.querySelector('[data-photo]')?.style.transform);
+    const previews = await page.evaluate(async () => {
+      const values = [];
+      document.querySelector('[data-sky]').addEventListener('seek', e => values.push(e.detail));
+      const wheel = deltaY => document.querySelector('main').dispatchEvent(
+        new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+      wheel(100);
+      await new Promise(resolve => setTimeout(resolve, 650));
+      wheel(-2);
+      wheel(1);
+      await new Promise(resolve => setTimeout(resolve, 160));
+      wheel(3);
+      return values.filter(Boolean);
+    });
+    expect(previews).toEqual([]);
+  } finally { await page.close(); }
+});
