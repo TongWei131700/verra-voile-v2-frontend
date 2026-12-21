@@ -970,3 +970,23 @@ test("虚拟列表随视口宽度重新排列", async () => {
     }
   } finally { await page.close(); }
 });
+
+test('灵感空态示例按板块定制，场地板块不再显示礼服示例', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(15000);
+  try {
+    for (const [section, banner, examples] of [
+      ['venue', /您最想去哪办婚礼/, '试试更短的关键词，比如「城堡」或「湖畔」。'],
+      ['dresses', /您最想要怎样的婚礼礼服/, '试试更短的关键词，比如「蕾丝」或「长拖尾」。'],
+    ]) {
+      await page.goto(sectionUrl(section), { waitUntil: 'domcontentloaded' });
+      await waitHydrated(page);
+      await page.getByRole('button', { name: banner }).click();
+      await page.getByLabel('继续补充灵感').fill('觉得可以吗');
+      await page.getByRole('button', { name: '发送', exact: true }).click();
+      await page.getByText(examples, { exact: true }).waitFor();
+      if (section === 'venue') expect(await page.getByText(/蕾丝/).count()).toBe(0);
+      await page.getByRole('button', { name: /关闭.*灵感/ }).click();
+    }
+  } finally { await page.close(); }
+});

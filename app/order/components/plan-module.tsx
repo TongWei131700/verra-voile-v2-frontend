@@ -1,3 +1,4 @@
+import { savedInspiration } from '../../design/components/inspiration-cards';
 import SampleQuote from './sample-quote';
 import Link from 'next/link';
 import { useId, useState } from 'react';
@@ -22,6 +23,7 @@ export default function PlanModule({ quoteCategory, defaultImage, mediaKey = '',
   const sections: Record<'主选项' | '灵感选项' | '您的选项', PlanItem[]> = {
     主选项: [], 灵感选项: [], 您的选项: [],
   };
+  const pathCategory = designPath.match(/category=([\w-]+)/)?.[1] ?? '';
   for (const location of locations) {
     const kind = suggestionIds.includes(location.id) ? '灵感选项' : '主选项';
     sections[kind].push({
@@ -37,7 +39,7 @@ export default function PlanModule({ quoteCategory, defaultImage, mediaKey = '',
       const video = value.startsWith(videoPrefix) ? value : undefined;
       const kind = main ? '主选项' : idea ? '灵感选项' : '您的选项';
       sections[kind].push({
-        group: index, title: value, image: defaultImage ?? group.image, video,
+        group: index, title: value, image: (pathCategory && savedInspiration(pathCategory, value)) || (defaultImage ?? group.image), video,
         subtitle: main ? main.hint : video ? '本地视频' : group.name,
       });
     }

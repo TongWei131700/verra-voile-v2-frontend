@@ -186,6 +186,14 @@ test('星图首页只有当前主题大图打开对应分类，滑动不误触',
       expect(await link.evaluate(a => a.href)).toBe(server.url + '/listing?category=' + category);
       if (category !== 'travel-photo') await page.keyboard.press('ArrowRight');
     }
+    // 镜头缓动未停稳时 tap 会被防误触逻辑当作拖动，先等主图位置稳定。
+    await page.waitForFunction(() => {
+      const photo = document.querySelector('[data-photo="travel-photo"]');
+      const transform = photo?.style.transform;
+      const stable = photo?.dataset.settled === transform;
+      if (photo) photo.dataset.settled = transform ?? '';
+      return stable;
+    }, null, { polling: 150 });
     await link.tap();
     await page.waitForURL(server.url + '/listing?category=travel-photo', { waitUntil: 'commit' });
   } finally { await page.close(); }

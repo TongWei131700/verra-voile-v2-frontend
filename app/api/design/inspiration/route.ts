@@ -1,0 +1,47 @@
+import { recommend } from '../../../../server/inspiration/service';
+import { enabledCategories } from '../../../../server/inspiration/categories';
+import { writer } from '../../../../server/admin-db';
+import { readCatalog } from '../../../../server/catalog-admin';
+import { isCategory } from '../../../../server/design/catalog';
+import { candidates, normalizeName } from '../../../../utils/inspiration';
+import { sectionConfigs } from '../../../listing/section-config';
+
+export async function POST(request: Request) {
+  if (process.env.NODE_ENV !== 'development' || !process.env.ADMIN_DATABASE_URL?.includes('@127.0.0.1:')) {
+    return new Response(null, { status: 404 });
+  }
+  if (request.headers.get('origin') !== 'http://' + request.headers.get('host') ||
+      !request.headers.get('content-type')?.startsWith('application/json')) return new Response(null, { status: 403 });
+  const body = await request.json().catch(() => null);
+  if (!isCategory(body?.category) || typeof body.input !== 'string' || !body.input.trim() || body.input.length > 2000) {
+    return new Response(null, { status: 400 });
+  }
+  const category: keyof typeof sectionConfigs = body.category;
+  const input = body.input.trim();
+  if (enabledCategories().includes(category) && body.requestId && ['qwen','mock'].includes(process.env.INSPIRATION_MODE ?? '')) {
+    return recommend(request, input, body.requestId, body.contextId ?? null, category);
+  }
+  const catalog = await readCatalog(category);
+  const known = new Set([
+    ...catalog.products.map(item => item.name),
+    ...catalog.styles.map(item => item.name),
+    ...sectionConfigs[category].recommendations.map(item => item.label),
+  ].map(normalizeName));
+  const drafts = new Map<string,string>();
+  for (const name of candidates(input)) {
+    const key = normalizeName(name);
+    if (key && !known.has(key)) drafts.set(key, name);
+  }
+  if (drafts.size) {
+    const result = await writer().query(`
+      INSERT INTO inspiration_drafts (category, normalized_name, name, request_text)
+      SELECT $1, key, title, $2 FROM unnest($3::text[], $4::text[]) AS items(key, title) ORDER BY key
+      ON CONFLICT (category, normalized_name) DO UPDATE SET
+        mentions = inspiration_drafts.mentions + 1, updated_at = now(), request_text = excluded.request_text
+      WHERE inspiration_drafts.status = 'pending'
+      RETURNING normalized_name
+    `, [category, input, [...drafts.keys()], [...drafts.values()]]);
+    return Response.json({ count: result.rowCount });
+  }
+  return Response.json({ count: 0 });
+}

@@ -1,4 +1,3 @@
-import { configurationFields, venueFields } from '../../utils/ota-admin-fields.ts';
 
 const str = { type: 'string' }, int = { type: 'integer' }, bool = { type: 'boolean' };
 const obj = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required });
@@ -20,50 +19,6 @@ function document(title, servers, securitySchemes) {
   return { openapi:'3.1.0', info:{ title, version:'1.0.0' }, servers: servers.map(url => ({url})),
     paths:{}, components:{ securitySchemes, schemas:{ Error: obj({ error:str }), OK:obj({ ok:{const:true} }) } } };
 }
-function field(f) {
-  const description = f.label;
-  if (f.kind === 'list') return { ...array(field(f.item)), minItems:1, maxItems:150, description };
-  if (f.kind === 'group') {
-    const props = Object.fromEntries(Object.entries(f.fields).map(([k,v])=>[k, field(v)]));
-    return { ...obj(props, Object.keys(props).filter(k=>!f.fields[k].optional)), description };
-  }
-  if (f.kind === 'integer') return { ...int, minimum:1, maximum:2147483647, description };
-  if (f.optional) return { type:['string','null'],maxLength:6000,description };
-  const text = { ...str, description, minLength:1, maxLength:6000 };
-  if (f.kind === 'url') text.pattern = '^https://';
-  if (f.kind === 'image') text.description += '。站内图片路径或欧婚纪 HTTPS /uploads/crawled/ 地址';
-  return text;
-}
-const key = { ...str, maxLength:120, pattern:'^[a-z0-9]+(-[a-z0-9]+)*$' };
-const revision = { ...str,pattern:'^[0-9]{1,19}$' };
-const config = field(configurationFields), venue = field(venueFields);
-config.items.properties.id.pattern = '^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$';
-venue.properties.countryCode.pattern = '^[A-Z]{2}$';
-const history = { ...array(obj({id:str,at:{...str,format:'date-time'}})),maxItems:10 };
-const variants = [{key:{const:'configuration'},data:ref('Configuration')},
-  {key:{...key,not:{const:'configuration'}},data:ref('Venue')}];
-const sample = [{id:'venue',name:'场地',options:[{id:1,title:'花园',question:'是否安排花园仪式？',imageUrl:'/ota/configuration/1.jpg'}]}];
-const doc = {key:'configuration',revision:'21',data:sample,history:[{id:'21',at:'2026-12-15T03:00:00Z'}]};
-const login = {action:'login',password:'<管理员密码>'};
-export const admin = document('欧婚纪 · OTA 数据管理（开发分支）',['/','/verravoile'],{admin:cookie('verra_ota_admin')});
-Object.assign(admin.components.schemas,{
-  Configuration:config, Venue:venue,
-  Document:{oneOf:variants.map(v=>obj({...v,revision,history}))},
-  Save:{oneOf:variants.map(v=>obj({action:{const:'save'},...v,revision}))},
-  Login:obj({action:{const:'login'},password:str}), Logout:obj({action:{const:'logout'}}),
-});
-admin.paths['/api/admin/ota']={
-  get:{operationId:'readOtaAdmin',summary:'读取场地清单或文档',description:'不传 key 返回已发布的场地清单。传 configuration 读取配置，传场地 slug 读取详情。revision 是字符串，初始为 0，history 按新到旧最多十条。',
-    security:[{admin:[]}],parameters:[{name:'key',in:'query',schema:key,example:'configuration'}],
-    responses:{200:response('清单或完整文档',{oneOf:[array(obj({slug:key,name:str})),ref('Document')]},doc),...errors(400,401,404,503)}},
-  post:{operationId:'writeOtaAdmin',summary:'登录、退出或保存完整文档',
-    description:'login 和 logout 返回 ok。save 必须携带管理员 Cookie、原 revision 和完整 data，成功返回新文档。409 时重新读取并人工合并。保存会替换整组数据，不能只提交差异。',
-    security:[{},{admin:[]}],parameters:[{in:'header',name:'Origin',required:true,schema:str,example:'http://localhost:3000'}],
-    requestBody:{required:true,content:{'application/json':{schema:{oneOf:['Login','Logout','Save'].map(ref)},examples:{
-      login:{value:login},logout:{value:{action:'logout'}},save:{value:{action:'save',key:'configuration',revision:'20',data:sample}}}}}},
-    responses:{200:response('会话操作结果或保存后的文档',{oneOf:[ref('OK'),ref('Document')]},doc),...errors(400,401,403,404,409,413,415,422,429,503)}}
-};
-
 export const release = document('欧婚纪 · 发布管理器 b641969',['/verravoile-release','/'],{
   operator:cookie('verra_operator'),csrf:{type:'apiKey',in:'header',name:'X-CSRF-Token'},
   actions:{type:'http',scheme:'bearer',bearerFormat:'GitHub Actions OIDC'}});

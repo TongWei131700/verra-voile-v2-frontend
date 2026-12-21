@@ -92,67 +92,7 @@ input SaveDesignDraftInput {
   notes: String!
 }
 
-type OtaVenuePhoto {
-  url: String!
-  alt: String!
-  width: Int!
-  height: Int!
-}
-
-type OtaVenueFeature {
-  name: String!
-  english: String!
-  items: [String!]!
-}
-
-type OtaVenueAddress {
-  street: String!
-  locality: String!
-}
-
-type OtaVenue {
-  id: ID!
-  slug: String!
-  name: String!
-  originalName: String
-  country: Country!
-  region: String!
-  city: String!
-  tagline: String!
-  about: [String!]!
-  features: [OtaVenueFeature!]!
-  address: OtaVenueAddress!
-  mapUrl: String!
-  websiteUrl: String!
-  sourceUrl: String!
-  cover: OtaVenuePhoto!
-  portrait: OtaVenuePhoto!
-  gallery: [OtaVenuePhoto!]!
-}
-
-type OtaConfigurationOption {
-  id: Int!
-  title: String!
-  question: String!
-  imageUrl: String!
-}
-
-type OtaConfigurationModule {
-  id: ID!
-  name: String!
-  options: [OtaConfigurationOption!]!
-}
-
-type OtaOrderSummary {
-  venueName: String!
-  modules: [OtaConfigurationModule!]!
-}
-
 type Query {
-  """按 OTA 当前配置解析该场地的已选项目，已下架的选项会被略过。"""
-  otaOrderSummary(venueSlug: String!, optionIds: [Int!]!): OtaOrderSummary
-  otaConfiguration: [OtaConfigurationModule!]!
-  otaVenue(slug: String!): OtaVenue
   homeStyleCards: [HomeStyleCard!]!
   listingStyles: ListingStyles!
   listingVenues(input: ListingVenuesInput!): VenueConnection!

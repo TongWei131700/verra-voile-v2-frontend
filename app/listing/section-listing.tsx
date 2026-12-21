@@ -293,7 +293,7 @@ export default function SectionListing({ category, listing, cover, anchor, headi
         )}
       </div>
       {ideasOpen && (
-        <TagSheet
+        <TagSheet category={category}
           title={config.sheetTitle}
           prompt={config.prompt}
           placeholder={config.placeholder}

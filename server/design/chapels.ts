@@ -1,3 +1,5 @@
+import { catalogEdits } from './edits';
+import { managedRows } from './categories';
 import { original, text, list, row, photo, type Row } from './original';
 const origin = 'https://europewedding.cn';
 const pageSize = 6;
@@ -39,20 +41,26 @@ function card(v: Row) {
 async function readCards() {
   const records = await original('crawled-venues');
   if (!Array.isArray(records)) throw new Error('Invalid venue directory');
-  const byId = new Map(records.map(v => [row(v).slug, row(v)]));
-  return collection.flatMap(id => {
+  const { data } = await catalogEdits('venue');
+  if (data.styles.chapel === null) return [];
+  const byId = new Map(managedRows(records.map(row), data).map(v => [v.slug, v]));
+  return [...new Set([...collection, ...Object.keys(data.products)])].flatMap(id => {
+    const edit = data.products[id];
+    if (edit && !edit.styles.includes('chapel')) return [];
     const venue = byId.get(id);
-    return venue ? [card(venue)] : [];
+    return venue ? [{ ...card(venue), image: edit?.image ?? photo(venue.cover_image) }] : [];
   }).filter(v => v.name && v.image);
 }
 
 export async function chapelDetail(slug: string) {
-  if (!collection.includes(slug)) return null;
-  const result = await original('crawled-venues/' + slug);
+  const { data } = await catalogEdits('venue');
+  const edit = Object.hasOwn(data.products, slug) ? data.products[slug] : undefined;
+  if (data.styles.chapel === null || edit === null || !(edit ? edit.styles.includes('chapel') : collection.includes(slug))) return null;
+  const result = edit?.created ? { slug } : await original('crawled-venues/' + slug);
   if (!result) return null;
-  const v = row(result);
+  const v = managedRows([row(result)], data)[0];
   if (v.slug !== slug) throw new Error('Venue identifier mismatch');
-  const place = card(v);
+  const place = { ...card(v), image: edit?.image ?? photo(v.cover_image) };
   const city = text(v.city_cn, v.city);
   const photos = [...new Set([place.image, ...list(v.gallery_images).map(photo)].filter(Boolean))];
   const groups = list(v.amenities).map(row).map(group => ({

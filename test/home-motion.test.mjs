@@ -79,3 +79,22 @@ test('触屏首页翻屏保留平滑入场动画，不再直接切换', async ()
     expect(await section.locator('li').first().evaluate(el => getComputedStyle(el).animationName)).toContain('home-reveal');
   } finally { await page.close(); }
 });
+
+test('首屏照片在轻量模式持续运动，减少动态效果时停下', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  try {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 }));
+    await page.route('**/api/home', route => route.fulfill({ json: {
+      chapters: Array.from({ length: 7 }, (_, i) => ({
+        category: String(i), title: '婚礼', cover: '/cover.jpg', cards: [], listing: '/', design: '/',
+      })),
+    } }));
+    await page.goto(server.url + '/');
+    const image = page.locator('[data-photo]:has(a) img');
+    const moving = () => image.evaluate(el => el.getAnimations().some(a =>
+      a.playState === 'running' && a.effect.getTiming().iterations === Infinity));
+    expect(await moving()).toBe(true);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await moving()).toBe(false);
+  } finally { await page.close(); }
+});

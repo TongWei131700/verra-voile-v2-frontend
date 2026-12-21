@@ -1,5 +1,8 @@
 'use client';
 
+import { savedInspiration } from './components/inspiration-cards';
+import { submitInspiration } from './submit-inspiration';
+
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import LocalVideo, { videoPrefix, videoStore } from './components/local-video';
 import { readChapels, type Venue } from './plan-storage';
@@ -65,7 +68,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   const [order, setOrder] = useState<string[]>([]);
   const defaultImage = moduleCover(chapel?.category ?? 'venue');
   const elements = plan.flatMap((items, group) => items.map(value => ({
-    id: group + ':' + value, value, group, image: defaultImage ?? imageFor(value, group),
+    id: group + ':' + value, value, group, image: (chapel?.category && savedInspiration(chapel.category, value)) || (defaultImage ?? imageFor(value, group)),
   }))).reverse();
   for (const location of locations) elements.push({ id: 'venue:' + location.id, value: location.name, group: -1, image: location.image });
   const rank = new Map(order.map((id, i) => [id, i]));
@@ -468,12 +471,18 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           const field = input.current;
           const value = [field?.value.trim(), ...videos.keys()].filter(Boolean).join('\n');
           if (!field || !value) return field?.focus();
-          setSubmitted(parseIdeas(value));
+          if (process.env.NODE_ENV === 'development' && chapel?.category === 'flowers' && field.value.trim()) {
+            setSubmitted({ ...parseIdeas([...videos.keys()].join('\n')), input: field.value.trim() });
+          } else {
+            void submitInspiration(chapel?.category ?? 'venue', field.value.trim());
+            setSubmitted(parseIdeas(value));
+          }
           field.value = '';
           field.style.height = '';
           field.blur();
         }}>
         <button type="button" aria-label="上传文案或视频" title="上传文案或视频" className="px-1 text-2xl" onClick={() => picker.current?.click()}>＋</button>
+        {process.env.NODE_ENV === 'development' && chapel?.category === 'flowers' && <small className="max-w-24 text-xs text-slate-500">千问处理文字，可能联网</small>}
         <textarea ref={input} aria-label="自定义环节"
           onMouseDown={event => {
             // 空白入口由弹层接管焦点，避免先唤起底层键盘再切换输入框。
@@ -500,7 +509,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       {preview.image && <img alt="" src={preview.image} className="mb-2 h-[76px] w-full object-cover" />}
       {preview.value}
     </div>}
-    {submitted && <TagSheet initial={submitted} existing={selected.map(item => item.value)} defaultImage={defaultImage ?? ideaImage}
+    {submitted && <TagSheet category={chapel?.category ?? 'venue'} initial={submitted} existing={selected.map(item => item.value)} defaultImage={defaultImage ?? ideaImage}
       close={() => setSubmitted(null)} confirm={async values => {
         const attachments = [...videos].filter(([label]) => values.includes(label));
         if (attachments.length) await videoStore(store => {

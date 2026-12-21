@@ -75,11 +75,8 @@ test('星图首页提供首屏骨架，接口返回七个主题与可访问的�
   }
 });
 
-test('旧预览入口重定向到首页，已移除的目录不再提供', async () => {
-  const atlas = await fetch(origin + basePath + '/atlas');
-  assert.equal(atlas.status, 200);
-  assert.equal(new URL(atlas.url).pathname.replace(/\/$/, ''), basePath);
-  for (const path of ['/styles', '/categories/venue', '/styles/castle/venue-1', '/my-wedding']) {
+test('旧预览入口、旧后台入口和已移除的目录均返回 404', async () => {
+  for (const path of ['/atlas', '/admin/ota', '/styles', '/categories/venue', '/styles/castle/venue-1', '/my-wedding']) {
     assert.ok(!homepage.includes(`href="${basePath}${path}`), path);
     assert.equal((await fetch(origin + basePath + path)).status, 404, path);
   }
@@ -96,41 +93,31 @@ test('构建样式和图片优化请求使用应用路径', async () => {
   assert.equal((await fetch(origin + image)).status, 200);
 });
 
-test('订单汇总的初始页面显示设计表标题', async () => {
+test('订单汇总显示我的方案和返回编排入口', async () => {
   const response = await fetch(origin + basePath + '/order');
   assert.equal(response.status, 200, output);
   const page = await response.text();
-  assert.match(page, /<h1[^>]*>设计表汇总<\/h1>/);
-  assert.match(page, /aria-label="返回首页"/);
+  assert.match(page, /<h1[^>]*>我的方案<\/h1>/);
+  assert.match(page, /aria-label="返回编排"/);
   assert.ok(page.includes(basePath + '/order/back.svg'));
   assert.doesNotMatch(page, /¥8,400.00/);
 });
 
-test('容器镜像支持保存 OTA 配置后从订单逐项返回', { skip: !process.env.VERRA_SMOKE_ORIGIN }, async () => {
-  if (process.env.GITHUB_SHA) {
-    const version = await fetch(origin + basePath + '/deploy-version.json');
-    assert.equal(version.status, 200);
-    assert.equal((await version.json()).sha, process.env.GITHUB_SHA);
-  }
-  const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
-  try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    page.setDefaultTimeout(5000);
-    const slug = 'chateau-de-la-pascalette';
-    const ota = origin + basePath + '/ota/' + slug;
-    await page.goto(ota);
-    await page.getByRole('checkbox', { name: '服务人员配置', exact: true }).check();
-    await page.getByRole('button', { name: '保存配置', exact: true }).click();
-    await page.waitForURL(origin + basePath + '/order?venue=' + slug);
-    await page.getByRole('link', { name: '修改服务人员配置', exact: true }).click();
-    await page.waitForURL(ota + '?edit=1.2%3A3#configuration');
-    const target = page.getByRole('checkbox', { name: '服务人员配置', exact: true });
-    await target.waitFor();
-    assert.equal(await target.evaluate(node => node === document.activeElement), true);
-    assert.equal(await page.getByRole('checkbox', { name: '服务人员配置', exact: true }).isChecked(), true);
-  } finally {
-    await browser.close();
+
+test('商品后台独立登录，旧配置页面和接口已移除', async () => {
+  const url = origin + basePath;
+  for (const path of ['/ota', '/api/admin/ota']) assert.equal((await fetch(url + path)).status, 404);
+  assert.equal((await fetch(url + '/api/admin/catalog')).status, 401);
+  assert.match(await (await fetch(url + '/admin/catalog')).text(), /管理员密码/);
+});
+
+test('灵感试点接口在非开发环境关闭', async () => {
+  for (const category of ['venue', 'wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
+    const response = await fetch(origin + basePath + '/api/design/inspiration', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ category, input: '紫罗兰手捧花', requestId: '7be92ff1-a79b-4003-9675-b68840cf5782' }),
+    });
+    assert.equal(response.status, 404, category);
   }
 });
 

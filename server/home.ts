@@ -1,7 +1,8 @@
+import { database } from './database';
 import { sections } from '../utils/design-sections';
 import { publicAsset } from '../utils/public-asset';
 import { homeStyleCards } from './catalog';
-import { findStyle, type Category } from './design/categories';
+import { findStyle, type Category, type CatalogEdits } from './design/categories';
 
 // 主题文案与首推顺序由服务端维护，风格名称和标识复用分类目录。
 const stories: Record<Category, [string, string, string, string[]]> = {
@@ -15,18 +16,28 @@ const stories: Record<Category, [string, string, string, string[]]> = {
 };
 
 export async function readHome() {
-  const venues = await homeStyleCards();
+  const [venues, edits] = await Promise.all([
+    homeStyleCards(),
+    database().query<{category: Category; styles: CatalogEdits['styles']}>(
+      "SELECT category, data->'styles' AS styles FROM catalog_edits"
+    ),
+  ]);
+  const changes = new Map(edits.rows.map(row => [row.category, row.styles]));
   const chapters = sections.map(({ id, category, cover }) => {
     const key = category as Category;
+    const overrides = changes.get(key) ?? {};
     const [name, title, caption, styles] = stories[key];
     const design = '/design?category=' + category;
     const listing = '/listing?category=' + category;
-    const cards = key === 'venue' ? venues.map(card => {
+    const cards = key === 'venue' ? venues.flatMap(card => {
       const style = card.targetStyleSlug || card.englishTitle.toLowerCase().replaceAll(' ', '-');
-      return { title: String(card.title), englishTitle: String(card.englishTitle), image: String(card.image.url),
+      const edit = overrides[style];
+      if (edit === null) return [];
+      return { title: edit?.name ?? String(card.title), englishTitle: edit?.english ?? String(card.englishTitle), image: String(card.image.url),
         href: design + '&style=' + encodeURIComponent(style) };
-    }) : styles.map(style => {
-      const item = findStyle(key, style);
+    }) : styles.flatMap(style => {
+      if (overrides[style] === null) return [];
+      const item = overrides[style] ?? findStyle(key, style);
       if (!item) throw new Error('Unknown homepage style ' + style);
       return { title: item.name, englishTitle: item.english ?? '', image: publicAsset(`/home/styles/${style}.jpg`),
         href: design + '&style=' + style };

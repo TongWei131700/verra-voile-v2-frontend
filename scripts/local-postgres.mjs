@@ -11,7 +11,6 @@ import EmbeddedPostgres from 'embedded-postgres';
 import pg from 'pg';
 import { migrate } from '../db/migrate.mjs';
 import { importCatalog } from '../db/import-catalog.mjs';
-import { importOtaVenue } from '../db/import-ota.mjs';
 
 import { importChapels } from '../db/import-chapels.mjs';
 const persistent = process.argv.includes('--persistent');
@@ -71,15 +70,13 @@ try {
     await migrate(pool);
     const seed = !persistent || !(await pool.query('SELECT 1 FROM venue_styles LIMIT 1')).rowCount;
     if (seed) await importCatalog(pool, catalog);
-    const ota = JSON.parse(await readFile(new URL('../db/data/ota-pascalette.json', import.meta.url), 'utf8'));
-    if (seed) await importOtaVenue(pool, ota);
     await importChapels(pool);
     if (persistent) console.log((await pool.query('SELECT count(*) AS profiles FROM venue_design_profiles')).rows);
   } finally {
     await pool.end();
   }
   const env = { ...process.env, DATABASE_URL: databaseUrl, APP_ORIGIN: '', VERRA_TEST_DATABASE: preview ? '' : 'isolated' };
-  if (preview && env.OTA_ADMIN_PASSWORD) env.OTA_ADMIN_DATABASE_URL = databaseUrl;
+  if (preview && env.ADMIN_PASSWORD) env.ADMIN_DATABASE_URL = databaseUrl;
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!env.CHROME_EXECUTABLE_PATH && existsSync(chrome)) env.CHROME_EXECUTABLE_PATH = chrome;
   if (persistent && process.argv.includes('--check')) {

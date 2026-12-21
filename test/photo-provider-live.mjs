@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {baiduPhotos} from '../server/inspiration/landmarks.ts';
+import {resolvePhoto,readPhoto} from '../server/inspiration/photo-cache.ts';
+import sharp from 'sharp';
+const name=process.argv[2];
+assert.ok(name);
+const signal=AbortSignal.timeout(12500);
+const r=await resolvePhoto(name,signal,()=>baiduPhotos(name+' 风光 实景',signal));
+console.log(name,r.status,r.reason,r.photo?.credit,r.photo?.image);
+assert.equal(r.status,'downloaded');
+const id=new URL(r.photo.image,'http://localhost').searchParams.get('id');
+const bytes=await readPhoto(id);
+assert.ok((await sharp(bytes).raw().toBuffer()).length>0);

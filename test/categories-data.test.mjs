@@ -146,3 +146,18 @@ test('分类目录按规则合并首图，空类别保留筹备中', () => {
   const aLine = listing.groups[1].items.find(item => item.style === 'a-line');
   assert.equal(aLine.image, 'https://europewedding.cn/uploads/d1.jpg');
 });
+
+test('管理增量支持手动归类、改名和隐藏，原始目录不变', async () => {
+  const { managedSection, managedRows } = await import('../server/design/categories.ts');
+  const changes = {
+    styles: { castle: null, party: { name: '派对', group: 'type', english: 'Party' } },
+    products: { old: null, fresh: { name: '新品', styles: ['party'], image: 'https://example.org/a.jpg' } },
+  };
+  const rows = managedRows([{slug:'old'}], changes);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name_cn, '新品');
+  const group = managedSection('venue', changes).groups[0];
+  assert.ok(!group.items.some(item => item.slug === 'castle'));
+  assert.ok(group.items.find(item => item.slug === 'party').match({}, card({id:'fresh'})));
+  assert.ok(findStyle('venue','castle'));
+});

@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   if (tab !== 'plans' && tab !== 'mine') return <HomePage />;
   return (
     <div className="min-h-dvh bg-white pb-[calc(var(--tab-height)+max(16px,env(safe-area-inset-bottom)))] text-neutral-900 [--tab-height:66px]">
-      {tab === 'plans' ? <OrderPage homeTab fromDesign designPath="/" venueSlug="" /> : <AccountPage />}
+      {tab === 'plans' ? <OrderPage homeTab designPath="/" /> : <AccountPage />}
       <HomeTabs active={tab} />
     </div>
   );

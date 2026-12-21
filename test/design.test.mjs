@@ -1073,7 +1073,7 @@ test('设计页隐藏滚动条且保留横滑和弹窗滚动', async () => {
 test('全站滚动条隐藏且页面仍可滚动', async () => {
   const page = await browser.newPage({viewport:{width:390,height:720}});
   try {
-    for (const path of ['/', '/?tab=plans', '/?tab=mine', '/listing?category=venue', '/ota', '/order']) {
+    for (const path of ['/', '/?tab=plans', '/?tab=mine', '/listing?category=venue', '/order']) {
       await page.goto(server.url + path, {waitUntil:'domcontentloaded'});
       const exposed = await page.evaluate(() => Array.from(document.querySelectorAll('*'))
         .filter(el => el === document.documentElement || el.matches('dialog,textarea') || /auto|scroll/.test(getComputedStyle(el).overflow))

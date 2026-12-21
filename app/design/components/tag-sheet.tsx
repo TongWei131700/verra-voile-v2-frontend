@@ -1,4 +1,8 @@
+import InspirationCards, { useInspiration, rememberInspiration } from './inspiration-cards';
+import { submitInspiration } from '../submit-inspiration';
 import { publicAsset } from '../../../utils/public-asset';
+import { sectionConfigs } from '../../listing/section-config';
+import { categoryKeys, type Category } from '../../../server/design/categories';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
@@ -32,12 +36,13 @@ export function parseIdeas(text: string) {
       }
     }
   }
-  return { tags: [...tags], removed };
+  return { tags: [...tags], removed, input: '' };
 }
 
 export type TagSheetRecommendation = { label: string; caption?: string; image: string };
 
-export default function TagSheet({ initial, existing, close, confirm, title = '您的婚礼灵感', prompt = '请尽情描述您的梦中婚礼', closeLabel = '关闭婚礼灵感', placeholder, defaultImage, recommendations }: {
+export default function TagSheet({ category, initial, existing, close, confirm, title = '您的婚礼灵感', prompt = '请尽情描述您的梦中婚礼', closeLabel = '关闭婚礼灵感', placeholder, defaultImage, recommendations }: {
+  category: string;
   initial: ReturnType<typeof parseIdeas>;
   existing: string[];
   close: () => void;
@@ -49,6 +54,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
   defaultImage?: string;
   recommendations?: TagSheetRecommendation[];
 }) {
+  const [receipt, setReceipt] = useState('');
   const panel = useRef<HTMLDialogElement>(null);
   const feed = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<typeof initial | null>(initial.tags.length || initial.removed.size ? initial : null);
@@ -58,6 +64,9 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [draft, setDraft] = useState('');
+  const inspired = process.env.NODE_ENV === 'development' && (categoryKeys as readonly string[]).includes(category);
+  const local = (text:string) => setPending(parseIdeas(text));
+  const agent = useInspiration(category as Category, inspired ? initial.input : '', local);
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -96,7 +105,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
     closeTimer.current = window.setTimeout(close, 240);
   }
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    if (feed.current) feed.current.scrollTop = inspired ? 0 : feed.current.scrollHeight;
     if (!pending) return;
     const timer = window.setTimeout(() => {
       const added = pending.tags.filter(tag => !tags.includes(tag));
@@ -106,7 +115,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
         ...added.filter(tag => !existing.includes(tag)),
       ]);
       setHint(added.length || pending.removed.size ? '' : pending.tags.length
-        ? '这些标签已经在上面了。' : '试试更短的关键词，比如「蕾丝」或「长拖尾」。');
+        ? '这些标签已经在上面了。' : `试试更短的关键词，比如「${sectionConfigs[category as Category].hintExamples[0]}」或「${sectionConfigs[category as Category].hintExamples[1]}」。`);
       setPending(null);
     }, 850);
     return () => window.clearTimeout(timer);
@@ -123,6 +132,8 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
         <button disabled={saving || closing} aria-label={closeLabel} className="size-9 rounded-full bg-white text-xl" onClick={requestClose}>×</button>
       </header>
       <div ref={feed} aria-label="灵感标签" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2 lg:px-10">
+          {inspired && agent.last && <InspirationCards agent={agent} chosen={chosen} existing={existing} local={local}
+            toggle={name => setChosen(chosen.includes(name) ? chosen.filter(x=>x!==name) : [...chosen,name])} />}
           {tags.length > 0 && <ul aria-label="已解析灵感" className="mt-3 grid grid-cols-4 gap-2.5 lg:grid-cols-5 lg:gap-4">
             {tags.map(tag => {
               const saved = existing.includes(tag);
@@ -146,7 +157,7 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
               </li>;
             })}
           </ul>}
-          {!pending && !tags.length && !hint ? (
+          {inspired && agent.last && !tags.length && !pending ? null : !pending && !tags.length && !hint ? (
             recommendations?.length ? (
               <div className="flex min-h-full flex-col">
                 <div className="m-auto flex w-full flex-col items-center gap-3 pt-1 pb-8">
@@ -204,10 +215,21 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
           </p> : <p className="mt-4 text-sm text-neutral-500">{hint || '点选标签调整选择，或继续输入想法，追加新标签。'}</p>}
       </div>
       <footer className="shrink-0 space-y-3 px-5 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] lg:mx-auto lg:w-full lg:max-w-[740px] lg:px-0 lg:pb-8">
+        {inspired && <p className="text-xs text-slate-500">发送后由千问处理文字，可能联网搜索。请勿填写个人信息。</p>}
         <form className="flex items-center gap-2 rounded-3xl bg-white p-1.5 pl-4 ring-1 ring-black/10 focus-within:ring-neutral-500"
           onSubmit={event => {
             event.preventDefault();
             if (!draft.trim() || saving || pending) return;
+            if (inspired) {
+              if (!agent.loading) { void agent.send(draft.trim(),chosen); setDraft(''); }
+              return;
+            }
+            if (process.env.NODE_ENV === 'development') {
+              setReceipt('正在匹配商品…');
+              void submitInspiration(category, draft.trim()).then(count => {
+                setReceipt(count === -1 ? '后台记录失败，请重新发送' : count ? '已记录 ' + count + ' 项待审核灵感' : '没有新增商品草稿');
+              });
+            }
             setPending(parseIdeas(draft.trim()));
             setDraft('');
             event.currentTarget.querySelector('input')?.focus({preventScroll:true});
@@ -216,13 +238,14 @@ export default function TagSheet({ initial, existing, close, confirm, title = '�
             disabled={saving} value={draft} onChange={event => setDraft(event.target.value)}
             onKeyDown={event => { if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault(); }}
             className="min-w-0 flex-1 text-base outline-none"/>
-          <button aria-label="发送" disabled={!draft.trim() || saving || !!pending} className="size-9 rounded-full bg-black text-xl text-white disabled:opacity-30">↑</button>
+          <button aria-label="发送" disabled={!draft.trim() || saving || !!pending || agent.loading} className="size-9 rounded-full bg-black text-xl text-white disabled:opacity-30">↑</button>
         </form>
-        {error && <p role="alert" className="mb-2 text-sm">无法保存视频，请检查浏览器存储空间或取消勾选视频。</p>}
-        {tags.length > 0 && <button disabled={saving || !!pending || !chosen.length} className="h-12 w-full rounded-full bg-black font-semibold text-white disabled:opacity-40"
+        {receipt && <p role="status" className="text-xs text-neutral-700">{receipt}</p>}
+        {error && <p role="alert" className="mb-2 text-sm">无法保存选项或视频，请检查浏览器存储空间。</p>}
+        {(tags.length > 0 || agent.cards.length>0) && <button disabled={saving || agent.loading || !!pending || !chosen.length} className="h-12 w-full rounded-full bg-black font-semibold text-white disabled:opacity-40"
           onClick={async () => {
             setSaving(true);
-            try { await confirm(chosen); }
+            try { if (inspired) rememberInspiration(category as Category, agent.cards,chosen); await confirm(chosen); }
             catch { setSaving(false); setError(true); }
           }}>{saving ? '正在保存…' : '加入编排'}</button>}
       </footer>

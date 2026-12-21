@@ -1,9 +1,10 @@
+import { catalogEdits } from './edits';
 import { createCache } from '../public-cache';
 import { chapelOptions, filterPage } from './chapels';
 import { destinationDirectory, parseDestinationQuery } from './destinations';
 import { listingDirectory, parseListingQuery } from './listings';
 import { original, list, row, text, type Row } from './original';
-import { categoryListing, findStyle, labels, sectionCatalogs, type CatalogCard, type Category } from './categories';
+import { categoryListing, managedRows, managedSection, labels, type CatalogEdits, type CatalogCard, type Category } from './categories';
 
 const modules: Record<Category, readonly [string, string, string, string]> = {
   venue: ['婚礼场地', 'crawled-venues', '场地特色', '选择心仪的场地，规划婚礼仪式'],
@@ -65,26 +66,31 @@ async function fetchProducts(category: Category): Promise<Row[]> {
   return records.map(row);
 }
 
-async function entries(category: Category) {
-  const rows = await productRows(category);
+export async function entries(category: Category, data: CatalogEdits) {
+  const rows = managedRows(await productRows(category), data);
   return rows.map(v => ({ row: v, card: asCard(category, v) }))
     .filter(entry => entry.card.id && entry.card.name && entry.card.image);
 }
 
 async function directory(category: Category, style: string) {
-  const rule = style ? findStyle(category, style) : null;
+  const { data } = await catalogEdits(category);
+  const rule = managedSection(category, data).groups.flatMap(group => group.items).find(item => item.slug === style);
   if (style && !rule) throw new Error('Unknown style');
-  const records = await entries(category);
+  const records = await entries(category, data);
   const cards = records.map(entry => entry.card);
   const items = rule ? records.filter(entry => rule.match(entry.row, entry.card)).map(entry => entry.card) : cards;
   return { cards, items, title: rule?.name || modules[category][0] };
 }
 
 export async function designOptions(category: Category, style = '') {
-  if (category === 'venue' && style === 'chapel') return {
-    ...await chapelOptions(), suggestions:[], title:'教堂风格场地', prompt:'选择心仪的教堂，规划您的婚礼仪式',
+  if (category === 'venue' && style === 'chapel') {
+    const { data } = await catalogEdits(category);
+    if (data.styles.chapel === null) throw new Error('Unknown style');
+    return {
+    ...await chapelOptions(), suggestions:[], title:data.styles.chapel?.name ?? '教堂风格场地', prompt:'选择心仪的教堂，规划您的婚礼仪式',
     category, style, storageKey:'verra.design.chapels.v1', endpoint:'/api/design/chapels' as const,
-  };
+    };
+  }
   const { cards, items, title } = await directory(category,style);
   const preview = items.slice(0,4);
   const suggestions = [...items.slice(4), ...cards.filter(item => !items.includes(item))].slice(0,18);
@@ -102,7 +108,8 @@ export async function catalogPage(category: Category, params: URLSearchParams) {
   return filterPage(items,params);
 }
 export async function categoryDirectory(category: Category) {
-  const listing = categoryListing(category, await entries(category));
+  const { data } = await catalogEdits(category);
+  const listing = categoryListing(category, await entries(category, data), managedSection(category, data));
   return { category, ...listing };
 }
 
@@ -121,25 +128,38 @@ async function destinationRows() {
 export async function destinationPage(params: URLSearchParams) {
   const query = parseDestinationQuery(params);
   if (!query) return null;
-  return destinationDirectory(await destinationRows(), query);
+  const { data } = await catalogEdits('venue');
+  const styles = managedSection('venue', data).groups.find(group => group.key === 'type')!.items;
+  const rows = managedRows(await destinationRows(), data).map(value => {
+    const edit = data.products[String(value.slug)];
+    return edit ? { ...value, managedCover: edit.image, venue_types: styles.filter(item => edit.styles.includes(item.slug)).map(item => item.name) } : value;
+  });
+  return destinationDirectory(rows, query);
 }
 
 export async function catalogListing(category: Category, params: URLSearchParams) {
-  const query = parseListingQuery(sectionCatalogs[category].groups, params);
+  const { data } = await catalogEdits(category);
+  const { groups } = managedSection(category, data);
+  const query = parseListingQuery(groups, params);
   if (!query) return null;
-  return listingDirectory(sectionCatalogs[category].groups, await entries(category), query);
+  return listingDirectory(groups, await entries(category, data), query);
 }
 
 export async function catalogDetail(category: Category, slug: string) {
   if (!/^[\p{L}\d_-]{1,160}$/u.test(slug)) return null;
+  const { data } = await catalogEdits(category);
+  const edit = Object.hasOwn(data.products, slug) ? data.products[slug] : undefined;
+  if (edit === null) return null;
   let v: Row | undefined;
-  if (category === 'wine' || (category === 'flowers' && slug.startsWith('bouquet-'))) {
+  if (edit?.created) v = { slug };
+  else if (category === 'wine' || (category === 'flowers' && slug.startsWith('bouquet-'))) {
     v = (await productRows(category)).find(item => (item.slug || item.productId) === slug);
   } else {
     v = row(await original(modules[category][1] + '/' + encodeURIComponent(slug)));
     if (v.slug !== slug) return null;
   }
   if (!v) return null;
+  if (edit) v = managedRows([v], { products: { [slug]: edit }, styles: {} })[0];
   const card = asCard(category,v);
   const overview = row(v.overview);
   const photos = [...new Set([card.image, ...[v.gallery_images,v.images,v.portfolio_images,v.about_images,overview.aboutItems]

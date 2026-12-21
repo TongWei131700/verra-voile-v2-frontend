@@ -1,5 +1,7 @@
 'use client';
 
+import { submitInspiration } from './submit-inspiration';
+
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { groups, imageFor, photos } from './mock/options';
 import { useIdeaMotion } from './components/use-idea-motion';
@@ -242,6 +244,7 @@ export default function DesignPage({ returnPath, backHome = false }: { returnPat
         event.preventDefault();
         const value = input.current?.value.trim();
         if (!value) return;
+        void submitInspiration('venue', value);
         place({ value, group: active < 0 ? 3 : active });
         event.currentTarget.reset();
         input.current?.blur();

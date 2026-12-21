@@ -25,29 +25,4 @@ export const SAVE_DESIGN_DRAFT = `mutation SaveDesignDraft($input: SaveDesignDra
   saveDesignDraft(input: $input) { venueId notes updatedAt }
 }`;
 
-export const OTA_VENUE = `query OtaVenue($slug: String!) {
-  otaVenue(slug: $slug) {
-    id slug name originalName country { code name }
-    region city tagline about features { name english items }
-    address { street locality } mapUrl websiteUrl sourceUrl
-    cover { url alt width height }
-    portrait { url alt width height }
-    gallery { url alt width height }
-  }
-}`;
-
-export const OTA_CONFIGURATION = `query OtaConfiguration {
-  otaConfiguration {
-    id name
-    options { id title question imageUrl }
-  }
-}`;
-
-export const OTA_ORDER_SUMMARY = `query OtaOrderSummary($venueSlug: String!, $optionIds: [Int!]!) {
-  otaOrderSummary(venueSlug: $venueSlug, optionIds: $optionIds) {
-    venueName
-    modules { id name options { id title } }
-  }
-}`;
-
-export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT, OTA_VENUE, OTA_CONFIGURATION, OTA_ORDER_SUMMARY];
+export const operations = [HOME_PAGE, LISTING_STYLES, LISTING_VENUES, DESIGN_DRAFT, SAVE_DESIGN_DRAFT];

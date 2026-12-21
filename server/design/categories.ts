@@ -275,8 +275,7 @@ export function findStyle(category: Category, style: string): CategoryStyle | nu
   return null;
 }
 
-export function categoryListing(category: Category, entries: CatalogEntry[]): CategoryListing {
-  const section = sectionCatalogs[category];
+export function categoryListing(category: Category, entries: CatalogEntry[], section = sectionCatalogs[category]): CategoryListing {
   return {
     heading: section.heading,
     english: section.english,
@@ -298,4 +297,53 @@ export function categoryListing(category: Category, entries: CatalogEntry[]): Ca
       }),
     })),
   };
+}
+
+export type ProductEdit = { name: string; image: string; local: string; country: string; description: string; styles: string[]; created?: boolean };
+export type StyleEdit = { name: string; english: string; group: string };
+export type CatalogEdits = {
+  products: Record<string, ProductEdit | null>;
+  styles: Record<string, StyleEdit | null>;
+};
+
+export function managedSection(category: Category, edits: CatalogEdits) {
+  const section = sectionCatalogs[category];
+  const defaults = new Map(section.groups.flatMap(group => group.items.map(item => [item.slug, item] as const)));
+  const groups = section.groups.map(group => {
+    const items: CategoryStyle[] = group.items.flatMap(item => {
+      if (!Object.hasOwn(edits.styles, item.slug)) return [item];
+      const style = edits.styles[item.slug];
+      return style?.group === group.key ? [{ ...item, ...style }] : [];
+    });
+    const defaultsInGroup = new Set(group.items.map(item => item.slug));
+    for (const [slug, style] of Object.entries(edits.styles)) {
+      if (style?.group === group.key && !defaultsInGroup.has(slug)) items.push({ ...style, slug, match: defaults.get(slug)?.match ?? (() => false) });
+    }
+    return { ...group, items: items.map(item => ({
+      ...item, match(value: Row, card: CatalogCard) {
+        const edit = Object.hasOwn(edits.products, card.id) && edits.products[card.id];
+        return edit ? edit.styles.includes(item.slug) : item.match(value, card);
+      },
+    })) };
+  });
+  return { ...section, groups };
+}
+
+export function managedRows(rows: Row[], edits: CatalogEdits): Row[] {
+  const remaining = new Map(Object.entries(edits.products));
+  const apply = (slug: string, edit: ProductEdit, base: Row): Row => ({
+    ...base, slug, name_cn: edit.name, name: edit.local || edit.name, name_en: edit.local,
+    country_cn: edit.country, country: edit.country, cover_image: edit.image,
+    description_preview: edit.description, description_cn: edit.description,
+    tagline_cn: edit.description || edit.name,
+  });
+  const result = rows.flatMap(value => {
+    const id = String(value.slug || value.productId);
+    if (!remaining.has(id)) return [value];
+    const edit = remaining.get(id);
+    remaining.delete(id);
+    return edit ? [apply(id, edit, value)] : [];
+  });
+  for (const [id, edit] of remaining) if (edit) result.push(apply(id, edit, {}));
+  return result;
 }

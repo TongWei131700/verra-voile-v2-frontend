@@ -77,7 +77,7 @@ export function parseDestinationQuery(params: URLSearchParams): DestinationQuery
 function toDestination(value: Row): Destination | null {
   const slug = str(value.slug);
   const name = str(value.name_cn, value.name);
-  const cover = photo(value.cover_image);
+  const cover = str(value.managedCover) || photo(value.cover_image);
   if (!slug || !name || !cover) return null;
   const nameEn = str(value.name);
   const country = str(value.country_cn, value.country);

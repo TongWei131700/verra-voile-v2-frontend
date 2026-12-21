@@ -2,10 +2,13 @@ import type { Venue } from '../plan-storage';
 import { groups, descriptions, ideaImage } from '../mock/options';
 import { ChapelInfo, DetailSkeleton, Gallery, useChapel } from './chapel-info';
 import { useLayoutEffect, useRef } from 'react';
-export default function DesignDetail({ inspiration = false, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
+export default function DesignDetail({ inspiration = false, pad, sources, landmark, endpoint, chapelSlug, name, image, hint, label, description, added, onToggle, onClose }: {
   inspiration?: boolean; endpoint?: `/${string}`; chapelSlug?: string;
   name: string;
   image: string;
+  sources?: {url:string;title:string}[];
+  landmark?: import('../../../server/inspiration/landmarks').Landmark;
+  pad?: import('../../../server/inspiration/plan').InspirationPad;
   hint: string;
   label: string;
   description: string;
@@ -23,25 +26,48 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
   }, []);
 
   return (
-    <dialog style={inspiration ? {height:'70dvh'} : chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby={inspiration ? 'detail-label' : 'detail-name'} onClose={onClose}
+    <dialog style={inspiration ? {height:'70dvh'} : chapelSlug ? {height:'85dvh'} : undefined} ref={ref} aria-labelledby={inspiration ? 'detail-label' : 'detail-name'}
+      onClose={event => { event.stopPropagation(); onClose(); }}
+      onCancel={event => event.stopPropagation()}
       onClick={event => {
         const box = event.currentTarget.getBoundingClientRect();
         if (event.target === event.currentTarget &&
           (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right)) ref.current?.close();
       }}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:max-w-[1050px] lg:rounded-3xl lg:overflow-hidden lg:!h-[min(800px,calc(100dvh-64px))]">
-      <div className={(chapelSlug || inspiration ? 'min-h-[calc(100%-88px)] ' : '') + 'lg:grid lg:h-[calc(100%-88px)] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden'}>
-      <div className="sticky top-0 z-10 h-0 lg:absolute lg:inset-0">
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/45 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:max-w-[1050px] lg:has-[.text-only-pad]:max-w-[620px] lg:has-[.text-only-pad]:!h-auto lg:rounded-3xl lg:overflow-hidden lg:!h-[min(800px,calc(100dvh-64px))]">
+      <div className={(chapelSlug || inspiration ? 'min-h-[calc(100%-88px)] ' : '') + (inspiration && !image ? 'text-only-pad max-h-[calc(90dvh-88px)] overflow-y-auto' : 'lg:grid lg:h-[calc(100%-88px)] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden')}>
+      <div className="sticky top-0 z-10 h-0 lg:absolute lg:inset-x-0 lg:top-0">
         <button aria-label="关闭详情" className="absolute top-4 right-4 grid size-10 place-items-center rounded-full bg-white/95 text-2xl shadow-sm" onClick={() => ref.current?.close()}>×</button>
       </div>
-      <div className="relative lg:h-full lg:min-h-0 lg:bg-[#f5f7f6] lg:[&_[data-carousel]]:h-full lg:[&_[data-carousel]_img]:h-full lg:[&_[data-carousel]_img]:object-contain">
+      {(!inspiration || image) && <div className="relative lg:h-full lg:min-h-0 lg:bg-[#f5f7f6] lg:[&_[data-carousel]]:h-full lg:[&_[data-carousel]_img]:h-full lg:[&_[data-carousel]_img]:object-contain">
         <Gallery contain={endpoint?.endsWith('/wine') || endpoint?.endsWith('/dresses')} photos={data?.photos} cover={image} name={hint} />
-      </div>
+      </div>}
       <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6">
       <div className="px-6 pt-5 lg:px-8 lg:pt-10">
-        <p id="detail-label" className="text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
+        <p id="detail-label" className="pr-10 text-xs tracking-wide text-neutral-800">{[label, data?.city, data?.feature].filter(Boolean).join(' · ')}</p>
         {!chapelSlug && <h2 id="detail-name" className="mt-1 text-2xl font-semibold wrap-anywhere">{name}</h2>}
         {!chapelSlug && description && <p className="mt-3 text-[15px] leading-7 text-slate-600">{description}</p>}
+        {sources?.map(source=><a key={source.url} href={source.url} target="_blank" rel="noreferrer"
+          className="mt-3 block truncate text-xs text-neutral-500 underline">查看来源 · {source.title}</a>)}
+        {landmark && <>
+          {landmark.photoSource && <p className="mt-3 text-xs text-neutral-500">
+            <a className="underline" href={landmark.photoSource} target="_blank" rel="noreferrer">{landmark.credit}</a>
+            {landmark.license && <a className="ml-2 underline" href={landmark.license} target="_blank" rel="noreferrer">图片许可</a>}
+          </p>}
+          <ChapelInfo name={name} data={{
+            city:landmark.city,address:landmark.address,source:'',description,feature:'地标',
+            photos:image?[image]:[],map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,landmark.city,landmark.address].join(' ')),
+            groups:pad?[
+              {title:'景观与视野',subtitle:'',items:[pad.fit]},
+              {title:'取景与布置',subtitle:'',items:[pad.suggestion]},
+            ]:[]
+          }}/>
+        </>}
+        {inspiration && !landmark && pad && <dl className="mt-5 space-y-4 border-t border-neutral-200 pt-4">
+          {Object.entries({'为什么适合你':pad.fit,'具体安排建议':pad.suggestion,'选择前确认':pad.check}).map(([title,text])=>
+            <div key={title}><dt className="text-sm font-semibold">{title}</dt>
+              <dd className="mt-1 text-sm leading-6 text-neutral-600 wrap-anywhere">{text}</dd></div>)}
+        </dl>}
       </div>
       {chapelSlug && (
         <div className="px-[5%] text-[#3a3530]">
@@ -61,7 +87,7 @@ export default function DesignDetail({ inspiration = false, endpoint, chapelSlug
       )}
       </div>
       </div>
-      <div className="sticky bottom-0 bg-white lg:static lg:ml-auto lg:w-1/2 lg:px-8 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+      <div className={'sticky bottom-0 bg-white lg:static lg:ml-auto lg:px-8 px-6 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]' + (inspiration && !image ? '' : ' lg:w-1/2')}>
         <button disabled={error === 404 && !added} className={'disabled:opacity-40 h-12 w-full rounded-full text-base font-semibold focus-visible:outline-2 focus-visible:outline-slate-500 ' +
           (added ? 'bg-[#f5f6f8] text-[#181b21] active:bg-[#e9ebef]' : 'bg-black text-white active:bg-neutral-800')}
           onClick={() => { ref.current?.close(); onToggle(); }}>

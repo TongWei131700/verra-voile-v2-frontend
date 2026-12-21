@@ -25,6 +25,12 @@ html:has(#home) body {
 @custom-variant phone (@media (max-width: 1024px) and (orientation: portrait));
 
 @theme {
+  --animate-home-float: home-float 12s ease-in-out infinite;
+  @keyframes home-float {
+    0%, 100% { transform: none; }
+    35% { transform: translate3d(1.8%, -2.8%, 0) rotate(-1.6deg) scale(1.045); }
+    70% { transform: translate3d(-1.6%, -.7%, 0) rotate(.8deg) scale(1.018); }
+  }
   --animate-home-arrive: home-arrive .52s cubic-bezier(.22,.72,.2,1) both;
   --animate-home-depart: home-depart .32s cubic-bezier(.4,0,.72,.24) both;
   --animate-home-reveal: home-reveal .5s cubic-bezier(.22,.72,.2,1) both;
@@ -146,4 +152,28 @@ html:has(#home) body {
   display: none;
   width: 0;
   height: 0;
+}
+
+@keyframes inspiration-sweep {
+  from { transform: translateX(-110%); }
+  80%, to { transform: translateX(110%); }
+}
+
+@keyframes inspiration-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-card-skeleton]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 65%) 50%, transparent 75%);
+    animation: inspiration-sweep 2.2s ease-in-out infinite;
+  }
+
+  .inspiration-option {
+    animation: inspiration-enter 280ms ease-out;
+  }
 }

@@ -6,6 +6,17 @@ import type { HomeData } from '../../../server/home';
 // 镜头落点用视口百分比表示，直径以短边为单位。
 type Pose = [number, number, number, number, number];
 const anchors = [[74, 52], [30, 48], [72, 44], [27, 56], [75, 49], [31, 43], [71, 55]];
+// 下一章封面在风格页的起点，以及两段翻屏各自的横纵弧度。
+// 横坐标相对当前主图所在侧，回滑时沿同一条曲线返回。
+const routes = [
+  [-43, 29,  7, -6,  8, -4],
+  [ 28, 12, -9,  4, -3, 10],
+  [-31, 80,  4,  9, -9, -3],
+  [ -7, 10, 10, -3,  7,  6],
+  [ 36, 78, -5,  8,  2, -9],
+  [-44, 54,  8,  5, -7,  4],
+  [ 12, 84, -8, -5,  6, -8],
+];
 function pose(photo: number, step: number, portrait: boolean): Pose {
   const chapter = Math.floor(step / 2);
   const slot = (photo - chapter + anchors.length) % anchors.length;
@@ -14,10 +25,13 @@ function pose(photo: number, step: number, portrait: boolean): Pose {
   const shop = step % 2;
   const side = right ? 1 : -1;
   const tilt = photo % 2 ? -6 : 5;
+  if (shop && slot === 1) {
+    const [offset, top] = routes[chapter];
+    return [50 + side * offset, top, portrait ? 23 : 26, portrait ? .2 : .42, -tilt];
+  }
   if (portrait) {
     if (shop) {
       if (!slot) return [50 + side * 38, 15, 32, .33, tilt];
-      if (slot === 1) return [50 - side * 45, 39, 23, .18, -tilt];
     } else {
       if (!slot) return [50 + side * 9, 58 + (y - 50) * .43, 73, 1, tilt];
       if (slot === 1) return [50 - side * 36, 42, 25, .53, -tilt];
@@ -26,7 +40,7 @@ function pose(photo: number, step: number, portrait: boolean): Pose {
       [96, 70, 10, .22, 2], [50 - side * 30, 13, 16, .26, -3]][slot - 2] as Pose;
   }
   if (!slot) return shop ? [50 + side * 46, y + 14, 34, .32, tilt] : [x, y, 65, 1, tilt];
-  if (slot === 1) return shop ? [50 - side * 42, 32, 26, .45, -tilt] : [50 - side * 35, 27, 22, .52, -tilt];
+  if (slot === 1) return [50 - side * 35, 27, 22, .52, -tilt];
   if (slot === 6) return [50 + side * (shop ? 22 : 9), shop ? 12 : 81, 14, .27, -4];
   return [[50 - side * 17, 72, 11, .23, 4], [52, 21, 8, .25, -6],
     [50 - side * 43, 68, 10, .24, 3], [50 + side * 41, 17, 9, .21, -3]][slot - 2] as Pose;
@@ -80,13 +94,18 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
       const base = Math.floor(camera);
       const t = camera - base;
       const scale = Math.min(width, height) / 100;
+      const chapter = Math.floor(base / 2);
+      const routeIndex = base % 2 ? 4 : 2;
+      const arc = Math.sin(t * Math.PI);
       const points = photos.map((photo, i) => {
         const a = pose(i, base, portrait.matches);
         const b = pose(i, (base + 1) % count, portrait.matches);
         const [x, y, size, alpha, angle] = a.map((v, j) => v + (b[j] - v) * t);
-        const bend = Math.sin(t * Math.PI) * (b[0] - a[0]) * .14;
+        const lead = i === (base % 2 ? (chapter + 1) % photos.length : chapter);
+        const sway = lead ? arc * routes[chapter][routeIndex] : 0;
+        const bend = arc * (lead ? routes[chapter][routeIndex + 1] : (b[0] - a[0]) * .1);
         const drift = lite || reduced.matches ? 0 : Math.sin(time / 2400 + i) * 4;
-        const cx = x * width / 100;
+        const cx = (x + sway) * width / 100;
         const cy = (y + bend) * height / 100 + drift;
         if (lite) {
           // 按实际显示尺寸绘制，避免高像素密度下为每个缩略图保留大纹理。
@@ -96,7 +115,7 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
           photo.style.left = cx - diameter / 2 + 'px';
           photo.style.top = cy - diameter / 2 + 'px';
           photo.style.transform = rotation;
-        } else photo.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${size * scale / 600}) rotate(${angle + bend}deg)`;
+        } else photo.style.transform = `translate3d(${cx}px,${cy}px,0) translate(-50%,-50%) scale(${size * scale / 600}) rotate(${angle}deg)`;
         photo.style.opacity = String(alpha);
         photo.style.zIndex = String(Math.round(size));
         return [cx, cy];
@@ -155,7 +174,7 @@ export default function Sky({ step, chapters, lite, simplify }: { lite: boolean;
   return <div className={'pointer-events-none absolute inset-0 isolate ' + (lite ? '' : 'motion-safe:[transform:translate(var(--dx),var(--dy))] motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-out')} ref={sky} data-sky="" data-lite={lite}>
     <svg aria-hidden="true" className="absolute inset-0 size-full"><path fill="none" stroke="#dcc49e" strokeOpacity=".34" strokeDasharray="2 6" /></svg>
     {chapters.map(({ category, cover, name, listing }, i) => <div key={category} data-photo={category} className={(lite ? 'bg-[#242326] after:scale-50 ' : 'bg-[radial-gradient(circle,#343132_10%,#201f22_54%,transparent_74%)] shadow-[0_0_140px_#d8c4ac24,inset_0_0_80px_#cabba21c] will-change-transform ') + "absolute top-0 left-0 size-[600px] rounded-full border-[1.5px] border-[#e8d5b54d] opacity-0 before:absolute before:inset-[-8%] before:rounded-full before:border before:border-[#fff2d516] after:absolute after:-top-1 after:left-1/2 after:size-2 after:rounded-full after:bg-[#dcc49e]"}>
-      <Image className="m-[17%] size-[66%] rounded-[3%] object-cover" alt="" src={cover} width={480} height={480}
+      <Image className={`m-[17%] size-[66%] rounded-[3%] object-cover ${i === 0 ? 'motion-safe:animate-home-float' : ''}`} alt="" src={cover} width={480} height={480}
         sizes={Math.floor(step / 2) === i ? '(max-width: 760px) 50vw, 32vw' : '80px'}
         draggable={false} loading="eager" fetchPriority={Math.floor(step / 2) === i ? 'high' : 'low'} />
       {step === i * 2 && <Link className="pointer-events-auto absolute inset-[17%] cursor-pointer rounded-[10px] hover:inset-ring-2 hover:inset-ring-[#dcc49ea6]" href={listing}
