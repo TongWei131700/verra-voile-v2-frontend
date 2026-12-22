@@ -112,11 +112,11 @@ export async function recommend(request:Request, input:string,id:string,context:
       let count=0;
       for(const card of [...output.cards].sort((a,b)=>a.id.localeCompare(b.id))) {
         if(card.catalogId || mode==='mock') continue;
-        const changed=await client.query(`INSERT INTO inspiration_drafts(category,normalized_name,name,request_text,metadata)
-          VALUES($5,$1,$2,$3,$4)
+        const changed=await client.query(`INSERT INTO inspiration_drafts(category,normalized_name,name,request_text,metadata,suggested_category)
+          VALUES($5,$1,$2,$3,$4,$6)
           ON CONFLICT(category,normalized_name) DO UPDATE SET mentions=inspiration_drafts.mentions+1,
-          updated_at=now(),request_text=excluded.request_text,metadata=excluded.metadata
-          WHERE inspiration_drafts.status='pending'`,[normalizeName(card.name),card.name,input,{...card,model:process.env.QWEN_MODEL||'qwen-plus'},category]);
+          updated_at=now(),request_text=excluded.request_text,metadata=excluded.metadata,suggested_category=excluded.suggested_category
+          WHERE inspiration_drafts.status='pending'`,[normalizeName(card.name),card.name,input,{...card,model:process.env.QWEN_MODEL||'qwen-plus'},category,card.suggestedCategory]);
         count+=changed.rowCount??0;
       }
       const result={...output,mode,category,requestId:id,contextId:id,count};

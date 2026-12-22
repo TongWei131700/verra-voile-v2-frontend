@@ -9,6 +9,10 @@ registerHooks({
     if (specifier === 'next/headers') {
       return { url: new URL('./next-headers-stub.mjs', import.meta.url).href, format: 'module', shortCircuit: true };
     }
+    // Next 16 exports 不暴露无扩展名 next/server；路由级单测映射到真实文件。
+    if (specifier === 'next/server') {
+      return nextResolve('next/server.js', context);
+    }
     try {
       return nextResolve(specifier, context);
     } catch (error) {

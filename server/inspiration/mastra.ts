@@ -12,11 +12,11 @@ const schemas = {
   cards: z.object({ cards: z.array(z.unknown()).max(8) }),
   intro: z.object({ description: z.string().max(400) }),
   review: z.object({ accepted: z.array(z.number().int().nonnegative()) }),
-  destination: z.object({ description: z.string(), fit: z.string(), suggestion: z.string() }),
+  destination: z.object({ suggestedCategory: z.unknown().optional(), description: z.string(), fit: z.string(), suggestion: z.string() }),
 };
 
 // 路由器外层仍可能重试 503。每个实例只负责一次已扣预算的请求。
-class SingleCallModel extends ModelRouterLanguageModel {
+export class SingleCallModel extends ModelRouterLanguageModel {
   private called = false;
   override async doGenerate(options: Parameters<ModelRouterLanguageModel['doGenerate']>[0]) {
     if (this.called) throw Error('retry-disabled');
@@ -46,9 +46,9 @@ export async function generateJson(
   const parsed = schemas[stage].safeParse(JSON.parse(result.text));
   if (!parsed.success) throw Error('schema');
   if (stage === 'destination') {
-    const {description,fit,suggestion} = schemas.destination.parse(parsed.data);
+    const {description,fit,suggestion,suggestedCategory} = schemas.destination.parse(parsed.data);
     const {subject} = JSON.parse(prompt);
-    return {cards:[{kind:'concept',name:subject,keywords:[subject],reason:'婚礼目的地',description,pad:{fit,suggestion}}]};
+    return {cards:[{kind:'concept',suggestedCategory,name:subject,keywords:[subject],reason:'婚礼目的地',description,pad:{fit,suggestion}}]};
   }
   return parsed.data;
 }

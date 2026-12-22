@@ -1,4 +1,4 @@
-import { readCatalog, writeCatalog, reviewDraft } from '../../../../server/catalog-admin';
+import { readCatalog, writeCatalog, reviewDraft, rejectDrafts } from '../../../../server/catalog-admin';
 import { isCategory } from '../../../../server/design/catalog';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminConfigured, adminCookie, createAdminSession, sessionAge, validAdminPassword, validAdminSession } from '../../../../server/admin-auth';
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
   try {
     if (process.env.NODE_ENV === 'development' && request.nextUrl.searchParams.has('inspirations')) {
       const { rows } = await writer().query(
-        'SELECT category, normalized_name AS key, name, request_text, mentions, updated_at, status, reviewed_at, product_id, metadata FROM inspiration_drafts ORDER BY coalesce(reviewed_at, updated_at) DESC, name'
+        `SELECT batch_id, discovery_run, discovery_place, EXISTS (SELECT 1 FROM card_batches b WHERE b.id=batch_id AND b.created_at<now()-interval '7 days') AS expired, category, suggested_category, approved_category, normalized_name AS key, name, request_text, mentions, updated_at, status, reviewed_at, product_id, metadata FROM inspiration_drafts ORDER BY coalesce(reviewed_at, updated_at) DESC, name`
       );
       return reply(rows);
     }
@@ -95,7 +95,9 @@ export async function POST(request: NextRequest) {
     }
     if (body.action === 'logout') return setSession('', 0);
     if (!authenticated(request)) return reply({ error: '登录已过期，请刷新页面重新登录' }, 401);
-    if (process.env.NODE_ENV === 'development' && body.action === 'review' && isCategory(body.category)) {
+    if (process.env.NODE_ENV === 'development' && body.action === 'rejectDrafts')
+      return reply(await rejectDrafts(body.items));
+    if (process.env.NODE_ENV === 'development' && body.action === 'review' && (body.category === 'admin' || isCategory(body.category))) {
       return reply(await reviewDraft(body.category, body));
     }
     if (body.action === 'catalog' && isCategory(body.category)) return reply(await writeCatalog(body.category, body));

@@ -19,11 +19,13 @@ async function request(url: string, options: RequestInit) {
   return result;
 }
 
-export default function CatalogEditor({ review }: { review: boolean }) {
+export default function CatalogEditor({ review, generate, discovery, enabled, focus, batch, productId, initialCategory, initialOrigin }: {
+  review: boolean; generate: boolean; discovery: boolean; enabled: boolean; focus?: string; batch?: string; productId?: string; initialCategory?: string; initialOrigin?: string;
+}) {
   const [draft, setDraft] = useState<Draft>();
-  const [category, setCategory] = useState('venue');
+  const [category, setCategory] = useState(sections.find(s=>s.category===initialCategory)?.category ?? 'venue');
   const [kind, setKind] = useState<Kind>('products');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(productId ?? '');
   const [data, setData] = useState<CatalogDocument>();
   const [editing, setEditing] = useState<Item | 'new'>();
   const [error, setError] = useState('');
@@ -36,7 +38,7 @@ export default function CatalogEditor({ review }: { review: boolean }) {
   const item = editing === 'new' ? undefined : editing;
 
   useEffect(() => {
-    if (review && !editing) return;
+    if (review && (!editing || !category)) return;
     const controller = new AbortController();
     request(endpoint + '?catalog=' + category, { signal: controller.signal })
       .then(result => { if (!controller.signal.aborted) setData(result); })
@@ -61,7 +63,7 @@ export default function CatalogEditor({ review }: { review: boolean }) {
       await request(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...Object.fromEntries(form), styles: form.getAll('styles'),
-          action: review ? 'review' : 'catalog', category, kind,
+          action: review ? 'review' : 'catalog', category: draft?.category ?? category, targetCategory: category, kind,
           decision: 'approve', key: draft?.key, mentions: draft?.mentions, revision: data?.revision,
           operation: remove ? 'delete' : item ? 'update' : 'create' }),
       });
@@ -84,7 +86,8 @@ export default function CatalogEditor({ review }: { review: boolean }) {
   function field(key: string, title: string, required = false) {
     return <label className="grid gap-1">{title}
       <input className={control} name={key} required={required} readOnly={key === 'id' && !!item}
-        defaultValue={item ? Reflect.get(item, key) : review && key === 'name' ? draft?.name : ''} />
+        defaultValue={item ? Reflect.get(item, key) : review && key === 'name' ? draft?.name :
+          review && key === 'image' && !draft?.metadata?.illustrative && draft?.metadata?.image?.startsWith('https://') ? draft.metadata.image : ''} />
     </label>;
   }
 
@@ -99,12 +102,12 @@ export default function CatalogEditor({ review }: { review: boolean }) {
           } catch { setError('退出失败，请重试'); }
         }}>退出登录</button>
       </header>
-      {process.env.NODE_ENV === 'development' && <InspirationDrafts review={review} reload={reload} notice={notice}
+      {process.env.NODE_ENV === 'development' && <InspirationDrafts review={review} generate={generate} discovery={discovery} enabled={enabled} batch={batch} focus={focus} reload={reload} notice={notice} initialOrigin={initialOrigin}
         open={row => {
-          setDraft(row); setCategory(row.category); setEditing('new'); setNotice(''); refresh();
+          setDraft(row); setCategory(row.suggested_category ?? ''); setEditing('new'); setNotice(''); refresh();
         }} />}
-      {review && editing && !data && <p role="status">{error || '正在加载所属板块…'} <button className={control} onClick={() => setEditing(undefined)}>取消</button></p>}
-      {!review && <>
+
+      {!review && !discovery && <>
       <div className="flex flex-wrap gap-2">
         <select aria-label="板块" className={control} value={category} onChange={e => {
           setCategory(e.target.value); setQuery(''); setNotice(''); setLimit(50); refresh();
@@ -130,14 +133,28 @@ export default function CatalogEditor({ review }: { review: boolean }) {
         {rows.length > limit && <button className={control} onClick={() => setLimit(limit + 50)}>显示更多</button>}
       </div>}
       </>}
-      {editing && data && <dialog ref={node => { if (node && !node.open) node.showModal(); }}
+      {editing && (review || data) && <dialog ref={node => { if (node && !node.open) node.showModal(); }}
         onCancel={e => { e.preventDefault(); if (!busy) { setEditing(undefined); setError(''); } }}
         className="m-auto max-h-[90dvh] w-full max-w-xl rounded-xl p-6 backdrop:bg-black/40">
         <form onSubmit={save} className="grid gap-4 text-sm">
           {review && draft ? <>
-            <h2 className="text-xl font-semibold">审核商品 · {sections.find(s => s.category === category)?.title.slice(2)}</h2>
+            <h2 className="text-xl font-semibold">审核商品 · {draft.name}</h2>
+            <p>生成来源 · {sections.find(s => s.category === draft.category)?.title.slice(2) || '后台制卡'}　建议 · {sections.find(s => s.category === draft.suggested_category)?.title.slice(2) || '待分类'}</p>
+            {draft.batch_id && <div className="rounded-lg bg-teal-50 p-3 text-teal-900">
+              {draft.metadata?.warning && <p>{draft.metadata.warning}</p>}
+              {draft.metadata?.inputKind==='image' && !draft.expired && <img alt="截图原件" className="mb-2 max-h-52 w-full object-contain" src={publicAsset(`/api/admin/card-batches?image=${draft.key}&full=1`)}/>}
+              {draft.metadata?.description}
+            </div>}
+            <label className="grid gap-1">入库板块
+              <select required className={control} value={category} disabled={busy} onChange={e => {
+                setData(undefined); setError(''); setCategory(e.target.value);
+              }}>
+                <option value="">请选择入库板块</option>
+                {sections.map(section => <option key={section.id} value={section.category}>{section.title.slice(2)}</option>)}
+              </select>
+            </label>
             <div className="rounded-lg bg-slate-50 p-3 text-slate-600">
-              <p className="mb-1 text-xs">用户原话 · 仅供审核</p><p className="break-words">{draft.request_text}</p>
+              <p className="mb-1 text-xs">{draft.batch_id || draft.discovery_run ? '素材证据' : '用户原话'} · 仅供审核</p><p className="break-words">{draft.request_text}</p>
             </div>
             <p className="text-teal-900">请核对名称，填写 HTTPS 封面网址。通过后商品将进入前台目录。</p>
           </> : <>
@@ -149,20 +166,21 @@ export default function CatalogEditor({ review }: { review: boolean }) {
             {field('local','外文名')}{field('country','国家')}{field('image','封面图片网址（HTTPS）',true)}
             <label className="grid gap-1">简介<textarea className={control} name="description"
               defaultValue={item && 'description' in item ? item.description : draft?.metadata?.description ?? ''} /></label>
-            <fieldset><legend className="mb-2">所属风格（可多选）</legend>
-              {data.styles.map(style => <label className="mr-4 inline-flex items-center gap-1 py-1" key={style.id}>
+            <fieldset key={category}><legend className="mb-2">所属风格（可多选）</legend>
+              {review && category && !data && !error && <p role="status">加载风格中…</p>}
+              {data?.styles.map(style => <label className="mr-4 inline-flex items-center gap-1 py-1" key={style.id}>
                 <input type="checkbox" name="styles" value={style.id}
-                  defaultChecked={item && 'styles' in item && item.styles.includes(style.id)} />{style.name}</label>)}
+                  defaultChecked={draft ? category===draft.suggested_category && draft.metadata?.styles?.some(s=>s.id===style.id) : item && 'styles' in item && item.styles.includes(style.id)} />{style.name}</label>)}
             </fieldset>
           </> : <>
             {field('english','英文名称')}
             <label className="grid gap-1">分组<select className={control} name="group" defaultValue={item && 'group' in item ? item.group : undefined}>
-              {data.groups.map(group => <option key={group.key} value={group.key}>{group.title}</option>)}
+              {data?.groups.map(group => <option key={group.key} value={group.key}>{group.title}</option>)}
             </select></label>
           </>}
           {error && <p role="alert" className="text-red-700">{error}</p>}
           <footer className="flex gap-3">
-            <button className={primary} disabled={busy}>{review ? '通过并入库' : '保存'}</button>
+            <button className={primary} disabled={busy || !data || !category}>{review ? '确认入库' + (category ? ' · ' + sections.find(s => s.category === category)?.title.slice(2) : '') : '保存'}</button>
             <button className={control} type="button" disabled={busy} onClick={() => { setEditing(undefined); setError(''); }}>取消</button>
             {item && <button className="ml-auto text-red-700" name="operation" value="delete" formNoValidate disabled={busy}>删除</button>}
           </footer>

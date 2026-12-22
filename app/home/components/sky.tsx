@@ -27,20 +27,20 @@ function pose(photo: number, step: number, portrait: boolean): Pose {
   const tilt = photo % 2 ? -6 : 5;
   if (shop && slot === 1) {
     const [offset, top] = routes[chapter];
-    return [50 + side * offset, top, portrait ? 23 : 26, portrait ? .2 : .42, -tilt];
+    return [50 + side * offset, top, portrait ? 23 : 26, .2, -tilt];
   }
   if (portrait) {
     if (shop) {
       if (!slot) return [50 + side * 38, 15, 32, .33, tilt];
     } else {
       if (!slot) return [50 + side * 9, 58 + (y - 50) * .43, 73, 1, tilt];
-      if (slot === 1) return [50 - side * 36, 42, 25, .53, -tilt];
+      if (slot === 1) return [50 - side * 36, 42, 25, .18, -tilt];
     }
     return [[82, 12, 15, .2, 6], [16, 73, 12, .25, -5], [53, 14, 8, .17, 4],
       [96, 70, 10, .22, 2], [50 - side * 30, 13, 16, .26, -3]][slot - 2] as Pose;
   }
   if (!slot) return shop ? [50 + side * 46, y + 14, 34, .32, tilt] : [x, y, 65, 1, tilt];
-  if (slot === 1) return [50 - side * 35, 27, 22, .52, -tilt];
+  if (slot === 1) return [50 - side * 35, 27, 22, .18, -tilt];
   if (slot === 6) return [50 + side * (shop ? 22 : 9), shop ? 12 : 81, 14, .27, -4];
   return [[50 - side * 17, 72, 11, .23, 4], [52, 21, 8, .25, -6],
     [50 - side * 43, 68, 10, .24, 3], [50 + side * 41, 17, 9, .21, -3]][slot - 2] as Pose;

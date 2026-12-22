@@ -130,7 +130,7 @@ async function sseEvents(response) {
 const snowScript = {
   intent: () => ({ keywords: ['雪地'], exclude: [], preferences: [] }),
   search: () => [{ title: '雪地婚礼实例', url: 'https://example.org/snow' }],
-  cards: () => ({ cards: [{ kind: 'web', name: '雪地仪式', sourceId: 0, keywords: ['雪地'], description: '雪地仪式区', reason: '雪景', pad: { fit: '适合雪景。', suggestion: '仪式后转入室内晚宴。', check: '确认除雪安排' } }] }),
+  cards: () => ({ cards: [{ kind: 'web', suggestedCategory: 'photography', name: '雪地仪式', sourceId: 0, keywords: ['雪地'], description: '雪地仪式区', reason: '雪景', pad: { fit: '适合雪景。', suggestion: '仪式后转入室内晚宴。', check: '确认除雪安排' } }] }),
 };
 
 test('qwen 管线经 Mastra 工作流出卡：草稿、预算、请求结果各计一次', async t => {
@@ -158,6 +158,7 @@ test('qwen 管线经 Mastra 工作流出卡：草稿、预算、请求结果各�
   const draft = await draftRow('venue', '雪地仪式');
   assert.equal(draft.mentions, 1);
   assert.equal(draft.status, 'pending');
+  assert.equal(draft.suggested_category, 'photography');
   assert.equal(draft.metadata.model, 'qwen-plus');
   assert.equal((await requestRow(sid, id)).result.requestId, id);
 });

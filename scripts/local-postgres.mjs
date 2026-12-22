@@ -42,6 +42,7 @@ const postgres = new EmbeddedPostgres({
 const databaseUrl = `postgresql://postgres:${password}@127.0.0.1:${port}/postgres`;
 let started = false;
 let child;
+let worker;
 
 function run(command, args, env) {
   return new Promise((resolve, reject) => {
@@ -50,7 +51,7 @@ function run(command, args, env) {
     child.once('exit', code => { child = undefined; resolve(code ?? 1); });
   });
 }
-function stopChild() { child?.kill(); }
+function stopChild() { child?.kill(); worker?.kill(); }
 process.on('SIGINT', stopChild);
 process.on('SIGTERM', stopChild);
 
@@ -102,7 +103,24 @@ try {
       await exec('docker', ['stop', container]);
     }
   } else if (persistent) {
-    process.exitCode = await run('npm', ['run','dev:web','--','--hostname','127.0.0.1','--port',previewPort], env);
+    // 开发服务即使无人打开制卡页，也定期清除过期原件。
+    const cleanupPool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
+    const purge = () => cleanupPool.query("UPDATE card_batches SET material=NULL WHERE material IS NOT NULL AND created_at<now()-interval '7 days'");
+    const cleanup = setInterval(() => purge().catch(() => console.warn('制卡原件清理失败，将在下一周期重试')), 3600000);
+    try {
+      await purge();
+      // 场地发现独立 worker 随开发服务启动；计划默认关闭，启用后自动执行，浏览器关闭不影响。
+      if (env.ADMIN_DATABASE_URL) {
+        worker = spawn(process.execPath, ['--experimental-transform-types', 'scripts/discovery-worker.mjs'],
+          { stdio: 'inherit', env: { ...env, NODE_ENV: 'development' } });
+        worker.once('exit', () => { worker = undefined; });
+      }
+      process.exitCode = await run('npm', ['run','dev:web','--','--hostname','127.0.0.1','--port',previewPort], env);
+    } finally {
+      clearInterval(cleanup);
+      worker?.kill();
+      await cleanupPool.end();
+    }
   } else if (preview) {
     process.exitCode = await run(process.execPath, [
       'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', previewPort,

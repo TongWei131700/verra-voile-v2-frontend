@@ -1,3 +1,4 @@
+import { sections } from '../../utils/design-sections';
 import { regions } from '../../utils/destination-regions';
 import { landmarkCopy } from '../../utils/landmark-copy';
 import type { Landmark } from './landmarks';
@@ -58,6 +59,7 @@ export function select(raw:any[],intent:Intent,products:Product[],sources:Source
     if(trace && !pad && !intent.city) trace('invalid_pad');
     seen.add(norm(name,category));
     return [{id:product?.id ?? 'idea-'+createHash('sha256').update(norm(name,category)).digest('hex').slice(0,24),
+      suggestedCategory: sections.find(section => section.category === c.suggestedCategory)?.category ?? null,
       category,landmark:undefined as Landmark|undefined,pad,kind:product?'catalog':c.kind,name,description,keywords:c.keywords,reason:c.reason,
       sources:source?[source]:[],catalogId:product?.id??null,image:product?.image||fallback,illustrative:!product}];
   }).slice(0,6);

@@ -1,3 +1,4 @@
+import { InspirationPreview } from '../../components/inspiration-preview';
 import { regions } from '../../../utils/destination-regions';
 import { landmarkCopy } from '../../../utils/landmark-copy';
 import { useEffect, useRef, useState } from 'react';
@@ -119,12 +120,7 @@ export default function InspirationCards({agent, chosen, toggle, existing, local
           <button type="button" aria-haspopup="dialog" aria-pressed={checked} disabled={loading}
             onClick={() => setOpenCard(card)}
             className="relative block w-full overflow-hidden rounded-xl bg-white text-center shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-2 aria-pressed:ring-neutral-900">
-            <img src={cover(card)} alt="" draggable={false}
-              onError={()=>{if(!fallback(card)) setBroken(prev=>new Set(prev).add(card.image));}}
-              className="aspect-[87/76] max-h-[148px] w-full bg-slate-100 object-cover"/>
-            <span className="flex h-10 items-center justify-center px-1 text-[clamp(12px,3.25vw,13px)] leading-4 font-semibold">
-              <span className="line-clamp-2 break-all">{card.name}</span>
-            </span>
+            <InspirationPreview card={card} onBroken={() => setBroken(prev=>new Set(prev).add(card.image))} />
             <span aria-hidden="true" className={'absolute top-1 right-1 grid size-5 place-items-center rounded-full text-[11px] ' +
               (checked ? 'bg-neutral-900 text-white' : 'bg-white/90 text-neutral-700 shadow-sm')}>{checked ? '✓' : '＋'}</span>
           </button>
