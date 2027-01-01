@@ -3,11 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../../utils/public-asset';
 
 type Detail = {
+  name?: string; local?: string; country?: string; image?: string; hint?: string;
   heading?: string; description: string | null;
   photos: string[]; groups: {title: string; subtitle: string; items: string[]}[];
   city: string | null; address: string | null; map: string | null;
   source: string; feature: string;
-
 };
 
 export function useChapel(slug?: string, endpoint: `/${string}` = '/api/design/chapels') {

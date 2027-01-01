@@ -9,7 +9,7 @@ const english = 'block font-serif text-[.87em] leading-[1.3] text-[#dcc49e] ital
 export default function Scene({ step, current, data }: { step: number; current: boolean; data: HomeData }) {
   const index = Math.floor(step / 2);
   const shop = step % 2 === 1;
-  const { id, name, title, caption, cards, design, listing } = data.chapters[index];
+  const { id, name, title, cards, design, listing } = data.chapters[index];
   const placement = shop ? 'left-1/2 top-[15%] text-center text-[min(1.62vw,3dvh)] tracking-widest phone:top-[32%] phone:text-[min(5.65vw,3dvh)]'
     : (index % 2 ? 'left-[71%]' : 'left-[29%]') + ' top-1/2 -mt-[5vw] phone:left-1/2 phone:top-[21%] phone:mt-0 phone:w-[94%] phone:text-center phone:whitespace-normal';
   return <section id={current ? id : undefined} data-current={current} data-step={step} inert={!current}
@@ -18,7 +18,6 @@ export default function Scene({ step, current, data }: { step: number; current: 
       {shop && <span>{data.intro}</span>}
       <h1 className={shop ? 'mt-[1.6dvh] text-[length:calc(4.07*var(--unit))] leading-[1.45] tracking-normal phone:mt-[.9dvh] phone:text-[min(11vw,5.4dvh)]'
         : 'text-[min(4.18vw,9dvh)] leading-[1.45] tracking-[-.03em] phone:text-[min(8.5vw,46px)]'}>{shop ? name : title}</h1>
-      {!shop && <p className="mt-[3.2dvh] text-[clamp(14px,1.46vw,26px)] tracking-[.045em] text-[#d2cdc5] phone:mx-auto phone:mt-[2.4dvh] phone:max-w-[88%] phone:text-[min(4.35vw,22px)] phone:tracking-normal phone:text-balance">{caption}</p>}
       <DesignPending />
     </Link>
     {shop && <ul aria-label={name + '风格'} className="pointer-events-auto absolute top-[var(--rail-top)] left-1/2 flex -translate-x-1/2 gap-[.61em] text-[length:var(--rail-size)] leading-tight phone:left-0 phone:w-full phone:translate-x-0 phone:snap-x phone:scroll-px-[6.15vw] phone:overflow-x-auto phone:overscroll-x-contain phone:px-[6.15vw] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

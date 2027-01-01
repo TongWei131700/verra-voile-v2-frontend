@@ -187,13 +187,13 @@ test('场地目的地分类通过接口分页加载并以虚拟滚动渲染', as
     await page.getByRole('button', { name: '场地', exact: true }).click();
     await page.getByRole('heading', { level: 2, name: '场地', exact: true }).waitFor();
     const list = page.locator('ul[aria-label="场地"]');
-    await list.getByRole('button', { name: /目的地 1/ }).waitFor();
-    const cardText = await list.locator('li button').first().innerText();
+    await list.getByRole('link', { name: /目的地 1/ }).waitFor();
+    const cardText = await list.locator('li a').first().innerText();
     expect(cardText).toContain('目的地 1');
     expect(cardText).not.toContain('湖畔城堡');
     expect(cardText).not.toContain('8000');
     expect(requests.some(request => request.page === 1 && request.pageSize === 20 && request.q === '')).toBe(true);
-    const rendered = await list.locator('li button').count();
+    const rendered = await list.locator('li a').count();
     expect(rendered).toBeGreaterThan(0);
     expect(rendered).toBeLessThan(20);
 
@@ -207,7 +207,7 @@ test('场地目的地分类通过接口分页加载并以虚拟滚动渲染', as
     await page.getByRole('searchbox', { name: '搜索类别' }).fill('教堂');
     await searched;
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.getByRole('button', { name: /教堂目的地/ }).waitFor();
+    await page.getByRole('link', { name: /教堂目的地/ }).waitFor();
   } finally { await page.close(); }
 });
 
@@ -258,7 +258,7 @@ test('场地筛选抽屉仅按场地类型请求接口并更新结果', async ()
     await page.goto(sectionUrl('venue'), { waitUntil: 'domcontentloaded' });
     await waitHydrated(page);
     await page.getByRole('button', { name: '场地', exact: true }).click();
-    await page.getByRole('button', { name: '意大利城堡 1', exact: true }).waitFor();
+    await page.getByRole('link', { name: '意大利城堡 1', exact: true }).waitFor();
     const filterButton = page.getByRole('button', { name: '筛选', exact: true });
     expect(await filterButton.evaluate(el => el.closest('header') === null)).toBe(true);
     expect((await filterButton.innerText()).trim()).toBe('筛选');
@@ -288,8 +288,8 @@ test('场地筛选抽屉仅按场地类型请求接口并更新结果', async ()
     expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
     expect((await filterButton.locator('[data-filter-badge]').innerText()).trim()).toBe('1');
     const list = page.locator('ul[aria-label="场地"]');
-    await list.getByRole('button', { name: '意大利城堡 1', exact: true }).waitFor();
-    expect(await list.locator('li button').first().innerText()).toContain('意大利城堡');
+    await list.getByRole('link', { name: '意大利城堡 1', exact: true }).waitFor();
+    expect(await list.locator('li a').first().innerText()).toContain('意大利城堡');
 
     await filterButton.click();
     const reopened = page.getByRole('dialog', { name: '筛选' });
@@ -307,9 +307,9 @@ test('场地筛选抽屉仅按场地类型请求接口并更新结果', async ()
   } finally { await page.close(); }
 });
 
-test('点击场地卡片打开与设计页一致的详情面板并可开始设计', async () => {
+test('场地卡片直达设计页，按需打开原详情面板并在原场景开始设计', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(15000);
   const item = {
     slug: 'venue-1',
     name: '湖畔城堡',
@@ -352,14 +352,21 @@ test('点击场地卡片打开与设计页一致的详情面板并可开始设�
     await page.goto(sectionUrl('venue'), { waitUntil: 'domcontentloaded' });
     await waitHydrated(page);
     await page.getByRole('button', { name: '场地', exact: true }).click();
-    const card = page.locator('ul[aria-label="场地"]').getByRole('button', { name: /湖畔城堡/ });
+    const card = page.locator('ul[aria-label="场地"]').getByRole('link', { name: /湖畔城堡/ });
     await card.waitFor();
-    expect(await card.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(await card.evaluate(el => el.href)).toBe(server.url + '/design?category=venue&venue=' + item.slug);
     expect(await page.locator('ul[aria-label="场地"] a[href*="/destinations/"]').count()).toBe(0);
     await card.click();
 
+    const scene = await verifyScene(page);
+    expect(page.url()).toBe(server.url + '/design?category=venue&venue=' + item.slug);
+    expect(await page.getByRole('dialog').count()).toBe(0);
+    expect(detailRequests).toBe(0);
+    const open = scene.getByRole('button', { name: '查看详情', exact: true });
+    await open.click();
     const panel = page.getByRole('dialog', { name: '湖畔城堡' });
     await panel.waitFor();
+    expect(await scene.locator('#openVenue').isHidden()).toBe(true);
     expect(await panel.evaluate(el => el.tagName)).toBe('DIALOG');
     expect(await panel.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
     expect(await panel.evaluate(el => {
@@ -369,7 +376,6 @@ test('点击场地卡片打开与设计页一致的详情面板并可开始设�
       const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
       return Math.abs(r - 15) <= 2 && Math.abs(g - 23) <= 2 && Math.abs(b - 42) <= 2;
     })).toBe(true);
-    // 弹窗先显示封面，详情接口返回后才挂载完整相册。
     await panel.locator('[data-carousel] img:not([aria-hidden=true])').nth(1).waitFor({ state: 'attached', timeout: 4000 });
     expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').count()).toBeGreaterThan(1);
     expect(await panel.locator('[data-carousel] img:not([aria-hidden=true])').first().getAttribute('src')).toBe(detail.photos[0]);
@@ -384,21 +390,26 @@ test('点击场地卡片打开与设计页一致的详情面板并可开始设�
     await panel.getByRole('heading', { level: 3, name: '图集', exact: true }).waitFor();
     expect(await panel.innerText()).not.toMatch(/8000|€|价格/);
     expect(detailRequests).toBeGreaterThan(0);
+    await panel.getByRole('button', { name: '放大当前照片' }).click();
+    const photos = page.getByRole('dialog', { name: '湖畔城堡图集' });
+    await photos.getByRole('button', { name: '关闭图集' }).click();
+    await photos.waitFor({ state: 'detached' });
     await panel.getByRole('button', { name: '关闭详情' }).click();
     await panel.waitFor({ state: 'detached' });
 
-    await card.click();
+    await open.click();
     const reopened = page.getByRole('dialog', { name: '湖畔城堡' });
     await reopened.waitFor();
     const start = reopened.getByRole('button', { name: '开始设计', exact: true });
     expect(await start.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
     await start.click();
-    await page.waitForURL(server.url + '/design?category=venue&venue=' + item.slug, { waitUntil: 'domcontentloaded' });
-    await verifyScene(page);
+    await reopened.waitFor({ state: 'detached' });
+    await scene.getByRole('button', { name: '关闭场地设计' }).waitFor({ timeout: 15000 });
+    expect(page.url()).toBe(server.url + '/design?category=venue&venue=' + item.slug);
   } finally { await page.close(); }
-});
+}, 60000);
 
-test('具体场地进入 3D，原场地参数仍可在旧工作台独立读取', async () => {
+test('拉斯卡莱特城堡进入户外 3D，原场地参数仍可在旧工作台独立读取', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(20000);
   const slug = 'chateau-de-la-pascalette';
@@ -431,12 +442,23 @@ test('具体场地进入 3D，原场地参数仍可在旧工作台独立读取',
     await page.goto(sectionUrl('venue'), { waitUntil: 'domcontentloaded' });
     await waitHydrated(page);
     await page.getByRole('button', { name: '场地', exact: true }).click();
-    await page.locator('ul[aria-label="场地"]').getByRole('button', { name: new RegExp(name) }).click();
+    await page.locator('ul[aria-label="场地"]').getByRole('link', { name: new RegExp(name) }).click();
+    await page.waitForURL(server.url + '/design?category=venue&venue=' + slug);
+    expect(await page.getByRole('dialog').count()).toBe(0);
+    const scene = page.frameLocator('iframe[title="拉斯卡莱特城堡 · 3D 婚礼设计"]');
+    await scene.getByRole('heading', { name }).waitFor();
+    await scene.getByRole('button', { name: '庭院', exact: true }).waitFor();
+    await scene.getByRole('button', { name: '花路', exact: true }).click();
+    expect(await scene.getByRole('button', { name: '花路', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    await scene.getByRole('button', { name: '查看详情', exact: true }).click();
     const panel = page.getByRole('dialog', { name });
-    await panel.waitFor();
+    await panel.getByText(detail.description, { exact: true }).waitFor();
+    await panel.getByText('湖畔仪式区', { exact: true }).waitFor();
     await panel.getByRole('button', { name: '开始设计', exact: true }).click();
-
-    await verifySceneThenVisitArchive(page);
+    await panel.waitFor({ state: 'detached' });
+    await scene.getByRole('button', { name: '关闭场地设计' }).waitFor();
+    expect(await scene.getByRole('button', { name: '花路', exact: true }).getAttribute('aria-pressed')).toBe('true');
+    await page.goto(server.url + '/old-design?category=venue&venue=' + slug, { waitUntil: 'domcontentloaded' });
     const card = page.locator('[data-card]');
     await card.first().waitFor();
     expect(await card.count()).toBe(1);
@@ -759,12 +781,12 @@ test('非场地板块的数据分组通过目录列表接口分页加载并支�
     await page.getByRole('button', { name: '团队', exact: true }).click();
     await page.getByRole('heading', { level: 2, name: '团队', exact: true }).waitFor();
     const list = page.locator('ul[aria-label="团队"]');
-    await list.getByRole('button', { name: /奢华婚礼团队 2/ }).waitFor();
-    const first = list.locator('li button').first();
+    await list.getByRole('link', { name: /奢华婚礼团队 2/ }).waitFor();
+    const first = list.locator('li a').first();
     expect(await first.innerText()).toContain('婚礼团队 1');
     expect(await first.innerText()).not.toContain('专业婚礼策划服务');
     expect(requests.some(request => request.page === 1 && request.pageSize === 20 && request.q === '')).toBe(true);
-    const rendered = await list.locator('li button').count();
+    const rendered = await list.locator('li a').count();
     expect(rendered).toBeGreaterThan(0);
     expect(rendered).toBeLessThan(20);
 
@@ -822,12 +844,12 @@ test('非场地板块的数据分组通过目录列表接口分页加载并支�
     await page.getByRole('searchbox', { name: '搜索类别' }).fill('极光');
     await searched;
     await page.evaluate(() => window.scrollTo(0, 0));
-    await list.getByRole('button', { name: '极光婚礼团队 1', exact: true }).waitFor();
+    await list.getByRole('link', { name: '极光婚礼团队 1', exact: true }).waitFor();
     expect(requests.some(request => request.page === 1 && request.q === '极光')).toBe(true);
   } finally { await page.close(); }
 });
 
-test('非场地板块卡片打开详情面板并通过开始设计自动带入设计框', async () => {
+test('团队卡片直达设计页，刷新后仍可查看团队详情并兼容旧工作台', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(20000);
   const slug = 'sposiamovi';
@@ -858,11 +880,13 @@ test('非场地板块卡片打开详情面板并通过开始设计自动带入�
     await waitHydrated(page);
     await page.getByRole('button', { name: '团队', exact: true }).click();
     const list = page.locator('ul[aria-label="团队"]');
-    const card = list.getByRole('button', { name: new RegExp(name) });
+    const card = list.getByRole('link', { name: new RegExp(name) });
     await card.waitFor();
-    expect(await card.getAttribute('aria-haspopup')).toBe('dialog');
     await card.click();
-
+    await page.waitForURL(server.url + '/design?category=wedding-team&venue=' + slug);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const scene = await verifyScene(page);
+    await scene.getByRole('button', { name: '查看详情', exact: true }).click();
     const panel = page.getByRole('dialog', { name });
     await panel.waitFor();
     expect(await panel.evaluate(el => el.tagName)).toBe('DIALOG');
@@ -879,7 +903,9 @@ test('非场地板块卡片打开详情面板并通过开始设计自动带入�
     const start = panel.getByRole('button', { name: '开始设计', exact: true });
     expect(await start.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
     await start.click();
-    await page.waitForURL(/\/design\?category=wedding-team/, { waitUntil: 'domcontentloaded' });
+    await panel.waitFor({ state: 'detached' });
+    await scene.getByRole('button', { name: '关闭场地设计' }).waitFor();
+    await scene.getByRole('button', { name: '关闭场地设计' }).click();
     await verifySceneThenVisitArchive(page);
     await page.waitForFunction(() => new URL(location.href).searchParams.get('venue') === null);
 
@@ -965,11 +991,11 @@ test("虚拟列表随视口宽度重新排列", async () => {
     await waitHydrated(page);
     await page.getByRole("button", { name: "团队", exact: true }).click();
     const list = page.locator("ul[aria-label=团队]");
-    await list.getByRole("button", { name: "Team 0" }).waitFor();
+    await list.getByRole("link", { name: "Team 0" }).waitFor();
     for (const [width, columns] of [[1440, 4], [768, 3], [390, 2], [1440, 4]]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForFunction(expected => {
-        const cards = [...document.querySelectorAll("ul[aria-label=团队] > li")].filter(el => el.querySelector("button"));
+        const cards = [...document.querySelectorAll("ul[aria-label=团队] > li")].filter(el => el.querySelector("a"));
         if (cards.length <= expected) return false;
         return cards.slice(0, expected).every((el, i) => el.offsetTop === cards[0].offsetTop && (i === 0 || el.offsetLeft >= cards[i - 1].offsetLeft + cards[i - 1].offsetWidth)) && cards[expected].offsetTop > cards[0].offsetTop;
       }, columns, { timeout: 5000 });

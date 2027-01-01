@@ -42,10 +42,7 @@ export default function HomePage() {
         </div> :
         <div role="status" aria-label="首页加载中" aria-busy="true" className="absolute inset-0 motion-safe:animate-pulse">
           <div className="absolute top-[5%] left-[4%] h-7 w-24 rounded bg-white/10"/>
-          <div className="absolute top-[45%] left-[9%] w-[38%] space-y-6 phone:top-[22%] phone:left-[10%] phone:w-4/5">
-            <div className="h-[4vw] rounded bg-white/10 phone:h-[8vw]"/>
-            <div className="h-4 w-3/5 rounded bg-white/5 phone:mx-auto"/>
-          </div>
+          <div className="absolute top-[45%] left-[9%] h-[4vw] w-[38%] rounded bg-white/10 phone:top-[22%] phone:left-[10%] phone:h-[8vw] phone:w-4/5"/>
           <div className="absolute top-[52%] left-[74%] grid aspect-square w-[65vmin] -translate-1/2 place-items-center rounded-full border border-white/10 phone:top-[59%] phone:left-[59%] phone:w-[73vmin]">
             <div className="size-2/3 rotate-5 rounded-lg bg-white/10"/>
           </div>

@@ -62,6 +62,7 @@ test('星图首页按主题和推荐逐屏循环，移动端卡片横滑不翻�
     await active.getByText('目的地旅拍', { exact: true }).waitFor();
     await page.keyboard.press('ArrowDown');
     await active.getByText('您只管设计梦中的婚礼').waitFor();
+    expect(await active.innerText()).toBe('您只管设计梦中的婚礼');
     await page.mouse.wheel(0, 100);
     await active.getByText('教堂').waitFor();
     expect(await active.getByRole('link', { name: /教堂/ }).evaluate(a => a.href)).toBe(server.url + '/design?category=venue&style=chapel');
@@ -74,6 +75,7 @@ test('星图首页按主题和推荐逐屏循环，移动端卡片横滑不翻�
     for (let i = 0; i < 14; i++) {
       await page.keyboard.press('ArrowRight');
       await page.waitForSelector('[data-current="true"][data-step="' + ((i + 2) % 14) + '"]');
+      if (i % 2 === 0) expect(await active.innerText()).toBe(await active.getByRole('heading').innerText());
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   } finally { await page.close(); }

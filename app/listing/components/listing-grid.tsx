@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { publicAsset } from '../../../utils/public-asset';
 import type { Category } from '../../../server/design/categories';
@@ -32,7 +33,6 @@ type Props = {
   emptyText: string;
   onFacets?: (groups: ListingFilterGroup[]) => void;
   onTotal?: (total: number) => void;
-  onSelect?: (item: ListingCard) => void;
 };
 
 function normalizeFacets(mode: Mode, facets: Payload['facets']): ListingFilterGroup[] {
@@ -50,7 +50,7 @@ function normalizeFacets(mode: Mode, facets: Payload['facets']): ListingFilterGr
 
 // 板块数据分组从接口分页读取，仅渲染当前视口附近的卡片行。
 export default function ListingGrid({
-  label, mode, category, query, filters, errorText, emptyText, onFacets, onTotal, onSelect,
+  label, mode, category, query, filters, errorText, emptyText, onFacets, onTotal,
 }: Props) {
   const listRef = useRef<HTMLUListElement>(null);
   const [items, setItems] = useState<ListingCard[]>([]);
@@ -209,7 +209,8 @@ export default function ListingGrid({
       const item = items[index];
       rows.push(item ? (
         <li key={item.slug} style={style} className="absolute">
-          <button type="button" aria-haspopup="dialog" onClick={() => onSelect?.(item)} className="group block w-full text-left">
+          <Link href={{ pathname: '/design', query: { category, venue: item.slug } }}
+            prefetch={false} className="group block w-full text-left">
             <div className="relative aspect-square overflow-hidden rounded-[22px] bg-[#1a1a1a]">
               <Image
                 src={item.cover}
@@ -224,7 +225,7 @@ export default function ListingGrid({
             <div className="mt-2.5 px-0.5">
               <h3 className="truncate text-[16px] leading-[1.35] font-medium text-white">{item.name}</h3>
             </div>
-          </button>
+          </Link>
         </li>
       ) : (
         <li key={`placeholder-${index}`} aria-hidden="true" style={style} className="absolute motion-safe:animate-pulse">

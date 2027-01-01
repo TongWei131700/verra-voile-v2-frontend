@@ -9,12 +9,10 @@ import TagSheet, { parseIdeas } from '../design/components/tag-sheet';
 import { groups as ideaGroups } from '../design/mock/options';
 import { modulePlanKey, readDesignPlan } from '../design/plan-storage';
 import { moduleCover } from '../../utils/design-sections';
-import ListingDetail from './components/listing-detail';
 import ListingFilter from './components/listing-filter';
 import ListingGrid from './components/listing-grid';
 import { sectionConfigs, type ListingFilterGroup } from './section-config';
 import type { Category, CategoryListing } from '../../server/design/categories';
-import type { ListingCard } from '../../server/design/listings';
 
 type Props = {
   category: Category;
@@ -29,7 +27,7 @@ const toggleValue = (values: string[], value: string) => values.includes(value)
   ? values.filter(item => item !== value)
   : [...values, value];
 
-// 七个首页板块共用的深色市场列表页：静态分类折叠、目录接口虚拟滚动、筛选抽屉、灵感面板与详情带入设计框。
+// 七个首页板块共用的深色市场列表页：静态分类折叠、目录接口虚拟滚动、筛选抽屉、灵感面板与设计页直达链接。
 export default function SectionListing({ category, listing, cover, anchor, heading }: Props) {
   const router = useRouter();
   const config = sectionConfigs[category];
@@ -44,7 +42,6 @@ export default function SectionListing({ category, listing, cover, anchor, headi
   const [filters, setFilters] = useState<Record<string, string[]>>({});
   const [facets, setFacets] = useState<ListingFilterGroup[]>([]);
   const [resultTotal, setResultTotal] = useState<number | null>(null);
-  const [selectedItem, setSelectedItem] = useState<ListingCard | null>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const keyword = query.trim().toLowerCase();
@@ -225,7 +222,6 @@ export default function SectionListing({ category, listing, cover, anchor, headi
                     emptyText={config.gridEmpty}
                     onFacets={setFacets}
                     onTotal={setResultTotal}
-                    onSelect={setSelectedItem}
                   />
                 ) : (
                   <>
@@ -339,14 +335,6 @@ export default function SectionListing({ category, listing, cover, anchor, headi
           onToggle={toggleFilter}
           onClear={clearFilters}
           onClose={closeFilter}
-        />
-      )}
-      {selectedItem && (
-        <ListingDetail
-          key={selectedItem.slug}
-          category={category}
-          item={selectedItem}
-          onClose={() => setSelectedItem(null)}
         />
       )}
     </main>

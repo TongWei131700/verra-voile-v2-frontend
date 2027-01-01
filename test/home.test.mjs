@@ -283,7 +283,31 @@ test('直接访问、分类、风格和方案回编统一进入 3D，旧工作�
   assert.match(await old.text(), /开始编排/);
 });
 
-test('主站只发布深海场景，封面、漫游和试放资源兼容部署前缀', async () => {
+test('拉斯卡莱特城堡按场地编号加载同源三维庭院，其他分类和未知编号仍走默认场景', async () => {
+  const slug = 'chateau-de-la-pascalette';
+  const route = origin + basePath + '/design?';
+  const base = basePath + '/design/3d/';
+  for (const query of ['venue=' + slug, 'category=venue&venue=' + slug]) {
+    const html = await (await fetch(route + query)).text();
+    assert.ok(html.includes('src="' + base + 'pascalette.html"'), query);
+    assert.match(html, /拉斯卡莱特城堡 · 3D 婚礼设计/);
+  }
+  for (const query of ['category=flowers&venue=' + slug, 'category=venue&venue=another-castle']) {
+    assert.ok((await (await fetch(route + query)).text()).includes('src="' + base + 'deep-sea.html"'));
+  }
+  const html = await (await fetch(origin + base + 'pascalette.html')).text();
+  const config = JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)<\/script>/)[1]);
+  assert.equal(config.id, 'pascalette');
+  assert.equal(config.model.type, 'glb');
+  assert.ok(config.model.levels.light);
+  for (const file of [...config.originals, ...config.concepts, ...Object.values(config.model.levels)]) {
+    const url = new URL(file, origin + base);
+    assert.ok(url.href.startsWith(origin + basePath + '/'));
+    assert.equal((await fetch(url, { method: 'HEAD' })).status, 200, file);
+  }
+});
+
+test('深海场景的封面、漫游和试放资源兼容部署前缀', async () => {
   const base = origin + basePath + '/design/3d/';
   const response = await fetch(base + 'deep-sea.html');
   assert.equal(response.status, 200);
