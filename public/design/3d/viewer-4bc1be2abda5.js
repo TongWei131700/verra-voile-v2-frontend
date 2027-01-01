@@ -9,11 +9,26 @@ function xn({discard,resizeInput}){
   const outer=host?.ownerDocument.defaultView ?? window
   const viewport=outer.visualViewport
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let frame,stopGallery
+  let frame,stopGallery,lastKeyboard,awaitingKeyboard=false
+  const rechecks=[]
   function fit(){
+    if(!sheet.open||sheet.hasAttribute('data-closing'))return
     const top=(viewport?.offsetTop ?? 0)-(host?.getBoundingClientRect().top ?? 0)
-    const end=Math.min(innerHeight,top+(viewport?.height || outer.innerHeight))
-    const height=Math.max(0,end-Math.max(0,top))
+    const visible=viewport?.height ?? outer.innerHeight
+    const start=Math.max(0,top)
+    let end=Math.min(innerHeight,top+visible)
+    if(visible<=0||end<=start)return
+    // 点系统「完成」再聚焦时，Safari 可能仍报告整屏高度。仅在等待新读数时
+    // 沿用同一方向上一次实测的可见高度，不重复扣减已经缩小的视口。
+    if(document.activeElement===field&&viewport?.scale===1){
+      if(visible<outer.document.documentElement.clientHeight*0.8){
+        lastKeyboard={width:innerWidth,height:end-start}
+        awaitingKeyboard=false
+      }else if(awaitingKeyboard&&lastKeyboard?.width===innerWidth){
+        end=Math.min(end,start+lastKeyboard.height)
+      }
+    }
+    const height=end-start
     const bottom=Math.max(0,innerHeight-end)
     sheet.style.setProperty('--sheet-bottom',bottom+'px')
     sheet.style.setProperty('--sheet-available',height+'px')
@@ -23,6 +38,18 @@ function xn({discard,resizeInput}){
   function schedule(){
     cancelAnimationFrame(frame)
     frame=requestAnimationFrame(fit)
+  }
+  function stopFitting(){
+    cancelAnimationFrame(frame)
+    for(const timer of rechecks)clearTimeout(timer)
+    rechecks.length=0
+  }
+  function keyboardChanged(){
+    stopFitting()
+    awaitingKeyboard=document.activeElement===field
+    schedule()
+    // 可见区域的最后一次更新可能晚于 focus、blur 和 resize。只在切换时短暂复测。
+    for(const delay of [120,360,750])rechecks.push(setTimeout(schedule,delay))
   }
   function open(focus=true){
     if(sheet.open)return
@@ -36,14 +63,18 @@ function xn({discard,resizeInput}){
     if(focus)field.setAttribute('autofocus','')
     const rings=$('sheetIntro').querySelector('img[data-motion]')
     if(rings&&focus&&!rings.hasAttribute('src'))rings.src=reduced.matches?rings.dataset.still:rings.dataset.motion
-    sheet.showModal()
-    fit()
-    if(focus)field.focus({preventScroll:true})
     viewport?.addEventListener('resize',schedule)
     viewport?.addEventListener('scroll',schedule)
     window.addEventListener('resize',schedule)
     outer.addEventListener('scroll',schedule)
-    field.addEventListener('focus',schedule)
+    if(focus){
+      field.addEventListener('focus',keyboardChanged)
+      field.addEventListener('blur',keyboardChanged)
+      field.addEventListener('click',keyboardChanged)
+    }
+    sheet.showModal()
+    if(focus)field.focus({preventScroll:true})
+    fit()
   }
   function showIdeas(items,preview,heading='推荐灵感'){
     if(sheet.open)return
@@ -102,6 +133,11 @@ function xn({discard,resizeInput}){
     sheet.setAttribute('data-closing','')
     stopGallery?.()
     stopGallery=null
+    field.removeEventListener('focus',keyboardChanged)
+    field.removeEventListener('blur',keyboardChanged)
+    field.removeEventListener('click',keyboardChanged)
+    awaitingKeyboard=false
+    stopFitting()
     field.blur()
     if($('stop')&&!$('stop').hidden)discard()
     function finish(){
@@ -110,9 +146,11 @@ function xn({discard,resizeInput}){
       viewport?.removeEventListener('scroll',schedule)
       window.removeEventListener('resize',schedule)
       outer.removeEventListener('scroll',schedule)
-      field.removeEventListener('focus',schedule)
       field.removeAttribute('autofocus')
       sheet.close()
+      sheet.style.removeProperty('--sheet-available')
+      sheet.style.removeProperty('--sheet-bottom')
+      sheet.classList.remove('short')
       sheet.removeAttribute('data-closing')
       const browsing=sheet.classList.contains('ideasMode')
       if(browsing){

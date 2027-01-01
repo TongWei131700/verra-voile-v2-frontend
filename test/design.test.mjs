@@ -1,6 +1,6 @@
 import { verifyScene, verifySceneThenVisitArchive } from './support/design-entries.mjs';
 import { beforeAll, afterAll, test, expect } from '@jest/globals';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import { startNextServer } from './support/next-server.cjs';
 
 let browser, server;
@@ -14,7 +14,8 @@ function matchesHome(suffix) {
 
 beforeAll(async () => {
   server = process.env.DESIGN_TEST_URL ? { url: process.env.DESIGN_TEST_URL } : await startNextServer({...process.env,WEDDING_SCENE_PREVIEW:'true',WEDDING_IMAGE_ENABLED:'false'});
-  browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
+  browser = process.env.DESIGN_TEST_BROWSER === 'webkit' ? await webkit.launch()
+    : await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
 });
 afterAll(async () => {
   await browser?.close();
@@ -1549,18 +1550,37 @@ test('标准图缺失可重试，切换场地后不接收旧厅迟到的图片',
 },30000);
 
 
-async function castlePage() {
+async function mobileScenePage(path='/design?category=venue&venue=chateau-de-la-pascalette') {
   const page = await browser.newPage({ viewport:{width:390,height:804}, isMobile:true, hasTouch:true, reducedMotion:'reduce' });
   page.setDefaultTimeout(9000);
-  await page.goto(server.url+'/design?category=venue&venue=chateau-de-la-pascalette');
+  await page.goto(server.url+path);
   const scene=page.frameLocator('iframe');
   await scene.locator('#startDesign').tap();
   await scene.locator('#quickList button').first().waitFor();
   return {page,scene};
 }
 
+function sceneKeyboard(page){
+  const viewport=(height,offsetTop,event='resize')=>page.evaluate(([height,offsetTop,event])=>{
+    const vv=window.visualViewport;
+    Object.defineProperties(vv,{height:{configurable:true,value:height},offsetTop:{configurable:true,value:offsetTop}});
+    if(event)vv.dispatchEvent(new Event(event));
+  },[height,offsetTop,event]);
+  const visible=(height,top)=>page.waitForFunction(([height,top])=>{
+    const doc=document.querySelector('iframe').contentDocument;
+    const panel=doc.querySelector('#ideaSheet').getBoundingClientRect();
+    return Math.abs(panel.bottom-top-height)<2 && panel.top>=top-1 &&
+      ['#intent','#submit'].every(id=>{
+        const box=doc.querySelector(id).getBoundingClientRect();
+        return box.height>0 && box.bottom<=top+height && box.top>=top;
+      });
+  },[height,top],{timeout:2400});
+  return {viewport,visible};
+}
+
 test('场景键盘按顶层可见区域避让，输入法组字不提交，键盘收起恢复',async()=>{
-  const {page,scene}=await castlePage();
+  const {page,scene}=await mobileScenePage();
+  const {viewport,visible}=sceneKeyboard(page);
   try {
     await scene.locator('#inputSlot').tap();
     const input=scene.getByRole('textbox',{name:'写下你的婚礼想法'});
@@ -1568,27 +1588,49 @@ test('场景键盘按顶层可见区域避让，输入法组字不提交，键�
     await input.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true})));
     expect(await input.inputValue()).toBe('花园婚礼');
     for(const [height,offsetTop] of [[355,0],[282,63],[804,0]]){
-      await page.evaluate(([height,offsetTop])=>{
-        const vv=window.visualViewport;
-        Object.defineProperties(vv,{height:{configurable:true,value:height},offsetTop:{configurable:true,value:offsetTop}});
-        vv.dispatchEvent(new Event(offsetTop?'scroll':'resize'));
-      },[height,offsetTop]);
-      await page.waitForFunction(([height,top])=>{
-        const doc=document.querySelector('iframe').contentDocument;
-        const sheet=doc.querySelector('#ideaSheet').getBoundingClientRect();
-        return Math.abs(sheet.bottom-top-height)<2 && sheet.top>=top-1 &&
-          ['#intent','#submit'].every(id=>{
-            const box=doc.querySelector(id).getBoundingClientRect();
-            return box.height>0 && box.bottom<=height+top && box.top>=top;
-          });
-      },[height,offsetTop],{timeout:2500});
+      await viewport(height,offsetTop,offsetTop?'scroll':'resize');
+      await visible(height,offsetTop);
     }
     expect(await input.inputValue()).toBe('花园婚礼');
   } finally {await page.close();}
 },25000);
 
+test('深海场景键盘点完成后重新聚焦和关闭重开，延迟更新视口也能保留草稿和发送按钮',async()=>{
+  const {page,scene}=await mobileScenePage('/design');
+  const field=scene.locator('#intent');
+  const sheet=scene.locator('#ideaSheet');
+  const {viewport,visible}=sceneKeyboard(page);
+  // 让 focus 或 blur 的首帧先结束，再模拟没有补发 resize 事件的最终读数。
+  const delayedViewport=async(height,top)=>{
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await viewport(height,top,null);
+    await visible(height,top);
+    expect(await field.inputValue()).toBe('蓝色海底婚礼');
+  };
+  try {
+    await scene.locator('#inputSlot').tap();
+    await field.fill('蓝色海底婚礼');
+    await viewport(360,0);
+    await visible(360,0);
+    await field.blur();
+    await viewport(804,0);
+    await visible(804,0);
+    await field.tap();
+    // 可见高度仍是整屏时，先按刚才的实测空间摆放，避免键盘立即挡住输入框。
+    await visible(360,0);
+    await delayedViewport(302,44);
+    await field.blur();
+    await delayedViewport(804,0);
+    await scene.locator('#closeSheet').tap();
+    await sheet.waitFor({state:'hidden'});
+    await scene.locator('#inputSlot').tap();
+    await delayedViewport(328,21);
+    expect(await field.evaluate(el=>el===el.ownerDocument.activeElement)).toBe(true);
+  } finally {await page.close();}
+},30000);
+
 test('场景推荐点按即生效，收起和刷新都保留选择，没有采用浮条',async()=>{
-  const {page,scene}=await castlePage();
+  const {page,scene}=await mobileScenePage();
   try {
     const idea=scene.locator('#quickList button').filter({hasText:'明亮花园'}).first();
     await idea.tap();

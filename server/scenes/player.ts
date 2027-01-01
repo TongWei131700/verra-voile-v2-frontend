@@ -8,6 +8,8 @@ const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 
 export async function renderPlayer(config:SceneConfig,preview=false) {
+  // 本地更新播放器指纹时同步读取新模板，生产环境仍复用进程内缓存。
+  if (process.env.NODE_ENV === 'development') template = undefined;
   template ??= readFile(join(process.cwd(),'server/scenes/player.html'),'utf8');
   const data = delivered(config,preview);
   const [phone,portrait,wide] = data.covers;
