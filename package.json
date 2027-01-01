@@ -9,7 +9,7 @@
     "dev:web": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/qwen.test.mjs test/mastra.test.mjs test/mastra-replay.test.mjs test/mastra-service.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs test/graphql-contract.test.mjs test/venue-scene-preview.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
+    "test": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/scene-registry.test.mjs test/qwen.test.mjs test/mastra.test.mjs test/mastra-replay.test.mjs test/mastra-service.test.mjs test/inspiration-harness.test.mjs test/wedding-inspiration.test.mjs test/review.test.mjs test/inspiration.test.mjs test/public-cache.test.mjs test/categories-data.test.mjs test/destinations-data.test.mjs test/listings-data.test.mjs test/graphql-contract.test.mjs test/venue-scene-preview.test.mjs && npm run api:check && npm run build && node scripts/local-postgres.mjs",
     "test:inspiration:photo": "node test/inspiration-photo-browser.mjs",
     "test:inspiration": "node --test --experimental-transform-types --import ./test/support/ts-resolve.mjs test/mastra.test.mjs test/mastra-replay.test.mjs test/mastra-service.test.mjs test/inspiration-harness.test.mjs test/qwen.test.mjs test/wedding-inspiration.test.mjs test/inspiration.test.mjs",
     "test:tdd": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
@@ -22,10 +22,15 @@
     "db:import": "node db/import-catalog.mjs",
     "preview:db": "node scripts/local-postgres.mjs --preview",
     "dev:db": "node scripts/local-postgres.mjs --persistent --port=3000",
-    "db:import:chapels": "node db/import-chapels.mjs"
+    "db:import:chapels": "node db/import-chapels.mjs",
+    "scenes:import": "node scripts/import-scenes.mjs",
+    "scenes:export": "node scripts/export-scenes.mjs",
+    "scenes:sync": "node scripts/scene-sync.mjs"
   },
   "dependencies": {
     "@mastra/core": "1.91.0",
+    "ali-oss": "6.23.0",
+    "gltf-validator": "2.0.0-dev.3.10",
     "graphql": "16.15.0",
     "ipaddr.js": "^2.2.0",
     "next": "^16.5.1",
@@ -39,6 +44,7 @@
   "devDependencies": {
     "@fission-ai/openspec": "2.4.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/ali-oss": "6.23.5",
     "@types/node": "^24.19.4",
     "@types/pg": "8.23.1",
     "@types/react": "^19.3.3",

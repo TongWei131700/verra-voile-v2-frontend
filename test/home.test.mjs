@@ -269,62 +269,69 @@ test('原站目录可按不含重音的名字搜索，并保留原始详情标�
   assert.equal((await fetch(origin + basePath + '/api/design/catalog/not-a-module')).status, 404);
 });
 
-test('直接访问、分类、风格和方案回编统一进入 3D，旧工作台仅通过独立地址访问', async () => {
+test('设计页按已发布版本选择默认场景，旧工作台仍可访问', async () => {
+  const info=await (await fetch(origin+basePath+'/api/design/scenes')).json();
+  assert.equal(info.scope,'');
   for (const query of ['', '?category=venue', '?category=venue&style=chapel', '?category=flowers&from=plans', '?from=order-back', '?scene=deep-sea', '?scene=rose-hall', '?venue=design-deep-sea-10034811']) {
     const response = await fetch(origin + basePath + '/design' + query);
-    assert.equal(response.status, 200);
+    assert.equal(response.status,200);
     const html = await response.text();
-    const scene = 'deep-sea';
-    assert.ok(html.includes('src="' + basePath + '/design/3d/' + scene + '.html"'), query || '/design');
-    assert.doesNotMatch(html, /玫瑰礼堂|\/old-design|127\.0\.0\.1:3193/);
+    assert.ok(html.includes('src="'+info.src+'"'),query);
+    assert.doesNotMatch(html,/玫瑰礼堂|\/old-design|127\.0\.0\.1:3193/);
   }
-  const old = await fetch(origin + basePath + '/old-design');
-  assert.equal(old.status, 200);
-  assert.match(await old.text(), /开始编排/);
+  const old=await fetch(origin+basePath+'/old-design');
+  assert.equal(old.status,200);
+  assert.match(await old.text(),/开始编排/);
 });
 
-test('拉斯卡莱特城堡按场地编号加载同源三维庭院，其他分类和未知编号仍走默认场景', async () => {
-  const slug = 'chateau-de-la-pascalette';
-  const route = origin + basePath + '/design?';
-  const base = basePath + '/design/3d/';
-  for (const query of ['venue=' + slug, 'category=venue&venue=' + slug]) {
-    const html = await (await fetch(route + query)).text();
-    assert.ok(html.includes('src="' + base + 'pascalette.html"'), query);
-    assert.match(html, /拉斯卡莱特城堡 · 3D 婚礼设计/);
+test('场地编号读取目录中的独立版本，未知场地与其他分类走默认场景', async () => {
+  const slug='chateau-de-la-pascalette';
+  const info=await (await fetch(origin+basePath+'/api/design/scenes?venue='+slug)).json();
+  assert.equal(info.scope,slug);
+  const route=origin+basePath+'/design?';
+  for (const query of ['venue='+slug,'category=venue&venue='+slug]) {
+    const html=await (await fetch(route+query)).text();
+    assert.ok(html.includes('src="'+info.src+'"'),query);
+    assert.match(html,/拉斯卡莱特城堡 · 3D 婚礼设计/);
   }
-  for (const query of ['category=flowers&venue=' + slug, 'category=venue&venue=another-castle']) {
-    assert.ok((await (await fetch(route + query)).text()).includes('src="' + base + 'deep-sea.html"'));
+  const fallback=await (await fetch(origin+basePath+'/api/design/scenes')).json();
+  assert.notEqual(fallback.src,info.src);
+  for (const query of ['category=flowers&venue='+slug,'category=venue&venue=another-castle']) {
+    assert.ok((await (await fetch(route+query)).text()).includes('src="'+fallback.src+'"'));
   }
-  const html = await (await fetch(origin + base + 'pascalette.html')).text();
-  const config = JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)<\/script>/)[1]);
-  assert.equal(config.id, 'pascalette');
-  assert.equal(config.model.type, 'glb');
-  assert.ok(config.model.levels.light);
-  for (const file of [...config.originals, ...config.concepts, ...Object.values(config.model.levels)]) {
-    const url = new URL(file, origin + base);
-    assert.ok(url.href.startsWith(origin + basePath + '/'));
-    assert.equal((await fetch(url, { method: 'HEAD' })).status, 200, file);
+  const html=await (await fetch(origin+info.src)).text();
+  const config=JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)<\/script>/)[1]);
+  assert.deepEqual(config,info.config);
+  assert.equal(config.model.type,'glb');
+  for (const file of new Set([...config.originals,...config.concepts,...Object.values(config.model.levels)])) {
+    assert.ok(file.startsWith(basePath+'/api/design/scene-assets/'));
+    const res=await fetch(origin+file,{method:'HEAD'});
+    assert.equal(res.status,200);
+    assert.match(res.headers.get('cache-control'),/immutable/);
+    // Next.js 会过滤路由的 Content-Length，直接核实文件内容与清单指纹。
+    const response=await fetch(origin+file);
+    assert.equal(response.status,200);
+    const bytes=Buffer.from(await response.arrayBuffer());
+    assert.ok(bytes.length>0);
+    assert.equal((await import('node:crypto')).createHash('sha256').update(bytes).digest('hex'),file.split('/').pop().split('.')[0]);
   }
 });
 
-test('深海场景的封面、漫游和试放资源兼容部署前缀', async () => {
-  const base = origin + basePath + '/design/3d/';
-  const response = await fetch(base + 'deep-sea.html');
-  assert.equal(response.status, 200);
-  const html = await response.text();
-  assert.match(html, /<h1>深海秘境<\/h1>/);
-  assert.match(html, /开始设计/);
+test('同源场景保留封面、漫游和详情入口，管理接口和草稿需登录',async()=>{
+  const info=await (await fetch(origin+basePath+'/api/design/scenes')).json();
+  const res=await fetch(origin+info.src);
+  assert.equal(res.status,200);
+  const html=await res.text();
+  assert.match(html,/<h1>深海秘境<\/h1>/);
+  assert.match(html,/开始设计/);
   assert.ok(!html.includes('id="fullscreen"'));
-  assert.match(html, /查看场地详情/);
-  const config = JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)<\/script>/)[1]);
-  assert.equal(config.id, 'deep-sea');
-  assert.equal(config.demoCatalog.mode, 'demo');
-  const files = ['deep-sea.webp', ...config.concepts, html.match(/data-worker="([^"]+)"/)[1],
-    ...config.demoCatalog.items.flatMap(p => ['./assets/' + p.revision + '.glb', './assets/' + p.revision + '.png'])];
-  for (const file of files) {
-    const asset = new URL(file, base);
-    assert.ok(asset.href.startsWith(base));
-    assert.equal((await fetch(asset, { method: 'HEAD' })).status, 200, asset.href);
+  assert.match(html,/查看场地详情/);
+  for(const file of [info.config.covers[0],html.match(/data-worker="([^"]+)"/)[1]]) {
+    const url=new URL(file,origin+info.src);
+    assert.ok(url.pathname.startsWith(basePath+'/'));
+    assert.equal((await fetch(url,{method:'HEAD'})).status,200);
   }
-  assert.equal((await fetch(base + 'rose-hall.html')).status, 404);
+  assert.equal((await fetch(origin+info.src+'?preview=1')).status,404);
+  assert.equal((await fetch(origin+basePath+'/design/3d/rose-hall.html')).status,404);
+  assert.equal((await fetch(origin+basePath+'/api/admin/scenes')).status,401);
 });

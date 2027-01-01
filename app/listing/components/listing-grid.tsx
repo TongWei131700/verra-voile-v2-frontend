@@ -31,6 +31,7 @@ type Props = {
   filters: Record<string, string[]>;
   errorText: string;
   emptyText: string;
+  onDesign: (href: string) => void;
   onFacets?: (groups: ListingFilterGroup[]) => void;
   onTotal?: (total: number) => void;
 };
@@ -50,7 +51,7 @@ function normalizeFacets(mode: Mode, facets: Payload['facets']): ListingFilterGr
 
 // 板块数据分组从接口分页读取，仅渲染当前视口附近的卡片行。
 export default function ListingGrid({
-  label, mode, category, query, filters, errorText, emptyText, onFacets, onTotal,
+  label, mode, category, query, filters, errorText, emptyText, onDesign, onFacets, onTotal,
 }: Props) {
   const listRef = useRef<HTMLUListElement>(null);
   const [items, setItems] = useState<ListingCard[]>([]);
@@ -210,6 +211,7 @@ export default function ListingGrid({
       rows.push(item ? (
         <li key={item.slug} style={style} className="absolute">
           <Link href={{ pathname: '/design', query: { category, venue: item.slug } }}
+            onNavigate={() => onDesign('/design?' + new URLSearchParams({category, venue: item.slug}))}
             prefetch={false} className="group block w-full text-left">
             <div className="relative aspect-square overflow-hidden rounded-[22px] bg-[#1a1a1a]">
               <Image

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import InspirationDrafts, { type Draft } from './inspiration-drafts';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { CatalogDocument } from '../../../../server/catalog-admin';
@@ -95,6 +96,7 @@ export default function CatalogEditor({ review, generate, discovery, enabled, fo
     <div className="mx-auto max-w-5xl space-y-5">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">商品与风格管理</h1>
+        <Link href="/admin/scenes" className={control + " ml-auto mr-2"}>三维场景</Link>
         <button className={control} onClick={async () => {
           try {
             await request(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) });
@@ -162,6 +164,7 @@ export default function CatalogEditor({ review, generate, discovery, enabled, fo
             {field('id','唯一标识（字母、数字、下划线或短横线）',true)}
           </>}
           {field('name','名称',true)}
+          {product && category==='venue' && item && <Link href={{pathname:'/admin/scenes',query:{venue:item.id}}} className="text-teal-800 underline">管理此场地的三维场景 →</Link>}
           {product ? <>
             {field('local','外文名')}{field('country','国家')}{field('image','封面图片网址（HTTPS）',true)}
             <label className="grid gap-1">简介<textarea className={control} name="description"

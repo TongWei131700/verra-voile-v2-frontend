@@ -218,7 +218,7 @@ test('设计页返回上一个页面', async () => {
 test('点击首页风格卡片进入 3D 设计，返回后仍可浏览风格', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    const home = await page.goto(server.url + '/');
+    await page.goto(server.url + '/');
     await page.getByRole('button', {name:/上滑探索/}).click();
     const entry = page.getByRole('list', { name: '婚礼场地风格' }).first().locator('li a[href*="/design?category=venue&style="]');
     await entry.first().waitFor();
@@ -227,8 +227,7 @@ test('点击首页风格卡片进入 3D 设计，返回后仍可浏览风格', a
     await page.waitForURL(server.url + '/design?category=venue&style=meadow');
     const scene = await verifyScene(page);
     await scene.getByRole('button', { name: '返回首页' }).click();
-    await page.waitForURL(home.url());
-    await page.getByRole('button', {name:/上滑探索/}).click();
+    await page.waitForURL(matchesHome('#2'), { timeout: 5000 });
     await entry.first().waitFor();
     expect(await page.getByRole('list', { name: '婚礼场地风格' }).first().locator('a[href$="/listing?category=venue"]').count()).toBeGreaterThan(0);
   } finally { await page.close(); }
@@ -1548,3 +1547,59 @@ test('标准图缺失可重试，切换场地后不接收旧厅迟到的图片',
     expect(await page.getByRole('dialog').locator('a,img').count()).toBe(0);
   } finally {release();await page.close();}
 },30000);
+
+
+async function castlePage() {
+  const page = await browser.newPage({ viewport:{width:390,height:804}, isMobile:true, hasTouch:true, reducedMotion:'reduce' });
+  page.setDefaultTimeout(9000);
+  await page.goto(server.url+'/design?category=venue&venue=chateau-de-la-pascalette');
+  const scene=page.frameLocator('iframe');
+  await scene.locator('#startDesign').tap();
+  await scene.locator('#quickList button').first().waitFor();
+  return {page,scene};
+}
+
+test('场景键盘按顶层可见区域避让，输入法组字不提交，键盘收起恢复',async()=>{
+  const {page,scene}=await castlePage();
+  try {
+    await scene.locator('#inputSlot').tap();
+    const input=scene.getByRole('textbox',{name:'写下你的婚礼想法'});
+    await input.fill('花园婚礼');
+    await input.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true})));
+    expect(await input.inputValue()).toBe('花园婚礼');
+    for(const [height,offsetTop] of [[355,0],[282,63],[804,0]]){
+      await page.evaluate(([height,offsetTop])=>{
+        const vv=window.visualViewport;
+        Object.defineProperties(vv,{height:{configurable:true,value:height},offsetTop:{configurable:true,value:offsetTop}});
+        vv.dispatchEvent(new Event(offsetTop?'scroll':'resize'));
+      },[height,offsetTop]);
+      await page.waitForFunction(([height,top])=>{
+        const doc=document.querySelector('iframe').contentDocument;
+        const sheet=doc.querySelector('#ideaSheet').getBoundingClientRect();
+        return Math.abs(sheet.bottom-top-height)<2 && sheet.top>=top-1 &&
+          ['#intent','#submit'].every(id=>{
+            const box=doc.querySelector(id).getBoundingClientRect();
+            return box.height>0 && box.bottom<=height+top && box.top>=top;
+          });
+      },[height,offsetTop],{timeout:2500});
+    }
+    expect(await input.inputValue()).toBe('花园婚礼');
+  } finally {await page.close();}
+},25000);
+
+test('场景推荐点按即生效，收起和刷新都保留选择，没有采用浮条',async()=>{
+  const {page,scene}=await castlePage();
+  try {
+    const idea=scene.locator('#quickList button').filter({hasText:'明亮花园'}).first();
+    await idea.tap();
+    expect(await scene.locator('#pick').count()).toBe(0);
+    expect(await idea.getAttribute('aria-pressed')).toBe('true');
+    await scene.locator('#fold').tap();
+    await page.reload();
+    await scene.locator('#startDesign').tap();
+    await idea.waitFor();
+    expect(await idea.getAttribute('aria-pressed')).toBe('true');
+    await scene.getByRole('button',{name:'返回列表'}).tap();
+    await page.waitForURL(server.url+'/listing?category=venue');
+  } finally {await page.close();}
+},25000);

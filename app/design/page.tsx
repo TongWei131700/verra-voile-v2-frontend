@@ -1,3 +1,4 @@
+import { publishedScene, framePath } from '../../server/scenes/registry';
 import { isCategory } from '../../server/design/catalog';
 import DesignScene from './components/design-scene';
 import { publicAsset } from '../../utils/public-asset';
@@ -6,51 +7,47 @@ import { sections } from '../../utils/design-sections';
 type Query = { category?: string; venue?: string; from?: string; orderQuery?: string };
 type Props = { searchParams: Promise<Query> };
 
-function returnLink({ from, orderQuery, category }: Query) {
+function returnLink({ from, orderQuery, category, venue }: Query) {
   if (from === 'plans') return publicAsset('/?tab=plans');
   if (from === 'order') {
     const query = typeof orderQuery === 'string' && orderQuery ? new URLSearchParams(orderQuery).toString() : 'source=design';
     return publicAsset(`/order?${query}`);
   }
+  if (!from && typeof venue === 'string' && venue) {
+    return publicAsset(`/listing?category=${category && isCategory(category) ? category : 'venue'}`);
+  }
   const section = sections.find(item => item.category === category);
   return section && section.category !== 'venue' ? publicAsset(`/#${section.id}`) : publicAsset('/');
 }
 
-// 只允许已登记的场地选择静态文档，其他分类和历史链接继续使用默认场景。
-function designScene({ category, venue }: Query) {
-  if ((category === undefined || category === 'venue') && venue === 'chateau-de-la-pascalette') {
-    return {
-      title: '拉斯卡莱特城堡 · 3D 婚礼设计',
-      description: '漫游拉斯卡莱特城堡的户外婚礼庭院，从花路与宾客席查看仪式花拱，调整花色和光线。',
-      src: publicAsset('/design/3d/pascalette.html'),
-    };
-  }
-  return {
-    title: '深海秘境 · 3D 婚礼设计',
-    description: '漫游深海秘境婚礼场地，查看场地详情，试放喜欢的布置。',
-    src: publicAsset('/design/3d/deep-sea.html'),
-  };
+function designScene({ category = 'venue', venue }: Query) {
+  return publishedScene(category === 'venue' && typeof venue === 'string' ? venue : '').catch(() => null);
 }
 
 export async function generateMetadata({ searchParams }: Props) {
-  const { title, description } = designScene(await searchParams);
-  return { title: title + ' | 欧婚纪', description };
+  const scene = await designScene(await searchParams);
+  return { title: (scene ? scene.config.name + ' · ' : '') + '3D 婚礼设计 | 欧婚纪',
+    description: scene?.config.description };
 }
 
 // 独立文档隔离画布样式和漫游事件。
 export default async function DesignRoute(props: Props) {
   const query = await props.searchParams;
-  const scene = designScene(query);
+  const scene = await designScene(query);
+  if (!scene) return <main className="grid min-h-dvh place-items-center bg-[#061326] text-white">
+    <div className="space-y-4 text-center"><h1>{scene === null ? '三维场景暂时无法加载，请稍后重试' : '暂未发布三维场景'}</h1>
+      <a href={returnLink(query)} className="underline">返回浏览</a></div></main>;
   const category = query.category ?? 'venue';
   const slug = query.venue;
   const item = isCategory(category) && typeof slug === 'string' && /^[\p{L}\d_-]{1,160}$/u.test(slug)
     ? { category, slug } : undefined;
   return (
     <main className="fixed inset-0 overflow-hidden bg-[#061326]">
-      <DesignScene key={item ? item.category + ':' + item.slug : scene.src}
-        title={scene.title} src={scene.src} item={item}
+      <DesignScene key={[item?.category,item?.slug,scene.id].join(':')}
+        title={scene.config.name + ' · 3D 婚礼设计'} src={framePath(scene.id)} item={item}
         returnHref={returnLink(query)}
-        returnLabel={query.from === 'plans' || query.from === 'order' ? '返回我的方案' : '返回首页'} />
+        returnLabel={query.from === 'plans' || query.from === 'order' ? '返回我的方案' :
+          !query.from && item ? '返回列表' : '返回首页'} />
     </main>
   );
 }

@@ -40,6 +40,14 @@ const postgres = new EmbeddedPostgres({
   onLog: () => {},
 });
 const databaseUrl = `postgresql://postgres:${password}@127.0.0.1:${port}/postgres`;
+const home = join(homedir(),'Library','Application Support','VerraVoile');
+const bundle = process.env.SCENE_BUNDLE_DIR || join(home,'scene-bundle');
+const sceneDir = preview ? process.env.SCENE_STORAGE_DIR || join(home,'scene-objects') : join(folder,'scene-objects');
+if (!preview) {
+  process.env.SCENE_STORAGE = 'disk';
+  delete process.env.SCENE_PUBLIC_URL;
+}
+process.env.SCENE_STORAGE_DIR = sceneDir;
 let started = false;
 let child;
 let worker;
@@ -72,6 +80,13 @@ try {
     const seed = !persistent || !(await pool.query('SELECT 1 FROM venue_styles LIMIT 1')).rowCount;
     if (seed) await importCatalog(pool, catalog);
     await importChapels(pool);
+    if (!preview) {
+      const { sceneFixture } = await import('../test/support/scene-fixture.mjs');
+      await sceneFixture();
+    } else if (process.env.SCENE_STORAGE !== 'oss' && !existsSync(join(sceneDir,'manifest.json')) && existsSync(join(bundle,'manifest.json'))) {
+      const { importBundle } = await import('./import-scenes.mjs');
+      console.log('导入外部三维场景', await importBundle(bundle));
+    }
     if (persistent) console.log((await pool.query('SELECT count(*) AS profiles FROM venue_design_profiles')).rows);
   } finally {
     await pool.end();
@@ -92,8 +107,13 @@ try {
   } else if (containerImage) {
     const port = await freePort();
     const origin = 'http://127.0.0.1:' + port;
+    // 容器内 node 用户只能读取隔离测试生成的非敏感样例。
+    const { chmod, readdir } = await import('node:fs/promises');
+    await chmod(sceneDir,0o755);
+    for (const file of await readdir(sceneDir)) await chmod(join(sceneDir,file),0o644);
     const { stdout } = await exec('docker', [
       'run', '--rm', '-d', '--network', 'host', '--env', 'DATABASE_URL',
+      '--volume', sceneDir + ':/scenes:ro', '--env', 'SCENE_STORAGE_DIR=/scenes',
       '--env', 'HOSTNAME=127.0.0.1', '--env', 'PORT=' + port, containerImage,
     ], { env });
     const container = stdout.trim();

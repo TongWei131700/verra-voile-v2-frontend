@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { enterDesign } from '../design/design-navigation';
 import DesignPending from '../design/design-pending';
 import TagSheet, { parseIdeas } from '../design/components/tag-sheet';
 import { groups as ideaGroups } from '../design/mock/options';
@@ -49,6 +50,34 @@ export default function SectionListing({ category, listing, cover, anchor, headi
   const activeFilterCount = Object.values(filters).reduce((sum, values) => sum + values.length, 0);
   const dataGroup = listing?.groups.find(group => group.source === 'destinations' || group.source === 'catalog');
   const showFilter = !!dataGroup && (activeGroup === 'all' || activeGroup === dataGroup.key);
+  // 每个列表历史条目单独保存浏览状态，搜索词与筛选条件不传给公开的设计链接。
+  const restoreScroll = useRef<number | null>(null);
+  function remember(href: string) {
+    const snapshot = { category, activeGroup, expanded, filters, searching, query, top: window.scrollY };
+    history.replaceState({ ...history.state, listingView: snapshot }, '');
+    enterDesign('listing', href);
+  }
+  useLayoutEffect(() => {
+    const saved = history.state?.listingView;
+    if (saved?.category !== category) return;
+    setActiveGroup(saved.activeGroup);
+    setExpanded(saved.expanded);
+    setSearching(saved.searching);
+    setQuery(saved.query);
+    setFilters(saved.filters);
+    restoreScroll.current = saved.top;
+  }, [category]);
+  useEffect(() => {
+    // 等虚拟网格按总数撑开页面，避免恢复深处的卡片时被骨架屏截断。
+    if (restoreScroll.current === null || (showFilter && resultTotal === null)) return;
+    const frame = requestAnimationFrame(() => {
+      if (restoreScroll.current === null) return;
+      window.scrollTo({ top: restoreScroll.current, behavior: 'instant' });
+      restoreScroll.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showFilter, resultTotal]);
+
   const closeFilter = useCallback(() => setFilterOpen(false), []);
   const toggleFilter = useCallback((key: string, value: string) => {
     setFilters(prev => ({ ...prev, [key]: toggleValue(prev[key] ?? [], value) }));
@@ -220,6 +249,7 @@ export default function SectionListing({ category, listing, cover, anchor, headi
                     filters={filters}
                     errorText={config.gridError}
                     emptyText={config.gridEmpty}
+                    onDesign={remember}
                     onFacets={setFacets}
                     onTotal={setResultTotal}
                   />
@@ -255,7 +285,7 @@ export default function SectionListing({ category, listing, cover, anchor, headi
                         return (
                           <li key={item.key}>
                             {href ? (
-                              <Link prefetch={false} href={href} className="group block">
+                              <Link prefetch={false} href={href} onNavigate={() => remember('/design?' + new URLSearchParams(href.query))} className="group block">
                                 {body}
                                 <DesignPending />
                               </Link>
@@ -322,7 +352,9 @@ export default function SectionListing({ category, listing, cover, anchor, headi
               localStorage.setItem(storageKey + '.order', JSON.stringify([...ids, ...order]));
             } catch {}
             setIdeasOpen(false);
-            router.push('/design?category=' + category);
+            const href = '/design?category=' + category;
+            remember(href);
+            router.push(href);
           }}
         />
       )}

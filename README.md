@@ -9,6 +9,10 @@ Open http://localhost:3000. For production, run `npm run build` followed by `npm
 
 Admin: /admin/catalog (ADMIN_PASSWORD and ADMIN_DATABASE_URL).
 
+## 三维场景
+
+在 `/admin/scenes` 选择场地，上传模型并预览或发布。场景清单和文件保存在项目外，初次开发请准备外部导入包或指定已配置的 CDN。生产切换前请核对 [场景存储与发布说明](docs/scene-storage.md) 中的环境变量和访问检查项。
+
 ## 灵感选项卡（本机七板块）
 
 开发环境可在七个板块（`venue`、`wedding-team`、`flowers`、`dresses`、`photography`、`wine`、`travel-photo`）的 `/listing?category=…` 与 `/design?category=…` 使用千问生成图文选项卡，待审核记录在 `/admin/catalog?review=1` 按板块查看。接口按服务端配置开放：`ADMIN_DATABASE_URL` 与 `INSPIRATION_MODE`（rules/mock/qwen）齐备，qwen 模式还需有效 `DASHSCOPE_API_KEY` 与固定地域 `QWEN_BASE_URL`；未配置的环境返回 404。`GET /api/design/inspiration` 返回 `{enabled, categories}` 供前端探测展示。生产环境通过服务器运行环境注入上述配置（密钥不入版本库），移除配置即整体关闭。

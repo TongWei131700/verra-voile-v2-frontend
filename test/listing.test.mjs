@@ -1023,3 +1023,45 @@ test('灵感空态示例按板块定制，场地板块不再显示礼服示例',
     }
   } finally { await page.close(); }
 });
+
+
+test('设计页返回列表恢复搜索、筛选、分组与浏览位置，刷新不丢来源',async()=>{
+  const page=await browser.newPage({viewport:{width:390,height:805},reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  try {
+    await page.route('**/api/design/destinations*',route=>{
+      const pageNo=Number(new URL(route.request().url()).searchParams.get('page'));
+      const items=Array.from({length:20},(_,i)=>{
+        const id=(pageNo-1)*20+i+1;
+        return {name:'庭院 '+id,slug:'garden-'+id,cover:'/home/styles/castle.jpg'};
+      });
+      return route.fulfill({json:{items,page:pageNo,pageSize:20,total:40,hasMore:pageNo<2,facets:{venueTypes:[{value:'城堡',count:40}]}}});
+    });
+    await page.goto(sectionUrl('venue'));
+    await waitHydrated(page);
+    await page.getByRole('button',{name:'场地',exact:true}).click();
+    await page.getByRole('button',{name:'搜索类别'}).click();
+    const input=page.getByRole('searchbox');
+    await input.fill('庭院');
+    await page.getByRole('button',{name:'筛选',exact:true}).click();
+    const filter=page.getByRole('dialog');
+    await filter.getByRole('button',{name:/^城堡/}).click();
+    await filter.getByRole('button',{name:/查看 40/}).click();
+    await page.waitForFunction(()=>document.querySelector('ul[aria-label="场地"]').offsetHeight>4000);
+    await page.evaluate(()=>window.scrollTo(0,2660));
+    const card=page.getByRole('link',{name:'庭院 25',exact:true});
+    await card.waitFor();
+    const prev=await page.evaluate(()=>scrollY);
+    await card.click();
+    await page.waitForURL(/design\?.*garden-25/);
+    await page.frameLocator('iframe').getByRole('button',{name:'返回列表'}).waitFor();
+    await page.reload();
+    await page.frameLocator('iframe').getByRole('button',{name:'返回列表'}).click();
+    await page.waitForURL(sectionUrl('venue'));
+    await card.waitFor();
+    expect(await input.inputValue()).toBe('庭院');
+    expect(await page.locator('[data-filter-badge]').innerText()).toBe('1');
+    expect(await page.getByRole('button',{name:'场地',exact:true}).getAttribute('aria-pressed')).toBe('true');
+    expect(Math.abs(await page.evaluate(()=>scrollY)-prev)).toBeLessThan(6);
+  } finally {await page.close();}
+},30000);
