@@ -35,7 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      NEXT_PUBLIC_BASE_PATH: /verravoile
+      # www.verravoile.com 从根路径提供 2.0。构建和容器冒烟测试共用同一前缀。
+      NEXT_PUBLIC_BASE_PATH: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,5 +45,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium
-      - run: docker build --build-arg VERRA_RELEASE_SHA="$GITHUB_SHA" --tag verra-voile:ci .
+      - run: docker build --build-arg NEXT_PUBLIC_BASE_PATH="$NEXT_PUBLIC_BASE_PATH" --build-arg VERRA_RELEASE_SHA="$GITHUB_SHA" --tag verra-voile:ci .
       - run: node scripts/local-postgres.mjs --container-image=verra-voile:ci
