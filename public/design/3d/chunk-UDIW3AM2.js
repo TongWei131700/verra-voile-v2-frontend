@@ -1,0 +1,1 @@
+var t=document.getElementById("venue-config"),e=t?JSON.parse(t.textContent):null,p=e?.model.type==="glb",s=!!e?.mounts,o=e?.id||"deep-sea",c=n=>n+"?scene="+encodeURIComponent(o);export{e as a,p as b,s as c,o as d,c as e};

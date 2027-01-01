@@ -1,5 +1,8 @@
 'use client';
 
+import { sceneId } from '../../utils/venue-scene';
+import { SceneIdeas, ScenePreview } from './components/venue-scene';
+import { useVenueScene } from './components/use-venue-scene';
 import { savedInspiration } from './components/inspiration-cards';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -26,7 +29,8 @@ import { modulePlanKey, readDesignPlan, readMeadowIds } from './plan-storage';
 const lanes = [[0, 2], [1, 3]];
 type Sheet = '全部设计要素' | '主选项' | '灵感';
 
-export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: {
+export default function DesignPage({ meadow, chapel, returnPath, pickedVenue, liveScene = false }: {
+  liveScene?: boolean;
   returnPath?: string;
   meadow: boolean;
   pickedVenue?: string;
@@ -35,7 +39,8 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   const [chapels, setChapels] = useState<Venue[]>([]);
   const venueMode = meadow || !!chapel;
   const featured = chapel?.preview ?? meadows;
-  const suggestions = chapel?.suggestions ?? [];
+  const isVenue = meadow || chapel?.category === 'venue';
+  const suggestions = isVenue ? [] : chapel?.suggestions ?? [];
   const router = useRouter();
   const [meadowIds, setLocationIds] = useState<string[]>([]);
   const [inspiration, setInspiration] = useState<{ snapshot?: ReturnType<typeof savedInspiration>; id: string; group: number; value: string; image: string } | null>(null);
@@ -57,6 +62,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   const [videos, setVideos] = useState<Map<string, File>>(new Map());
   const [submitted, setSubmitted] = useState<ReturnType<typeof parseIdeas> | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const scene = useVenueScene(isVenue && locationIds.includes(sceneId), liveScene, input);
   const folder = useRef<HTMLElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -177,12 +183,14 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
             }));
           }
           setChapels(locations);
+          if (isVenue) scene.select(picked.id);
           const venueId = 'venue:' + picked.id;
           if (!orderIds.includes(venueId)) orderIds = [venueId, ...orderIds];
           localStorage.setItem(orderKey, JSON.stringify(orderIds));
           setEditing(true);
         } else {
           setChapels(stored);
+          if (isVenue) scene.select(stored.length === 1 ? stored[0].id : '');
         }
         if (pickedVenue) {
           const url = new URL(window.location.href);
@@ -231,6 +239,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
 
   function saveLocations(places: Venue[]) {
     const ids = places.map(place => place.id);
+    if (isVenue && !ids.includes(scene.target)) scene.select();
     if (chapel) setChapels(places);
     else setLocationIds(ids);
     try {
@@ -244,16 +253,20 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
   }
 
   function selectVenue(place?: Venue) {
-    if (!place || locationIds.includes(place.id)) return;
+    if (!place) return;
+    if (isVenue) scene.select(place.id);
+    if (locationIds.includes(place.id)) return;
     saveLocations([place, ...locations]);
     promote('venue:' + place.id);
     setEditing(true);
   }
 
-  const { bind, preview, suppressClick } = useDrag(main, (item, at) => {
-    if ('meadowId' in item) selectVenue((chapel?.venues ?? featured).find(place => place.id === item.meadowId));
+  const drag = useDrag(main, (item, at) => {
+    if ('action' in item) void scene.apply(item.value);
+    else if ('meadowId' in item) selectVenue((chapel?.venues ?? featured).find(place => place.id === item.meadowId));
     else place(item, at, false);
   });
+  const { bind, preview, suppressClick } = drag;
   const expanded = selected.length > 0 || editing || (!!preview && !preview.meadow);
   const previous = useRef(expanded);
   useLayoutEffect(() => {
@@ -370,7 +383,9 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           {selected.length > 0 && <button className="mr-3 py-2 text-xs text-[#a64139]" onClick={() => clearDialog.current?.showModal()}>清空</button>}
           {editing && (!chapel || !selected.length) && <button className="text-teal-800" onClick={closeEditor}>{selected.length ? '完成' : '收起'}</button>}
         </div>
-        {selected.length ? <div data-plan-row className="grid grid-cols-4 gap-2.5 pt-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-3 lg:pt-4">
+        {scene.active && scene.ready && !scene.visible && <button className="mb-2 self-start py-1 text-sm text-teal-800" onClick={scene.expand}>展开深海秘境预览</button>}
+        {isVenue && locations.length > 1 && !scene.target && <p className="text-xs text-slate-500">请选择一处场地，在「全部设计要素」中开始预览</p>}
+        {scene.visible ? <ScenePreview scene={scene} more={()=>open('灵感')} /> : selected.length ? <div data-plan-row className="grid grid-cols-4 gap-2.5 pt-3 lg:grid-cols-3 xl:grid-cols-4 lg:gap-3 lg:pt-4">
           {selected.slice(0, visibleCards).map((item, index) => {
             const { value, group, image, id } = item;
             const stack = overflow && index === visibleCards - 1;
@@ -416,13 +431,13 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           </button>
         )}
       </>}
-    {expanded && <p className="hidden lg:mt-auto lg:block lg:pt-8 lg:text-sm lg:text-slate-400">拖入右侧选项，或点击加入更多</p>}
+    {expanded && !scene.visible && <p className="hidden lg:mt-auto lg:block lg:pt-8 lg:text-sm lg:text-slate-400">拖入右侧选项，或点击加入更多</p>}
     </section>
     <div className={workspace.options}>
     {heading('主选项')}
     {categories()}
     {heading('灵感')}
-    {lanes.map(([first, second], lane) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:mb-2 lg:[scrollbar-width:thin] lg:pb-1">
+    {isVenue ? <SceneIdeas scene={scene} count={locations.length} drag={drag} /> : lanes.map(([first, second], lane) => <div data-ideas key={first} className="-mx-[13px] mb-3 overflow-x-auto [scrollbar-width:none] lg:mx-0 lg:mb-2 lg:[scrollbar-width:thin] lg:pb-1">
       <div className={workspace.ideas}>
       {suggestions.length ? suggestions.slice(0,12).filter((_,i) => i % 2 === lane).map(item => (
         <button key={item.id} data-original-id={item.id} aria-pressed={locationIds.includes(item.id)}
@@ -447,6 +462,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       <input ref={picker} hidden type="file" multiple accept=".txt,.md,video/*,.mov,.m4v" onChange={event => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';
+        if (files.length && scene.visible) scene.collapse();
         void importFiles(files);
       }} />
       {!!videos.size && <div className="mb-2 flex gap-3 overflow-x-auto rounded-xl bg-white p-2">
@@ -464,7 +480,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       <form className="flex cursor-text items-center gap-2 rounded-2xl bg-white p-2.5 shadow-lg ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-neutral-500"
         onClick={event => {
           if (event.target !== event.currentTarget && event.target !== input.current) return;
-          if (input.current?.value.trim() || videos.size) return input.current?.focus();
+          if (scene.visible || input.current?.value.trim() || videos.size) return input.current?.focus();
           setSubmitted(parseIdeas(''));
         }}
         onSubmit={event => {
@@ -472,6 +488,12 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
           const field = input.current;
           const value = [field?.value.trim(), ...videos.keys()].filter(Boolean).join('\n');
           if (!field || !value) return field?.focus();
+          if (scene.visible && !videos.size) {
+            const otherVenue = chapel?.venues.some(place => place.id !== sceneId && place.name.length >= 2 && value.includes(place.name));
+            if (otherVenue) scene.redirect();
+            else void scene.apply(value,true);
+            return;
+          }
           setSubmitted({ ...parseIdeas([...videos.keys()].join('\n')), input: field.value.trim() });
           field.value = '';
           field.style.height = '';
@@ -481,7 +503,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
         <textarea ref={input} aria-label="自定义环节"
           onMouseDown={event => {
             // 空白入口由弹层接管焦点，避免先唤起底层键盘再切换输入框。
-            if (!event.currentTarget.value.trim() && !videos.size) event.preventDefault();
+            if (!scene.visible && !event.currentTarget.value.trim() && !videos.size) event.preventDefault();
           }} rows={1} enterKeyHint="send"
           className="max-h-32 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 outline-none"
           placeholder="写下你的婚礼想法" maxLength={2000} required={!videos.size}
@@ -554,13 +576,13 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       added={locationIds.includes(detail.id)} onClose={() => setDetail(null)}
       onToggle={() => {
         const inCatalog = !!chapel && dialog.current?.open && (sheet === '主选项' || sheet === '灵感');
-        if (!inCatalog) dialog.current?.close();
+        if (!inCatalog || detail.id === sceneId) dialog.current?.close();
         const venue = selected.find(item => item.id === 'venue:' + detail.id);
         if (venue) removeSelected(venue);
         else selectVenue(detail);
         if (!inCatalog) requestAnimationFrame(() => folder.current?.scrollIntoView({ block: 'nearest' }));
       }} />}
-    <dialog ref={dialog} onClose={event => { if (event.target === event.currentTarget) setBrowserOpen(false); }} aria-label={sheet === '灵感' ? '推荐灵感' : sheet} className={'fixed inset-x-0 bottom-0 top-auto mx-auto w-full rounded-t-3xl bg-[#f7f7fb] px-4 text-[#202330] backdrop:bg-slate-900/35 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:rounded-3xl lg:px-8 ' +
+    <dialog ref={dialog} onClose={event => { if (event.target === event.currentTarget && !event.currentTarget.open) { setBrowserOpen(false); setSheet('主选项'); } }} aria-label={sheet === '灵感' ? '推荐灵感' : sheet} className={'fixed inset-x-0 bottom-0 top-auto mx-auto w-full rounded-t-3xl bg-[#f7f7fb] px-4 text-[#202330] backdrop:bg-slate-900/35 lg:inset-0 lg:m-auto lg:w-[calc(100%-64px)] lg:rounded-3xl lg:px-8 ' +
         (sheet === '主选项' ? 'h-[75dvh] max-h-none max-w-[640px] overflow-hidden open:flex open:flex-col lg:h-[min(800px,calc(100dvh-64px))] lg:max-h-[calc(100dvh-64px)] lg:max-w-[1000px]' : 'max-h-[86dvh] max-w-none pb-8 lg:max-h-[calc(100dvh-64px)] lg:max-w-[820px]')}
       onClick={event => { if (event.target === dialog.current && event.clientY < event.currentTarget.getBoundingClientRect().top) dialog.current?.close(); }}>
       <div className="sticky top-0 flex items-center justify-between bg-[#f7f7fb] py-4">
@@ -578,6 +600,10 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
             <img src={item.image} alt="" className="size-14 rounded-lg object-cover"/>}
           <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{item.value}</span>
           </>}
+          {isVenue && item.id === 'venue:' + sceneId && <button className="py-2 text-xs text-teal-800" onClick={()=>{
+            scene.select(sceneId);
+            dialog.current?.close();
+          }}>预览此场地</button>}
           {index > 0 && <button className="p-2 text-xs text-teal-800" onClick={() => {
             promote(item.id);
             dialog.current?.close();
@@ -587,7 +613,7 @@ export default function DesignPage({ meadow, chapel, returnPath, pickedVenue }: 
       </ol> : sheet === '主选项' ? (
         browserOpen && <OptionBrowser chapel={chapel && { endpoint: chapel.endpoint, style: chapel.style, countries: chapel.countries, features: chapel.features, ids: locationIds, show: setDetail }} meadow={venueMode} selected={meadow ? locations.map(place => place.name) : all}
           show={i => meadow ? setDetail(meadows[i]) : setIdea({ value: groups[i].name, group: i })} />
-      ) : suggestions.length ? <div className="grid grid-cols-2 gap-3 pb-6">
+      ) : isVenue ? <SceneIdeas scene={scene} count={locations.length} drag={drag} close={()=>dialog.current?.close()} /> : suggestions.length ? <div className="grid grid-cols-2 gap-3 pb-6">
         {suggestions.map(item => <button key={item.id} onClick={() => setDetail(item)}
           aria-pressed={locationIds.includes(item.id)} className="overflow-hidden rounded-xl bg-white text-left aria-pressed:ring-2 aria-pressed:ring-teal-700">
           <img loading="lazy" src={item.image} alt="" className="h-32 w-full object-cover"/>

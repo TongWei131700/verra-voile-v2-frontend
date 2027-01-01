@@ -2,6 +2,7 @@ import { useLayoutEffect, type RefObject, useRef, useState, type PointerEvent } 
 
 type Item = { value: string; image?: string } & (
   | { group: number; index?: number }
+  | { action: true; index?: never }
   | { meadowId: string; index?: never }
 );
 type Drag = Item & { x: number; y: number; id: number; moving: boolean };

@@ -1,3 +1,4 @@
+import { trialVenue } from './scene-config';
 import { catalogEdits } from './edits';
 import { createCache } from '../public-cache';
 import { chapelOptions, filterPage } from './chapels';
@@ -78,6 +79,8 @@ async function directory(category: Category, style: string) {
   if (style && !rule) throw new Error('Unknown style');
   const records = await entries(category, data);
   const cards = records.map(entry => entry.card);
+  const trial = category === 'venue' ? trialVenue() : undefined;
+  if (trial) cards.unshift(trial);
   const items = rule ? records.filter(entry => rule.match(entry.row, entry.card)).map(entry => entry.card) : cards;
   return { cards, items, title: rule?.name || modules[category][0] };
 }
@@ -93,7 +96,7 @@ export async function designOptions(category: Category, style = '') {
   }
   const { cards, items, title } = await directory(category,style);
   const preview = items.slice(0,4);
-  const suggestions = [...items.slice(4), ...cards.filter(item => !items.includes(item))].slice(0,18);
+  const suggestions = category === 'venue' ? [] : [...items.slice(4), ...cards.filter(item => !items.includes(item))].slice(0,18);
   return {
     suggestions,
     venues: cards.map(({id,name,local,image,country,feature,hint}) => ({id,name,local,image,country,feature,hint,description:''})),
@@ -146,6 +149,8 @@ export async function catalogListing(category: Category, params: URLSearchParams
 }
 
 export async function catalogDetail(category: Category, slug: string) {
+  const trial = category === 'venue' ? trialVenue() : undefined;
+  if (trial?.id === slug) return { ...trial, photos:[trial.image], heading:'场地特色', groups:[], city:'', address:'', map:null };
   if (!/^[\p{L}\d_-]{1,160}$/u.test(slug)) return null;
   const { data } = await catalogEdits(category);
   const edit = Object.hasOwn(data.products, slug) ? data.products[slug] : undefined;

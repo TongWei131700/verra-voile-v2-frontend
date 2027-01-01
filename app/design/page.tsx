@@ -1,37 +1,33 @@
-import { Suspense } from 'react';
-import DesignSkeleton from './design-skeleton';
-import { designOptions, isCategory } from '../../server/design/catalog';
-import Link from 'next/link';
-import DesignPage from './design-page';
-import DefaultDesign from './default-design-page';
+import { publicAsset } from '../../utils/public-asset';
+import { sections } from '../../utils/design-sections';
 
-export const metadata = { title: '我的婚礼编排 | 欧婚纪' };
-export default async function DesignRoute({ searchParams }: {
-  searchParams: Promise<{ category?: string; style?: string; from?: string; orderQuery?: string; venue?: string }>;
-}) {
-  const { category, style, from, orderQuery, venue } = await searchParams;
-  const returnPath = from === 'plans' ? '/?tab=plans' : from === 'order'
-    ? '/order?' + (typeof orderQuery === 'string' && orderQuery ? new URLSearchParams(orderQuery).toString() : 'source=design')
-    : undefined;
-  if (!isCategory(category)) return <DefaultDesign returnPath={returnPath} backHome={from === 'order-back'} />;
-  return (
-    <Suspense key={category + ':' + style} fallback={<DesignSkeleton />}>
-      <CatalogDesign category={category} style={style} returnPath={returnPath} venue={venue} />
-    </Suspense>
-  );
+type Query = { category?: string; from?: string; orderQuery?: string };
+type Props = { searchParams: Promise<Query> };
+
+function returnLink({ from, orderQuery, category }: Query) {
+  if (from === 'plans') return publicAsset('/?tab=plans');
+  if (from === 'order') {
+    const query = typeof orderQuery === 'string' && orderQuery ? new URLSearchParams(orderQuery).toString() : 'source=design';
+    return publicAsset(`/order?${query}`);
+  }
+  const section = sections.find(item => item.category === category);
+  return section && section.category !== 'venue' ? publicAsset(`/#${section.id}`) : publicAsset('/');
 }
 
-async function CatalogDesign({ category, style, returnPath, venue }: {
-  category: Parameters<typeof designOptions>[0]; style?: string; returnPath?: string; venue?: string;
-}) {
-  const options = await designOptions(category,style).catch(() => null);
-  if (!options?.preview.length) return <main className="mx-auto max-w-lg px-6 py-20 text-center">
-    <p role="status">{options ? '该风格暂无匹配内容' : '原站内容暂时无法加载'}</p>
-    <div className="mt-6 flex justify-center gap-6 text-teal-800">
-      <a href={`?category=${category}&style=${encodeURIComponent(style || '')}`}>重试</a>
-      {style && <Link href={'/design?category=' + category}>查看整个板块</Link>}
-      <Link href={returnPath ?? (category === 'venue' ? '/' : '/#' + category)}>{returnPath ? '返回我的方案' : '返回首页'}</Link>
-    </div>
-  </main>;
-  return <DesignPage returnPath={returnPath} key={category + ':' + style} meadow={false} chapel={options} pickedVenue={venue} />;
+export const metadata = {
+  title: '深海秘境 · 3D 婚礼设计 | 欧婚纪',
+  description: '漫游深海秘境婚礼场地，查看场地详情，试放喜欢的布置。',
+};
+
+// 旧分类、风格和方案链接共用这个入口。独立文档隔离画布样式和漫游事件。
+export default async function DesignRoute(props: Props) {
+  const query = await props.searchParams;
+  return (
+    <main className="fixed inset-0 overflow-hidden bg-[#061326]">
+      <iframe title="深海秘境 · 3D 婚礼设计" src={publicAsset('/design/3d/deep-sea.html')}
+        data-return-href={returnLink(query)}
+        data-return-label={query.from === 'plans' || query.from === 'order' ? '返回我的方案' : '返回首页'}
+        className="block size-full border-0 [color-scheme:dark]" />
+    </main>
+  );
 }

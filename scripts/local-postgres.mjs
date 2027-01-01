@@ -81,7 +81,7 @@ try {
   if (preview && existsSync('.env.development.local')) {
     const local = parseEnv(await readFile('.env.development.local', 'utf8'));
     for (const [key, value] of Object.entries(local)) {
-      if (/^(DASHSCOPE_API_KEY$|QWEN_|INSPIRATION_)/.test(key)) env[key] ??= value;
+      if (/^(DASHSCOPE_API_KEY$|WEDDING_SCENE_PREVIEW$|QWEN_|INSPIRATION_)/.test(key)) env[key] ??= value;
     }
   }
   if (preview && (env.ADMIN_PASSWORD || env.INSPIRATION_MODE)) env.ADMIN_DATABASE_URL = databaseUrl;

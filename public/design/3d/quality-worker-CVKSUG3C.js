@@ -1,0 +1,1 @@
+import{q as e}from"./chunk-IMO5Z4FW.js";import"./chunk-RKKVIH7P.js";import"./chunk-WG6QNOPC.js";self.onmessage=({data:f})=>{for(let s of e(f))self.postMessage(s,s.flatMap(({p:a,c:l,i:o})=>[a.buffer,l.buffer,o.buffer]));self.postMessage(null),self.close()};

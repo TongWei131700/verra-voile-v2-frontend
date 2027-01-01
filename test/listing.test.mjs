@@ -1,3 +1,4 @@
+import { verifyScene, verifySceneThenVisitArchive } from './support/design-entries.mjs';
 import { afterAll, beforeAll, expect, test } from '@jest/globals';
 import { chromium } from 'playwright-core';
 import { startNextServer } from './support/next-server.cjs';
@@ -79,7 +80,7 @@ test('列表页缺省或非法板块重定向到场地板块，旧风格列表�
   } finally { await page.close(); }
 });
 
-test('分类卡片进入对应设计筛选，返回首页锚点与首页入口跳转', async () => {
+test('分类卡片进入 3D 设计，返回首页锚点与首页入口跳转', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(15000);
   try {
@@ -87,8 +88,7 @@ test('分类卡片进入对应设计筛选，返回首页锚点与首页入口�
     await page.getByRole('link', { name: /甜葡萄酒/ }).click();
     await page.waitForURL(server.url + '/design?category=wine&style=sweet-wine');
     await waitHydrated(page);
-    await page.getByRole('button', { name: /开始编排/ }).waitFor();
-    expect(await page.locator('[data-ideas] button[data-original-id]').count()).toBeGreaterThan(0);
+    await verifyScene(page);
 
     await page.goto(sectionUrl('venue'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: '返回首页' }).click();
@@ -309,7 +309,7 @@ test('场地筛选抽屉仅按场地类型请求接口并更新结果', async ()
 
 test('点击场地卡片打开与设计页一致的详情面板并可开始设计', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(6000);
   const item = {
     slug: 'venue-1',
     name: '湖畔城堡',
@@ -393,11 +393,12 @@ test('点击场地卡片打开与设计页一致的详情面板并可开始设�
     const start = reopened.getByRole('button', { name: '开始设计', exact: true });
     expect(await start.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
     await start.click();
-    await page.waitForURL(server.url + '/design?category=venue', { waitUntil: 'domcontentloaded' });
+    await page.waitForURL(server.url + '/design?category=venue&venue=' + item.slug, { waitUntil: 'domcontentloaded' });
+    await verifyScene(page);
   } finally { await page.close(); }
 });
 
-test('从具体场地点击开始设计后自动带入设计框并持久保存', async () => {
+test('具体场地进入 3D，原场地参数仍可在旧工作台独立读取', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(20000);
   const slug = 'chateau-de-la-pascalette';
@@ -435,6 +436,7 @@ test('从具体场地点击开始设计后自动带入设计框并持久保存',
     await panel.waitFor();
     await panel.getByRole('button', { name: '开始设计', exact: true }).click();
 
+    await verifySceneThenVisitArchive(page);
     const card = page.locator('[data-card]');
     await card.first().waitFor();
     expect(await card.count()).toBe(1);
@@ -450,7 +452,7 @@ test('从具体场地点击开始设计后自动带入设计框并持久保存',
     expect(await page.locator('[data-card]').count()).toBe(1);
     expect(await page.locator('[data-card]').first().innerText()).toContain(name);
 
-    await page.goto(server.url + '/design?category=venue&venue=' + slug, { waitUntil: 'domcontentloaded' });
+    await page.goto(server.url + '/old-design?category=venue&venue=' + slug, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-card]').first().waitFor();
     await page.waitForFunction(() => new URL(location.href).searchParams.get('venue') === null);
     expect(await page.locator('[data-card]').count()).toBe(1);
@@ -488,6 +490,7 @@ test('点击您最想去哪办婚礼横幅打开灵感输入面板并将想法�
     await panel.getByRole('button', { name: /户外婚礼/ }).waitFor();
     await panel.getByRole('button', { name: '加入编排', exact: true }).click();
     await page.waitForURL(server.url + '/design?category=venue', { waitUntil: 'domcontentloaded' });
+    await verifySceneThenVisitArchive(page);
     await page.waitForFunction(() => new URL(location.href).searchParams.get('venue') === null);
 
     const card = page.locator('[data-card]');
@@ -536,6 +539,7 @@ test('场地灵感面板输入地址后以设计页同款默认图片卡片展�
 
     await panel.getByRole('button', { name: '加入编排', exact: true }).click();
     await page.waitForURL(server.url + '/design?category=venue', { waitUntil: 'domcontentloaded' });
+    await verifySceneThenVisitArchive(page);
     const designCard = page.locator('[data-card]');
     await designCard.first().waitFor();
     expect(await designCard.first().innerText()).toContain('法国巴黎');
@@ -599,6 +603,7 @@ test('场地灵感面板首页展示推荐目的地卡片与入场动画', async
     await panel.getByRole('button', { name: /法国/ }).waitFor();
     await panel.getByRole('button', { name: '加入编排', exact: true }).click();
     await page.waitForURL(server.url + '/design?category=venue', { waitUntil: 'domcontentloaded' });
+    await verifySceneThenVisitArchive(page);
     const card = page.locator('[data-card]');
     await card.first().waitFor();
     expect(await card.first().innerText()).toContain('法国');
@@ -875,6 +880,7 @@ test('非场地板块卡片打开详情面板并通过开始设计自动带入�
     expect(await start.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 0, 0)');
     await start.click();
     await page.waitForURL(/\/design\?category=wedding-team/, { waitUntil: 'domcontentloaded' });
+    await verifySceneThenVisitArchive(page);
     await page.waitForFunction(() => new URL(location.href).searchParams.get('venue') === null);
 
     const designCard = page.locator('[data-card]');
@@ -927,6 +933,7 @@ test('非场地板块横幅打开该板块灵感面板并使用默认图片带�
     expect(await panel.getByRole('button', { name: /^混合花束/ }).count()).toBe(1);
     await panel.getByRole('button', { name: '加入编排', exact: true }).click();
     await page.waitForURL(/\/design\?category=flowers/, { waitUntil: 'domcontentloaded' });
+    await verifySceneThenVisitArchive(page);
     const designCard = page.locator('[data-card]');
     await designCard.first().waitFor();
     expect(await designCard.first().innerText()).toContain('混合花束');

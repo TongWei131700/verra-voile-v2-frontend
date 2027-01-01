@@ -268,3 +268,39 @@ test('原站目录可按不含重音的名字搜索，并保留原始详情标�
   assert.ok(detail.photos.length > 0);
   assert.equal((await fetch(origin + basePath + '/api/design/catalog/not-a-module')).status, 404);
 });
+
+test('直接访问、分类、风格和方案回编统一进入 3D，旧工作台仅通过独立地址访问', async () => {
+  for (const query of ['', '?category=venue', '?category=venue&style=chapel', '?category=flowers&from=plans', '?from=order-back', '?scene=deep-sea', '?scene=rose-hall', '?venue=design-deep-sea-10034811']) {
+    const response = await fetch(origin + basePath + '/design' + query);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    const scene = 'deep-sea';
+    assert.ok(html.includes('src="' + basePath + '/design/3d/' + scene + '.html"'), query || '/design');
+    assert.doesNotMatch(html, /玫瑰礼堂|\/old-design|127\.0\.0\.1:3193/);
+  }
+  const old = await fetch(origin + basePath + '/old-design');
+  assert.equal(old.status, 200);
+  assert.match(await old.text(), /开始编排/);
+});
+
+test('主站只发布深海场景，封面、漫游和试放资源兼容部署前缀', async () => {
+  const base = origin + basePath + '/design/3d/';
+  const response = await fetch(base + 'deep-sea.html');
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<h1>深海秘境<\/h1>/);
+  assert.match(html, /开始设计/);
+  assert.ok(!html.includes('id="fullscreen"'));
+  assert.match(html, /查看场地详情/);
+  const config = JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)<\/script>/)[1]);
+  assert.equal(config.id, 'deep-sea');
+  assert.equal(config.demoCatalog.mode, 'demo');
+  const files = ['deep-sea.webp', ...config.concepts, html.match(/data-worker="([^"]+)"/)[1],
+    ...config.demoCatalog.items.flatMap(p => ['./assets/' + p.revision + '.glb', './assets/' + p.revision + '.png'])];
+  for (const file of files) {
+    const asset = new URL(file, base);
+    assert.ok(asset.href.startsWith(base));
+    assert.equal((await fetch(asset, { method: 'HEAD' })).status, 200, asset.href);
+  }
+  assert.equal((await fetch(base + 'rose-hall.html')).status, 404);
+});

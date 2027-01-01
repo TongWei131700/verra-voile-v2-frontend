@@ -1,3 +1,4 @@
+import { verifyScene, verifySceneThenVisitArchive } from './support/design-entries.mjs';
 import { beforeAll, afterAll, test, expect } from '@jest/globals';
 import { chromium } from 'playwright-core';
 import { startNextServer } from './support/next-server.cjs';
@@ -12,7 +13,7 @@ function matchesHome(suffix) {
 }
 
 beforeAll(async () => {
-  server = process.env.DESIGN_TEST_URL ? { url: process.env.DESIGN_TEST_URL } : await startNextServer();
+  server = process.env.DESIGN_TEST_URL ? { url: process.env.DESIGN_TEST_URL } : await startNextServer({...process.env,WEDDING_SCENE_PREVIEW:'true',WEDDING_IMAGE_ENABLED:'false'});
   browser = await chromium.launch({ executablePath: process.env.CHROME_EXECUTABLE_PATH || undefined });
 });
 afterAll(async () => {
@@ -23,7 +24,7 @@ afterAll(async () => {
 test('婚礼编排可拖入、追加、换位、自定义、保存并移除', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 790 } });
   try {
-    expect((await page.goto(server.url + '/design')).status()).toBe(200);
+    expect((await page.goto(server.url + '/old-design')).status()).toBe(200);
     const button = name => page.getByRole('button', { name, exact: true });
     expect(await button('开始编排').count()).toBe(1);
     await button('查看全部主选项').click();
@@ -46,6 +47,7 @@ test('婚礼编排可拖入、追加、换位、自定义、保存并移除', as
     await page.getByText('签名墙', { exact: false }).waitFor();
     expect(await page.locator('main').innerText()).toMatch(/复古迎宾牌.*用鲜花布置迎宾区.*签名墙/s);
     await page.getByRole('link', { name: '返回编排' }).click();
+    await verifySceneThenVisitArchive(page);
     await button('继续编排').click();
     expect(await cards.count()).toBe(3);
     await button('移除签名墙').click();
@@ -61,7 +63,7 @@ test('婚礼编排可拖入、追加、换位、自定义、保存并移除', as
 test('高屏将剩余高度分配给文件夹和主选项，输入栏靠底', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const sizes = [];
     for (const height of [700, 800, 900]) {
       await page.setViewportSize({ width: 430, height });
@@ -82,7 +84,7 @@ test('高屏将剩余高度分配给文件夹和主选项，输入栏靠底', as
 test('主选项展示三张并露出下一张，横滑可选末项', async () => {
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const last = page.getByRole('button', { name: '自由创意', exact: true });
     const rail = last.locator('..');
     const bounds = await rail.boundingBox();
@@ -100,7 +102,7 @@ test('主选项展示三张并露出下一张，横滑可选末项', async () =>
 test('两行灵感自动横移，操作和减少动态效果时暂停', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const card = page.getByRole('button', { name: '草坪婚礼', exact: true });
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-ideas]'))
       .filter(el => el.getAnimations({ subtree: true }).some(a => a.playState === 'running')).length === 2,
@@ -129,7 +131,7 @@ test('两行灵感自动横移，操作和减少动态效果时暂停', async ()
 test('主选项可拖入当前编排，保留原图、去重，点击仍切换分类', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const source = name => page.getByRole('button', { name, exact: true });
     const drop = page.locator('[data-drop]');
     await source('迎宾签到').dragTo(drop);
@@ -148,7 +150,7 @@ test('主选项可拖入当前编排，保留原图、去重，点击仍切换�
 test('首页仅在主动编排或上拖时切换，取消拖动恢复引导', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const start = page.getByRole('button', { name: '开始编排' });
     const title = page.locator('h1');
     const card = page.getByRole('button', { name: '婚礼仪式', exact: true });
@@ -171,7 +173,7 @@ test('首页仅在主动编排或上拖时切换，取消拖动恢复引导', as
 test('已选区单行堆叠，最近添加优先，旧项可查、可移除', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const input = page.getByRole('textbox');
     const cards = page.locator('[data-card]');
     const add = page.getByRole('button', { name: '加入更多' });
@@ -207,13 +209,13 @@ test('设计页返回上一个页面', async () => {
   const page = await browser.newPage();
   try {
     await page.goto(server.url + '/order');
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     await page.getByRole('button', { name: '返回上一页' }).click({ timeout: 3000 });
     await page.waitForURL(server.url + '/order', { timeout: 3000 });
   } finally { await page.close(); }
 });
 
-test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格', async () => {
+test('点击首页风格卡片进入 3D 设计，返回后仍可浏览风格', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 805 } });
   try {
     const home = await page.goto(server.url + '/');
@@ -223,7 +225,8 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
     expect(await entry.count()).toBe(3);
     await entry.first().click({ position: { x: 30, y: 25 } });
     await page.waitForURL(server.url + '/design?category=venue&style=meadow');
-    await page.getByRole('button', { name: '返回首页' }).click();
+    const scene = await verifyScene(page);
+    await scene.getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(home.url());
     await page.getByRole('button', {name:/上滑探索/}).click();
     await entry.first().waitFor();
@@ -234,7 +237,7 @@ test('点击首页风格卡片进入婚礼编排，返回后仍可浏览风格',
 test('设计页不横向溢出，主选项窄屏铺满、宽屏居中', async () => {
   const page = await browser.newPage();
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     for (const width of [320, 516, 768, 1280]) {
       await page.setViewportSize({ width, height: 805 });
       expect((await page.locator('main').boundingBox()).width).toBe(width);
@@ -251,7 +254,7 @@ test('设计页不横向溢出，主选项窄屏铺满、宽屏居中', async ()
 test('移动端拖动时页面、编排区和主选项保持原位，松手后恢复滚动', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 620 }, hasTouch: true, isMobile: true });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     const source = page.getByRole('button', { name: '婚礼仪式', exact: true });
     await page.getByRole('button', { name: '开始编排' }).click();
     await page.getByRole("heading", { name: "我的编排" }).waitFor({ timeout: 3000 });
@@ -298,7 +301,7 @@ test('施皮茨详情保留轮播首屏，按原站顺序展示内容且隐藏�
   await page.emulateMedia({ reducedMotion: 'reduce' });
   page.setDefaultTimeout(8000);
   try {
-    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    await page.goto(server.url + '/old-design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
     const response = page.waitForResponse(r => r.url().endsWith('/api/design/chapels/schloss-spiez'));
     await page.getByText('施皮茨城堡', { exact: true }).first().click();
     const panel = page.locator('dialog[aria-labelledby="detail-name"]');
@@ -381,7 +384,7 @@ test('直接打开教堂设计页返回首页，不误用历史记录', async ()
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
   try {
     await page.goto(server.url + '/order', { waitUntil: 'domcontentloaded' });
-    await page.goto(server.url + '/design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
+    await page.goto(server.url + '/old-design?category=venue&style=chapel', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^返回(首页|上一页)$/ }).click({ timeout: 4000 });
     await page.waitForURL(new URL(server.url).href, { timeout: 4000, waitUntil: 'domcontentloaded' });
   } finally { await page.close(); }
@@ -391,12 +394,12 @@ test('清空编排可取消，确认后刷新仍为空并保留其他场地选�
   const page = await browser.newPage({ viewport: { width: 360, height: 805 } });
   page.setDefaultTimeout(4500);
   try {
-    await page.goto(server.url + '/design', {waitUntil:'domcontentloaded'});
+    await page.goto(server.url + '/old-design', {waitUntil:'domcontentloaded'});
     await page.evaluate(() => {
       localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]');
       localStorage.setItem('verra.design.meadow.v1', '["siusi"]');
     });
-    await page.goto(server.url + '/design?category=venue&style=chapel', {waitUntil:'domcontentloaded'});
+    await page.goto(server.url + '/old-design?category=venue&style=chapel', {waitUntil:'domcontentloaded'});
     const button = name => page.getByRole('button', { name, exact: true });
     await page.getByRole('textbox').fill('签名墙');
     await page.getByRole('textbox').press('Enter');
@@ -416,7 +419,7 @@ test('清空编排可取消，确认后刷新仍为空并保留其他场地选�
   } finally { await page.close(); }
 }, 25000);
 
-test('原站七个板块均可从风格卡进入、查看详情并独立保存', async () => {
+test('各板块风格进入 3D，直达旧工作台仍可查看和独立保存', async () => {
   const page = await browser.newPage({ viewport: {width: 390, height: 805} });
   page.setDefaultTimeout(15000);
   try {
@@ -433,8 +436,10 @@ test('原站七个板块均可从风格卡进入、查看详情并独立保存',
     }
     for (const url of urls) {
       await page.goto(url, {waitUntil:'domcontentloaded'});
+      await verifySceneThenVisitArchive(page);
       await page.getByRole('button',{name:/开始编排/}).waitFor();
-      expect(await page.locator('[data-ideas] button[data-original-id]').count()).toBeGreaterThan(0);
+      if (new URL(url).searchParams.get('category') === 'venue') expect(await page.locator('[data-ideas] button').count()).toBe(0);
+      else expect(await page.locator('[data-ideas] button[data-original-id]').count()).toBeGreaterThan(0);
       const card = page.locator('[data-categories] button').first();
       const title = (await card.innerText()).trim();
       await card.click();
@@ -447,6 +452,7 @@ test('原站七个板块均可从风格卡进入、查看详情并独立保存',
       await page.waitForURL(/\/order\?/);
       await page.locator('section li').filter({hasText:title}).first().waitFor();
       await page.getByRole('link',{name:'返回编排'}).click();
+      await verifySceneThenVisitArchive(page);
       await page.locator('[data-card]').first().waitFor();
       expect(await page.locator('[data-card]').count()).toBe(1);
     }
@@ -456,7 +462,7 @@ test('原站七个板块均可从风格卡进入、查看详情并独立保存',
 test('主选项骨架屏在团队列表返回后切换为卡片', async () => {
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
   try {
-    await page.goto(server.url + '/design?category=wedding-team&style=luxury');
+    await page.goto(server.url + '/old-design?category=wedding-team&style=luxury');
     const pending = new Promise(resolve => page.route(/\/api\/.*[?&]page=1$/, route => resolve(route)));
     await page.getByRole('button', { name: '查看全部主选项' }).click();
     const route = await pending;
@@ -478,7 +484,7 @@ test('设计页返回对应首页板块并对齐视口顶部', async () => {
   try {
     for (const category of ['wedding-team', 'flowers', 'dresses', 'photography', 'wine', 'travel-photo']) {
       const style = category === 'wedding-team' ? '&style=intimate' : '';
-      await page.goto(server.url + '/design?category=' + category + style);
+      await page.goto(server.url + '/old-design?category=' + category + style);
       await page.getByRole('button', { name: '返回首页' }).click({ timeout: 4000 });
       await page.waitForURL(matchesHome('#' + category), { timeout: 3000 });
       await page.waitForFunction(id => {
@@ -554,7 +560,7 @@ test('跨分类方案同时保留教堂和团队，取消团队不影响场地',
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
   page.setDefaultTimeout(6000);
   try {
-    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    await page.goto(server.url + '/old-design?category=wedding-team&style=intimate');
     await page.evaluate(() => localStorage.setItem('verra.design.chapels.v1', '["schloss-spiez"]'));
     const card = page.locator('[data-categories] button').first();
     const name = (await card.innerText()).trim();
@@ -577,7 +583,7 @@ test('灵感对话可连续发送并保留跨轮选择', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 790 } });
   page.setDefaultTimeout(3500);
   try {
-    await page.goto(server.url + '/design?category=dresses&style=mermaid');
+    await page.goto(server.url + '/old-design?category=dresses&style=mermaid');
     const input = page.getByRole('textbox');
     await input.fill('想要蕾丝鱼尾裙');
     await input.press('Enter');
@@ -609,7 +615,7 @@ test('模块隔离：礼服标签不会出现在场地，方案保留归属', as
   const page = await browser.newPage({ viewport: { width: 516, height: 805 } });
   page.setDefaultTimeout(4500);
   try {
-    const dress = server.url + '/design?category=dresses&style=mermaid';
+    const dress = server.url + '/old-design?category=dresses&style=mermaid';
     await page.addInitScript(() => localStorage.setItem('verra.design.demo.v1', JSON.stringify([[], [], [], ['旧标签']])));
     await page.goto(dress);
     const input = page.getByRole('textbox');
@@ -617,7 +623,7 @@ test('模块隔离：礼服标签不会出现在场地，方案保留归属', as
     await input.press('Enter');
     await page.getByText('加入编排').click();
     await page.locator('[data-card]').first().waitFor();
-    await page.goto(server.url + '/design?category=venue&style=meadow');
+    await page.goto(server.url + '/old-design?category=venue&style=meadow');
     await input.waitFor();
     expect(await page.locator('[data-card]').count()).toBe(0);
     await input.fill('靠湖');
@@ -640,7 +646,7 @@ test('私密婚礼点击输入框直接打开空白灵感面板', async () => {
   const page = await browser.newPage({viewport:{width:516,height:805}});
   page.setDefaultTimeout(3500);
   try {
-    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    await page.goto(server.url + '/old-design?category=wedding-team&style=intimate');
     const open = page.getByRole('textbox',{name:'自定义环节'});
     const panel = page.getByRole('dialog');
     await open.click();
@@ -670,7 +676,7 @@ test('自定义标签在编排与方案中使用各模块首页主图', async ()
       for (const [category] of items) localStorage.setItem('verra.design.catalog.' + category + '.plan', JSON.stringify([[],[],[],[category]]));
     }, cases);
     for (const [category,style,cover] of cases) {
-      await page.goto(server.url + '/design?category=' + category + '&style=' + style);
+      await page.goto(server.url + '/old-design?category=' + category + '&style=' + style);
       const img = page.locator('[data-card] img').first();
       expect(await img.getAttribute('src')).toContain('/home/hero/cover-' + cover + '.jpg');
       await img.evaluate(el => el.decode());
@@ -874,7 +880,7 @@ test('方案入口返回原页面，刷新后仍保留来源', async () => {
       await page.getByRole('link',{name}).click();
       await page.waitForURL(url => url.pathname.endsWith('/design'));
       await page.reload();
-      await page.getByRole('button',{name:'返回我的方案'}).click();
+      await page.frameLocator('iframe').getByRole('button',{name:'返回我的方案'}).click();
       await page.waitForURL(path === order ? server.url + path : matchesHome('?tab=plans'));
     }
   } finally { await page.close(); }
@@ -886,26 +892,26 @@ test('设计与我的方案之间的左上角回退不会循环', async () => {
   const atHome = url => url.pathname.replace(/\/$/, '') === new URL(server.url).pathname.replace(/\/$/, '');
   try {
     // 设计页 → 我的方案 → 返回编排回到设计页 → 再返回首页，不再回到我的方案
-    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.goto(server.url + '/old-design?category=venue&style=chapel');
     await page.getByRole('link', { name: '我的方案' }).click();
     await page.waitForURL(/\/order\?source=design/);
     await page.getByRole('link', { name: '返回编排' }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
-    await page.getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(atHome);
 
     // 默认设计页 → 空方案 → 开始设计回到设计页，回退不再指回我的方案
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     await page.getByRole('link', { name: '我的方案', exact: true }).click();
     await page.waitForURL(server.url + '/order?source=design');
     await page.getByRole('heading', { name: '从一份灵感开始' }).waitFor();
     await page.getByRole('link', { name: '开始设计', exact: true }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
-    await page.getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(atHome);
 
     // 直接打开我的方案点击返回编排，刷新后设计页仍返回首页而不是我的方案
@@ -913,9 +919,9 @@ test('设计与我的方案之间的左上角回退不会循环', async () => {
     await page.getByRole('link', { name: '返回编排' }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
     await page.reload();
-    await page.getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.getByRole('button', { name: '返回首页' }).click();
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
+    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
+    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
     await page.waitForURL(atHome);
   } finally { await page.close(); }
 }, 30000);
@@ -995,10 +1001,10 @@ test('设计跳转不等网络响应就显示骨架，单次点击只发起一�
     const skeleton = page.getByRole('status',{name:'设计页加载中'});
     await skeleton.waitFor({timeout:1000});
     expect(await skeleton.innerText()).toBe('');
-    expect(await skeleton.locator('[data-skeleton-card]').count()).toBe(4);
+    expect(await skeleton.locator('[class*="bg-cover"]').count()).toBe(1);
     expect(await skeleton.locator('[class*="animate-spin"]').count()).toBe(0);
     release();
-    await page.getByRole('button', {name:'返回首页'}).waitFor({timeout:8000});
+    await verifyScene(page);
     expect(await skeleton.count()).toBe(0);
     expect(requests).toBe(1);
   } finally { release(); await page.close(); }
@@ -1007,7 +1013,7 @@ test('设计跳转不等网络响应就显示骨架，单次点击只发起一�
 test('order 我的方案无内容时展示与首页我的方案相同的空态', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    await page.goto(server.url + '/design');
+    await page.goto(server.url + '/old-design');
     await page.getByRole('link', { name: '我的方案', exact: true }).click();
     await page.waitForURL(server.url + '/order?source=design');
     await page.getByRole('heading', { name: '从一份灵感开始' }).waitFor({ timeout: 3000 });
@@ -1015,7 +1021,7 @@ test('order 我的方案无内容时展示与首页我的方案相同的空态',
     expect(await page.getByText('暂无已选环节').count()).toBe(0);
     await page.getByRole('link', { name: '开始设计', exact: true }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design'));
-    await page.getByRole('button', { name: '开始编排' }).waitFor({ timeout: 3000 });
+    await verifyScene(page);
   } finally { await page.close(); }
 });
 
@@ -1055,7 +1061,7 @@ test('首页横滑卡片隐藏滚动条并保留横向滚动', async () => {
 test('设计页隐藏滚动条且保留横滑和弹窗滚动', async () => {
   const page = await browser.newPage({viewport:{width:320,height:568}});
   try {
-    for (const path of ['/design','/design?category=venue&style=chapel']) {
+    for (const path of ['/old-design','/old-design?category=venue&style=chapel']) {
       await page.goto(server.url + path);
       const rail = page.locator('[data-categories]').first();
       await rail.waitFor();
@@ -1093,7 +1099,7 @@ test('全站滚动条隐藏且页面仍可滚动', async () => {
 test('宽屏下编排引导居中，灵感边框在按钮内侧', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 778 }, reducedMotion: 'reduce' });
   try {
-    for (const path of ['/design', '/design?category=venue&style=chapel']) {
+    for (const path of ['/old-design', '/old-design?category=venue&style=chapel']) {
       await page.goto(server.url + path, { waitUntil: 'domcontentloaded' });
       const start = page.getByRole('button', { name: '开始编排' });
       await start.waitFor({ timeout: 4000 });
@@ -1102,7 +1108,8 @@ test('宽屏下编排引导居中，灵感边框在按钮内侧', async () => {
       const button = await start.boundingBox();
       expect(button.x + button.width / 2).toBeCloseTo(panel.x + panel.width / 2, 0);
       expect((title.y + button.y + button.height) / 2).toBeCloseTo(panel.y + panel.height / 2, 0);
-      expect(await page.locator('[data-ideas] button').first().evaluate(el => getComputedStyle(el).boxShadow)).toContain('inset');
+      if (path.includes('category=venue')) expect(await page.locator('[data-ideas] button').count()).toBe(0);
+      else expect(await page.locator('[data-ideas] button').first().evaluate(el => getComputedStyle(el).boxShadow)).toContain('inset');
     }
   } finally { await page.close(); }
 });
@@ -1136,7 +1143,7 @@ test('宽屏下报价详情和商家列表居中，手机端保留底部面板',
 test('超大屏工作台完整展示主选项和灵感，输入框与右栏对齐', async () => {
   const page = await browser.newPage({viewport:{width:2560,height:1290}});
   try {
-    await page.goto(server.url + '/design?category=wedding-team&style=luxury', {waitUntil:'domcontentloaded'});
+    await page.goto(server.url + '/old-design?category=wedding-team&style=luxury', {waitUntil:'domcontentloaded'});
     await page.locator('[data-ideas] button[data-original-id]').first().waitFor();
     const left = await page.locator('[data-drop]').boundingBox();
     const rail = await page.locator('[data-categories]').boundingBox();
@@ -1157,7 +1164,7 @@ test('详情弹窗骨架在慢请求时显示，关闭再打开可重试并独�
   const pending = new Promise(resolve => { release = resolve; });
   const photo = new Promise(resolve => { showImage = resolve; });
   try {
-    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.goto(server.url + '/old-design?category=venue&style=chapel');
     await page.route('**/api/design/chapels/*', async route => {
       await pending;
       await route.fulfill({status:503});
@@ -1190,7 +1197,7 @@ test('详情弹窗骨架在慢请求时显示，关闭再打开可重试并独�
   } finally { release(); showImage(); await page.close(); }
 });
 
-test('宽屏设计骨架的封面、主选项、灵感与输入框和加载后对齐', async () => {
+test('宽屏 3D 设计加载封面与实际漫游区域对齐', async () => {
   for (const width of [1440, 2560]) {
     const page = await browser.newPage({viewport:{width,height:width === 1440 ? 900 : 1318}});
     page.setDefaultTimeout(5000);
@@ -1202,17 +1209,12 @@ test('宽屏设计骨架的封面、主选项、灵感与输入框和加载后�
       await page.locator('a[href*="style=roses"]').click();
       const loading = page.getByRole('status',{name:'设计页加载中'});
       await loading.waitFor();
-      const boxes = await loading.locator('[data-skeleton-cover],[data-skeleton-card],[data-skeleton-idea],[data-skeleton-input]').evaluateAll(nodes =>
-        nodes.map(node => node.getBoundingClientRect().toJSON()));
+      const before = await loading.boundingBox();
       release();
-      await page.locator('[data-drop] h1').waitFor();
-      const actual = await page.locator('[data-drop],[data-categories] button:nth-child(-n+4),[data-ideas] button,main footer form').evaluateAll(nodes =>
-        nodes.map(node => node.getBoundingClientRect().toJSON()));
-      expect(boxes.length).toBe(actual.length);
-      for (let i=0; i<boxes.length; i++) {
-        const keys = width < 1536 && i >= 5 && i < boxes.length-1 ? ['y','height'] : ['x','y','width','height'];
-        for (const key of keys) expect(Math.abs(actual[i][key]-boxes[i][key])).toBeLessThan(2);
-      }
+      await verifyScene(page);
+      const after = await page.locator('iframe').boundingBox();
+      expect(before).toEqual(after);
+      expect(after).toEqual({ x: 0, y: 0, ...page.viewportSize() });
     } finally { release(); await page.close(); }
   }
 });
@@ -1221,7 +1223,7 @@ test('放大图点击左右或上下留白只关闭图集，点击图片和切�
   const page = await browser.newPage({viewport:{width:1800,height:900},hasTouch:true});
   page.setDefaultTimeout(5000);
   try {
-    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.goto(server.url + '/old-design?category=venue&style=chapel');
     await page.route('**/api/design/chapels/*', route => route.fulfill({json:{
       description:'图集测试', groups:[], photos:[1,2].map(n =>
         'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="red" id="p'+n+'"/></svg>')),
@@ -1248,7 +1250,7 @@ test('详情主图点击放大当前照片，拖动和箭头只翻页', async ()
   const page = await browser.newPage({viewport:{width:1600,height:900},hasTouch:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(4000);
   try {
-    await page.goto(server.url + '/design?category=venue&style=chapel');
+    await page.goto(server.url + '/old-design?category=venue&style=chapel');
     await page.locator('[data-categories] button').first().click();
     const panel = page.locator('dialog[aria-labelledby="detail-name"]');
     const track = panel.locator('[data-carousel]');
@@ -1280,7 +1282,7 @@ test('灵感面板随软键盘可见区域移动，收起后恢复原位并保�
   const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
   page.setDefaultTimeout(4000);
   try {
-    await page.goto(server.url + '/design?category=wedding-team&style=intimate');
+    await page.goto(server.url + '/old-design?category=wedding-team&style=intimate');
     await page.getByRole('textbox',{name:'自定义环节'}).tap();
     const sheet = page.locator('[data-tag-sheet]');
     const field = sheet.getByRole('textbox');
@@ -1351,7 +1353,7 @@ test('生成选项跨页面打开同一份 Pad：设计卡、全部设计要素�
       for (const text of ['冰灯映照','蓝调时刻入场','确认开放时间','冰雪介绍']) await pad.getByText(text,{exact:false}).waitFor();
       await pad.getByLabel('关闭详情').click();
     };
-    await page.goto(server.url + '/design?category=venue');
+    await page.goto(server.url + '/old-design?category=venue');
     await check(page.locator('[data-plan-row]'));
     await page.getByRole('button',{name:'全部设计要素'}).click();
     await check(page.getByRole('dialog',{name:'全部设计要素'}));
@@ -1382,7 +1384,7 @@ test('设计页直接输入场地想法调用模型，生成中扫光，完成�
       await route.fulfill({json:{mode:'qwen',intent:{keywords:['雪景'],exclude:[]},cards:['冰湖','雪松'].map(name =>
         ({id:name,name,category:'venue',kind:'concept',description:'雪景仪式',reason:'冬季',keywords:[],illustrative:true}))}});
     });
-    await page.goto(server.url+'/design?category=venue&style=meadow');
+    await page.goto(server.url+'/old-design?category=venue&style=meadow');
     const field=page.getByLabel('自定义环节');
     await field.fill('想去雪地办婚礼');
     await field.evaluate(el=>el.form.requestSubmit());
@@ -1413,3 +1415,132 @@ test('旧加拿大卡片不再展示示意图、单体场地模板或虚假街�
     expect(await detail.locator('#detail-label').count()).toBe(0);
   } finally {await page.close();}
 });
+
+test('深海秘境只推荐厅内布置，三视角支持组合、对比、撤销和失败回退',async()=>{
+  const page=await browser.newPage({viewport:{width:375,height:812},reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  try {
+    const requests=[];
+    page.on('request', req=>{if(/\/api\/design\/(scene|inspiration)/.test(req.url())) requests.push(req.method());});
+    const button=name=>page.getByRole('button',{name,exact:true});
+    const hero=page.locator('[data-scene] img').first();
+    const expectImage=async file=>page.locator('[data-scene] img[src$="/'+file+'.webp"]').first().waitFor();
+    const field=page.locator('footer textarea');
+    await page.goto(server.url+'/old-design?category=venue');
+    await button('开始编排').waitFor();
+    expect(await page.locator('[data-ideas] button').count()).toBe(0);
+    await button('查看全部灵感').click();
+    expect(await page.getByRole('dialog').innerText()).toContain('先选一个主选项');
+    await button('关闭').click();
+    await button('深海秘境').click();
+    await button('加入').click();
+    await expectImage('a');
+    expect(await page.locator('[data-ideas] button').count()).toBe(4);
+    for (const name of ['查看全部灵感','加入更多']) {
+      await button(name).click();
+      const panel=page.getByRole('dialog',{name:'推荐灵感'});
+      expect(await panel.locator('a,[data-original-id]').count()).toBe(0);
+      expect(await panel.getByRole('button').count()).toBe(5);
+      await panel.getByRole('button',{name:'关闭'}).click();
+    }
+    const ids=()=>page.evaluate(()=>localStorage.getItem('verra.design.catalog.venue'));
+    const original=await ids();
+    await button('粉色花路').click();
+    await expectImage('a-pink');
+    const pink=await hero.getAttribute('src');
+    await button('恢复').click();
+    await expectImage('a');
+    await field.fill('把过道两边的花换成粉色，桌花别动');
+    await button('发送').click();
+    await expectImage('a-pink');
+    expect(await hero.getAttribute('src')).toBe(pink);
+    await field.fill('天幕换成紫色，保留粉色花路');
+    await field.press('Enter');
+    await expectImage('a-mix');
+    await button('通道花艺').click();
+    await expectImage('b-pink');
+    await button('对比标准图').click();
+    await expectImage('b');
+    await button('返回效果').click();
+    await expectImage('b-pink');
+    await button('撤销').click();
+    await button('全厅正面').click();
+    await expectImage('a-pink');
+    await field.fill('换个教堂');
+    await field.press('Enter');
+    await page.getByText('请在主选项中切换场地').waitFor();
+    expect(await field.inputValue()).toBe('换个教堂');
+    expect(await ids()).toBe(original);
+    for(const width of [375,1440]) {
+      await page.setViewportSize({width,height:900});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    }
+    await button('恢复').click();
+    await expectImage('a');
+    await page.route('**/a-violet.webp',route=>route.abort());
+    await field.fill('紫色天幕');
+    await field.press('Enter');
+    await page.getByText(/图片加载失败/).first().waitFor();
+    await expectImage('a');
+    expect(await field.inputValue()).toBe('紫色天幕');
+    expect(requests).toEqual([]);
+  } finally {await page.close();}
+},30000);
+
+test('场地深链、历史多选和拖入灵感不改变原选择',async()=>{
+  const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  try {
+    const path=server.url+'/old-design?category=venue';
+    const id='design-deep-sea-10034811';
+    const key='verra.design.catalog.venue';
+    await page.goto(path);
+    const other=(await (await page.request.get(server.url+'/api/design/catalog/venue')).json()).items.find(item=>item.id!==id);
+    await page.evaluate(([key,other])=>{
+      localStorage.setItem(key,JSON.stringify([other]));
+      localStorage.setItem(key+'.summary',JSON.stringify({suggestions:[other]}));
+    },[key,other.id]);
+    await page.goto(path+'&venue='+id);
+    await page.locator('[data-scene]').waitFor();
+    expect(await page.locator('[data-ideas]').allTextContents()).not.toContain(other.name);
+    await page.getByRole('button',{name:'粉色花路'}).dragTo(page.locator('[data-drop]'));
+    await page.locator('[data-scene] img[src$="a-pink.webp"]').waitFor();
+    expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key)).toEqual([id,other.id]);
+    await page.reload();
+    await page.getByText(/请选择一处场地/).first().waitFor();
+    await page.getByRole('button',{name:'全部设计要素'}).click();
+    await page.getByRole('button',{name:'预览此场地'}).click();
+    await page.locator('[data-scene] img[src$="/a.webp"]').waitFor();
+    await page.getByRole('button',{name:'清空',exact:true}).click();
+    await page.getByRole('button',{name:'确认清空'}).click();
+    expect(await page.locator('[data-scene]').count()).toBe(0);
+    expect(await page.locator('[data-ideas] button').count()).toBe(0);
+  } finally {await page.close();}
+},30000);
+
+test('标准图缺失可重试，切换场地后不接收旧厅迟到的图片',async()=>{
+  const page=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});
+  page.setDefaultTimeout(6000);
+  const button=name=>page.getByRole('button',{name,exact:true});
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve;});
+  try {
+    await page.route('**/c.webp',route=>route.abort(),{times:1});
+    await page.goto(server.url+'/old-design?category=venue&venue=design-deep-sea-10034811');
+    await page.getByText('标准图加载失败').waitFor();
+    expect(await page.locator('[data-scene]').count()).toBe(0);
+    await button('重试').click();
+    await page.locator('[data-scene]').waitFor();
+    await page.route('**/a-pink.webp',async route=>{ await delayed; await route.continue().catch(()=>{}); });
+    await button('粉色花路').click();
+    await page.getByText(/正在更新全厅正面/).waitFor();
+    await page.locator('[data-categories] button').nth(1).click();
+    await button('加入').click();
+    release();
+    await page.getByText('当前场地暂无标准图或可用布置灵感').waitFor();
+    expect(await page.locator('[data-scene]').count()).toBe(0);
+    expect(await page.locator('[data-ideas] button').count()).toBe(0);
+    await button('加入更多').click();
+    expect(await page.getByRole('dialog').locator('a,img').count()).toBe(0);
+  } finally {release();await page.close();}
+},30000);
