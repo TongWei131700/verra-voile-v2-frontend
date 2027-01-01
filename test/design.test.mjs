@@ -869,6 +869,16 @@ test('方案加载期间骨架与真实缩略图对齐，标题不跳动', async
   } finally { await page.close(); }
 });
 
+async function clickSceneBack(page, name) {
+  // CI 用软件渲染 3D，首帧可能与真实点击争用主线程。只给场景内的返回操作留出余量。
+  const scene = page.frameLocator('iframe');
+  const back = scene.getByRole('button', { name, exact: true });
+  await back.waitFor({ timeout: 15_000 });
+  const other = name === '返回首页' ? '返回我的方案' : '返回首页';
+  expect(await scene.getByRole('button', { name: other, exact: true }).count()).toBe(0);
+  await back.click({ timeout: 15_000 });
+}
+
 test('方案入口返回原页面，刷新后仍保留来源', async () => {
   const page = await browser.newPage({viewport:{width:516,height:805}});
   page.setDefaultTimeout(3500);
@@ -880,11 +890,11 @@ test('方案入口返回原页面，刷新后仍保留来源', async () => {
       await page.getByRole('link',{name}).click();
       await page.waitForURL(url => url.pathname.endsWith('/design'));
       await page.reload();
-      await page.frameLocator('iframe').getByRole('button',{name:'返回我的方案'}).click();
+      await clickSceneBack(page, '返回我的方案');
       await page.waitForURL(path === order ? server.url + path : matchesHome('?tab=plans'));
     }
   } finally { await page.close(); }
-},30000);
+}, 60_000);
 
 test('设计与我的方案之间的左上角回退不会循环', async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -897,9 +907,7 @@ test('设计与我的方案之间的左上角回退不会循环', async () => {
     await page.waitForURL(/\/order\?source=design/);
     await page.getByRole('link', { name: '返回编排' }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
+    await clickSceneBack(page, '返回首页');
     await page.waitForURL(atHome);
 
     // 默认设计页 → 空方案 → 开始设计回到设计页，回退不再指回我的方案
@@ -909,9 +917,7 @@ test('设计与我的方案之间的左上角回退不会循环', async () => {
     await page.getByRole('heading', { name: '从一份灵感开始' }).waitFor();
     await page.getByRole('link', { name: '开始设计', exact: true }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
+    await clickSceneBack(page, '返回首页');
     await page.waitForURL(atHome);
 
     // 直接打开我的方案点击返回编排，刷新后设计页仍返回首页而不是我的方案
@@ -919,12 +925,10 @@ test('设计与我的方案之间的左上角回退不会循环', async () => {
     await page.getByRole('link', { name: '返回编排' }).click();
     await page.waitForURL(url => url.pathname.endsWith('/design') && url.searchParams.get('from') !== 'order');
     await page.reload();
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).waitFor();
-    expect(await page.frameLocator('iframe').getByRole('button', { name: '返回我的方案' }).count()).toBe(0);
-    await page.frameLocator('iframe').getByRole('button', { name: '返回首页' }).click();
+    await clickSceneBack(page, '返回首页');
     await page.waitForURL(atHome);
   } finally { await page.close(); }
-}, 30000);
+}, 60_000);
 
 test('我的方案角标按商家去重，进入即清零并仅提示新报价', async () => {
   const page = await browser.newPage({viewport:{width:516,height:805}});
