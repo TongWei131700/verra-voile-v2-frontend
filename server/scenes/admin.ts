@@ -50,6 +50,7 @@ async function makeConfig(form:FormData, target:string, base?:SceneConfig) {
   const old = base?.model.type === 'glb' ? base.model.levels : undefined;
   const model = standard || old ? {
     type:'glb', background:fields.background, flowerMaterial:fields.flowerMaterial,
+    stream: !standard && !light && base?.model.type==='glb' ? base.model.stream : undefined,
     levels:{standard:standard ?? old?.standard,light:light ?? standard ?? old?.light},
   } : base?.model;
   // 更换主模型后不能继续向手机分发旧版轻量模型。

@@ -9,7 +9,7 @@ export const maxModel = 32 * 1024 * 1024;
 export const maxImage = 8 * 1024 * 1024;
 export const cacheControl = 'public, max-age=31536000, immutable';
 export const mime: Record<string,string> = {
-  glb:'model/gltf-binary', jpg:'image/jpeg', png:'image/png', webp:'image/webp',
+  bin:'application/octet-stream', glb:'model/gltf-binary', jpg:'image/jpeg', png:'image/png', webp:'image/webp',
 };
 export const contentType = (key: string) => mime[key.split('.').pop()!];
 export class InvalidAsset extends Error {}
@@ -77,7 +77,7 @@ export function previewURL(key:string) {
     (process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/api/design/scene-assets/' + key;
 }
 export async function readLocal(key: string) {
-  if (!/^[0-9a-f]{64}\.(jpg|png|webp|glb)$/.test(key)) throw new Error('无效文件标识');
+  if (!/^[0-9a-f]{64}\.(jpg|png|webp|glb|bin)$/.test(key)) throw new Error('无效文件标识');
   return readFile(join(directory(),key));
 }
 
@@ -124,8 +124,16 @@ export async function atomicSave(name:string, bytes:Buffer) {
   } finally { await unlink(tmp).catch(()=>{}); }
 }
 
+// 二进制传输包只接受可信清单中的内容指纹，不扩展表单可上传类型。
+export function checkPack(bytes:Buffer, key:string) {
+  if (!/^[0-9a-f]{64}\.bin$/.test(key) || bytes.length<4 || bytes.length>maxModel ||
+      createHash('sha256').update(bytes).digest('hex')+'.bin' !== key)
+    throw new InvalidAsset('场景传输包与清单不一致');
+  return key;
+}
+
 export async function saveAsset(bytes: Buffer, model:boolean, expected?:string) {
-  const key = await inspectAsset(bytes,model);
+  const key = expected?.endsWith('.bin') ? checkPack(bytes,expected) : await inspectAsset(bytes,model);
   if (expected && expected !== key) throw new InvalidAsset('导入文件与清单不一致');
   await atomicSave(key,bytes);
   return key;

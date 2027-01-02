@@ -71,10 +71,13 @@ export async function hasAsset(key:string, preview:boolean) {
 export function delivered({interior: _interior,...config}:SceneConfig,preview=false) {
   const resolve = preview ? previewURL : assetURL;
   const {model, covers, concepts, originals, props} = config;
+  const publicModel = {...model};
+  if (publicModel.type==='glb') {
+    delete publicModel.stream;
+    publicModel.levels = {light:resolve(publicModel.levels.light),standard:resolve(publicModel.levels.standard)};
+  }
   return {...config, covers:covers.map(resolve), concepts:concepts.map(resolve),
     originals: originals.map(resolve),
     props: props && Object.fromEntries(Object.entries(props).map(([alias,key])=>[alias,resolve(key)])),
-    model: model.type === 'glb' ? {...model,levels:{
-      light:resolve(model.levels.light), standard:resolve(model.levels.standard),
-    }} : model };
+    model: publicModel };
 }

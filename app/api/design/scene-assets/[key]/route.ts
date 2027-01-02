@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { adminConfigured, adminCookie, validAdminSession } from '../../../../../server/admin-auth';
-import { assetKey } from '../../../../../server/scenes/schema';
+import { sceneAssetKey } from '../../../../../server/scenes/schema';
 import { hasAsset } from '../../../../../server/scenes/registry';
 import { storageMode, contentType, readLocal, cacheControl } from '../../../../../server/scenes/storage';
 
 export async function GET(request:NextRequest, {params}:{params:Promise<{key:string}>}) {
   const {key} = await params;
-  if (!assetKey.safeParse(key).success) return new Response(null,{status:404});
+  if (!sceneAssetKey.safeParse(key).success) return new Response(null,{status:404});
   const live = storageMode() === 'disk' && await hasAsset(key,false);
   if (!live && !(adminConfigured() && validAdminSession(request.cookies.get(adminCookie)?.value) && await hasAsset(key,true)))
     return new Response(null,{status:404});

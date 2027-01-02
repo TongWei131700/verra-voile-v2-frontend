@@ -5,7 +5,7 @@ import {resolve,join} from 'node:path'
 import {homedir} from 'node:os'
 import {randomUUID} from 'node:crypto'
 import {sceneConfig,keys} from '../../server/scenes/schema.ts'
-import {inspectAsset} from '../../server/scenes/storage.ts'
+import {inspectAsset,checkPack} from '../../server/scenes/storage.ts'
 const source=resolve(process.argv[2]||venue.output)
 const dir=join(homedir(),'Library','Application Support','VerraVoile','scene-objects')
 const load=async path=>JSON.parse(await readFile(path,'utf8'))
@@ -17,9 +17,10 @@ for(const space of ['exterior','interior']){
   const config=sceneConfig.parse(pair[space])
   if(config.id!==venue.id+'-'+space||config.model.type!=='glb')throw Error('Wrong space')
   for(const key of keys(config)){
-    if(!/^[a-f0-9]{64}\.(webp|glb)$/.test(key))throw Error('Unexpected asset')
+    if(!/^[a-f0-9]{64}\.(webp|glb|bin)$/.test(key))throw Error('Unexpected asset')
     const bytes=await readFile(join(source,key))
-    if(key!==await inspectAsset(bytes,key.endsWith('.glb')))throw Error('Inconsistent content')
+    if(key.endsWith('.bin'))checkPack(bytes,key)
+    else if(key!==await inspectAsset(bytes,key.endsWith('.glb')))throw Error('Inconsistent content')
     await writeFile(join(dir,key),bytes,{flag:'wx',mode:0o600}).catch(async e=>{
       if(e.code!=='EEXIST'||!(await readFile(join(dir,key))).equals(bytes))throw e
     })

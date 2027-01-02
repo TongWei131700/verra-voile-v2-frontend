@@ -3,6 +3,9 @@ import { z } from 'zod';
 
 export const scope = z.string().max(160).regex(/^[\p{L}\d_-]*$/u);
 export const assetKey = z.string().regex(/^[a-f0-9]{64}\.(glb|jpg|png|webp)$/);
+export const packKey = z.string().regex(/^[a-f0-9]{64}\.bin$/);
+export const sceneAssetKey = z.union([assetKey,packKey]);
+const textureKeys = z.union([packKey,z.tuple([packKey,packKey])]);
 const image = assetKey.refine(v => !v.endsWith('.glb'));
 const https = z.url({ protocol: /^https$/ }).refine(value => {
   if (!URL.canParse(value)) return false;
@@ -26,6 +29,8 @@ const spaceConfig = z.object({
   fallbackLabel: text,
   model: z.discriminatedUnion('type', [
     z.object({ type: z.literal('glb'), levels: z.object({light: glb, standard: glb}),
+      // 只允许离线工具生成的整套传输文件，后台仍上传普通 GLB。
+      stream: z.object({base:packKey,textures:textureKeys,lite:packKey,liteTextures:textureKeys.optional()}).optional(),
       background: z.string().regex(/^#[a-fA-F0-9]{6}$/).optional(), flowerMaterial: text.optional() }),
     z.object({ type: z.literal('deep-sea') }), // 已有的程序化绘制引擎
   ]),
@@ -47,6 +52,8 @@ export function keys(config: SceneConfig): string[] {
   return Array.from(new Set([...config.covers, ...config.concepts,
     ...config.originals.filter(k => !k.startsWith('https:')),
     ...Object.values(config.props ?? {}),
+    ...(config.model.type === 'glb' && config.model.stream
+      ? Object.values(config.model.stream).flat().filter((key):key is string=>typeof key==='string') : []),
     ...(config.interior ? keys(config.interior) : []),
     ...(config.model.type === 'glb' ? Object.values(config.model.levels) : [])]));
 }

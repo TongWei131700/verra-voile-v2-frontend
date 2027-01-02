@@ -9,6 +9,8 @@ const terrace=venue.id==='pascalette'
 const study=terrace && ['day','dusk','night'].includes(process.env.LIGHTING)
 async function checkLighting(room,space){
   if(!terrace)return
+  // The first frame is interactive before the asynchronously imported lighting is ready.
+  await room.and(room.page().frameLocator('iframe').first().locator('[aria-busy=false]')).waitFor()
   const lamps=await room.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('pascalette-night.js')))
   assert.equal(lamps,space==='exterior'&&process.env.LIGHTING!=='day','Unexpected terrace lighting on '+space)
 }
@@ -68,7 +70,7 @@ try{
         await buttons.nth(i).click()
         assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true')
         await page.waitForTimeout(desktop||terrace?1360:195)
-        if(desktop||terrace)await page.screenshot({path:join(out,space+(desktop?'-view':'-mobile-view')+i+'.png')})
+        await page.screenshot({path:join(out,space+(desktop?'-view':'-mobile-view')+i+'.png')})
       }
       if(desktop){
         await f.locator('#tour').click()

@@ -1,5 +1,6 @@
 // Render the real player and cover views with the draft files before switching the local pointer.
 import {venue} from './venue.mjs'
+import {packVenue} from './pack.mjs'
 import {chromium} from 'playwright-core'
 import {readFile,writeFile} from 'node:fs/promises'
 import {resolve,join,basename} from 'node:path'
@@ -73,4 +74,4 @@ try{
   }
 } finally {await browser.close()}
 if(errors.length)throw Error('Preview failed')
-if(pair.exterior&&pair.interior)await writeFile(join(dir,'local-spaces.json'),JSON.stringify(pair,null,2))
+if(pair.exterior&&pair.interior)await packVenue(pair,dir,dir)

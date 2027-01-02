@@ -44,3 +44,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ### 婚礼场地 3D 制作
 
 新建、照片还原、优化或验收场地模型（含内外景、花艺、材质、灯光及运镜）时，自动使用 $verra-voile-3d。无论技能列表能否发现，都先读 [.agents/skills/verra-voile-3d/SKILL.md](.agents/skills/verra-voile-3d/SKILL.md) 和 [统一标准](docs/3D_QUALITY_STANDARD.md)，核对深海秘境参考图与代码，简短报告实际读取情况。各空间独立渲染、对照并记录验收，不以原型代替正式交付。
+
+所有新建及更新场地都要遵守 [首屏可操作与无损交付](docs/3D_QUALITY_STANDARD.md#首屏可操作与无损交付)。真实三维首帧即可拖动，补图保持镜头，按内容去重，各档最终画质与原件一致。使用场地生成器完整渲染并逐空间验证。模型和分段资源只放场景存储，禁止提交到 Git。

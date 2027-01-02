@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#061326">
 <title>{{NAME}} · 欧婚纪 · 3D 漫游</title>
+{{PRELOAD}}
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#030918;color:#f4fbff;width:100%;height:100%;font:14px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
 button,input{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:none;padding:0;background:none;transition:background .2s,color .2s}button:focus-visible,input:focus-visible{outline:2px solid #a3e3ff;outline-offset:3px}
@@ -744,6 +745,8 @@ body.catalogDetailOpen #dock.collapsed,body:has(#venuePad[open]) #dock.collapsed
    WebGL is starting. Nothing in this layer captures the camera gestures. */
 #sceneCover{position:fixed;inset:0;pointer-events:none;background:#031129;opacity:0;overflow:hidden}
 #sceneCover:before{content:"";position:absolute;inset:-14px;background:center/cover url("{{WIDE}}");filter:blur(12px)}
+@media(max-aspect-ratio:11/10){#sceneCover:before{background-image:url("{{PORTRAIT}}")}}
+@media(max-aspect-ratio:3/5){#sceneCover:before{background-image:url("{{PHONE}}")}}
 #sceneCover img{position:relative;width:100%;height:100%;display:block;object-fit:cover}
 .booting #sceneCover{opacity:1}
 .booting nav{visibility:hidden}

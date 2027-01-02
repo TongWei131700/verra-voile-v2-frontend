@@ -39,11 +39,34 @@ SCENE_PUBLIC_URL=https://scenes.verravoile.com/scenes
 - 将 /scenes/manifest.json 的缓存时间设为零，避免缓存错误响应。按哈希命名的 GLB 和图片可以缓存一年。切换前逐个比对清单内对象的 SHA-256，并在浏览器验证模型、预览和查看详情。
 - 若分发服务尚未就绪，保持现有生产版本。出现问题时恢复前一个清单或应用镜像，保留旧资源。
 
+## 场地分段交付
+
+在真实工作区使用 Node 24，设置 `VENUE` 为 venue.mjs 中的场地代号，`out` 指向仓库外的该场地独立输出目录。执行前核对代号和目标目录。
+
+```sh
+MESH_DETAIL=light node --experimental-transform-types scripts/venue-3d/build.mjs "$out"
+MESH_DETAIL=standard node --experimental-transform-types scripts/venue-3d/build.mjs "$out"
+node --experimental-transform-types scripts/venue-3d/render.mjs "$out"
+```
+
+完整渲染两处空间后，render.mjs 自动调用 packVenue，验证预览与两档原件、生成压缩包和 local-spaces.json。单独渲染一个空间只供检查。若仅需重打包已装入本机场景库的两处空间，在新目录执行 `node --experimental-transform-types scripts/venue-3d/pack.mjs "$out"`。只有本项目的内嵌 PNG 布局可由此工具自动处理，外来模型需适配后再按相同标准验收。OTA 更换 GLB 会清除过期包关联，须在正式交付前重新生成并校验。
+
+```sh
+node --experimental-transform-types scripts/venue-3d/install.mjs "$out"
+node scripts/venue-3d/review.mjs "$out/review"
+node scripts/venue-3d/review-stream.mjs "$out/drag"
+TOUCH=1 node scripts/venue-3d/review-stream.mjs "$out/touch"
+```
+
+- 先核对输出目录的两档原件、封面与首镜，再安装并运行实际设计页测试。本机选择文件与发布索引分离。覆盖前保存选择文件，测试过程中不更改线上清单。
+- 可信清单的每个 GLB 空间带有 `model.stream`。base 和 lite 是各档位的几何预览，textures 为标准原图，liteTextures 仅在轻量原图不同的时候存在。整套相同按一个键复用，部分相同用两个键分别指向共用图像块和本空间的索引及独有图像块。每个 .bin 按 SHA-256 命名，使用 application/octet-stream。首包内部已压缩，勿再添加 Content-Encoding。
+- 先校验并上传新资源，按内容命名的 .bin 沿用静态场景文件缓存策略。核对 CDN 全量文件摘要和官网跨域。通过双路径 CI 后部署兼容播放器。切清单前重读线上指纹，保留默认场景、照片、来源、机位与未修改的配置。只改目标空间的资源关联和版本。切换后核验公开接口、实际播放器、低配与正常缓存往返。出现问题恢复上一份清单，保留旧版资源。
+
 ## 场景域名与证书维护
 
 `scenes.verravoile.com` 指向阿里云 CDN，源站为杭州私有桶 `verravoile-scenes-prod`，通过 STS 临时令牌回源。服务角色 `AliyunCDNAccessingPrivateOSSRole` 只绑定 `VerraVoileSceneCdnReadOnly`，仅对 `verravoile-scenes-prod/scenes/*` 允许 `oss:GetObject`。不要使用会扩大读取范围的一键授权。CDN 公开分发该目录中的内容，跨域来源校验只限制浏览器读取，草稿和备份应保留在目录之外。
 
-当前允许的浏览器来源为 `https://www.verravoile.com` 和 `https://verravoile.com`。清单缓存为 0 秒，GLB、WebP、JPG、PNG 为 365 天。替换资源需更换指纹路径。开发和预览使用本机资源，避免把 localhost 加入生产白名单。
+当前允许的浏览器来源为 `https://www.verravoile.com` 和 `https://verravoile.com`。清单缓存为 0 秒，GLB、WebP、JPG、PNG、BIN 为 365 天。替换资源需更换指纹路径。开发和预览使用本机资源，避免把 localhost 加入生产白名单。
 
 首张独立证书由 Let’s Encrypt 签发，已部署至阿里云 CDN，2027 年 4 月 1 日 23 时 15 分（北京时间）到期。**当前未自动续期**，建议 2027 年 3 月上旬开始办理。后续以 CDN 实际返回的证书为准。证书与主站分离，私钥和 ACME 账号保留在运维机的用户目录，禁止同步到仓库或场景桶。
 
