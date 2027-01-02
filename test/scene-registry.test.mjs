@@ -134,3 +134,64 @@ test('只读 OSS 环境仅取 CDN 上的清单，公开资源走 HTTPS，草稿�
   const {GET:publicGet}=await import('../app/api/design/scenes/route.ts');
   assert.equal((await publicGet(new Request('https://app.example/api/design/scenes'))).status,503);
 });
+test('发布的内外景共用场地版本，OSS 资源随空间切换，草稿仍需鉴权', async t=>{
+  const old={...process.env};
+  const folder=await mkdtemp(join(tmpdir(),'vv-oss-pair-'));
+  t.after(async()=>{process.env=old;await rm(folder,{recursive:true,force:true})});
+  process.env.NODE_ENV='production';
+  process.env.SCENE_STORAGE='oss';
+  process.env.SCENE_STORAGE_DIR=folder;
+  process.env.SCENE_PUBLIC_URL='https://cdn.example/scenes';
+  const [fallback,{config:template}]=JSON.parse(await readFile('test/support/scene-fixture.json','utf8'));
+  const venue='domaine-la-plume';
+  const make=(id,base)=>{
+    const key=(n,ext)=>String(base+n).repeat(64)+'.'+ext;
+    const covers=[0,1,2].map(n=>key(n,'webp'));
+    return {...template,id,originals:[],covers,concepts:[covers[2]],model:{type:'glb',levels:{light:key(3,'glb'),standard:key(4,'glb')}}};
+  };
+  const exterior=make('plume-exterior',0),interior=make('plume-interior',5);
+  Object.assign(fallback.config,{covers:exterior.covers,concepts:exterior.concepts,originals:[]});
+  const pair={scope:venue,config:{...exterior,interior}};
+  const {keys}=await import('../server/scenes/schema.ts');
+  const {GET:frame}=await import('../app/design/3d/[document]/route.ts');
+  const {GET:getScene}=await import('../app/api/design/scenes/route.ts');
+  const manifest=[fallback,pair];
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://cdn.example/scenes/manifest.json');
+    return Response.json(manifest);
+  });
+  const res=await getScene(new Request('https://example.com/api/design/scenes?venue='+venue));
+  const selected=await res.json();
+  assert.equal(selected.config.id,exterior.id);
+  assert.equal(selected.config.interior,undefined);
+  assert.ok(selected.src.endsWith('/design/3d/'+selected.id+'.html'));
+  const config=await versionConfig(selected.id,false);
+  assert.equal(keys(config).length,10);
+  assert.throws(()=>decodeManifest([{...pair,config:{...exterior,interior:{...interior,covers:[]}}}]));
+  const open=(id,q='')=>frame(new NextRequest('https://example.com/design/3d/'+id+'.html'+q),{params:Promise.resolve({document:id+'.html'})});
+  for(const [space,model] of [['exterior',exterior],['interior',interior]]){
+    const html=await (await open(selected.id,space==='exterior'?'':'?space=interior')).text();
+    assert.ok(html.includes('data-space="'+space+'" aria-pressed="true"'));
+    assert.ok(html.includes('data-target="'+selected.id+'.html?space=interior"'));
+    assert.ok(html.includes('data-target="'+selected.id+'.html"'));
+    assert.ok(html.includes('./plume-dusk.js'));
+    assert.doesNotMatch(html,/local-atmosphere|localhost/);
+    for(const key of keys(model))assert.ok(html.includes('https://cdn.example/scenes/'+key));
+    assert.ok(!html.includes((space==='exterior'?interior:exterior).model.levels.light));
+  }
+  for (const castle of ['saint-laurent','pascalette']) {
+    const config={...exterior,id:castle+'-exterior',interior:{...interior,id:castle+'-interior'}};
+    for (const inside of [false,true]) {
+      const html=await renderPlayer(config,false,selected.id,inside);
+      assert.ok(html.includes('./local-atmosphere.js'),castle+' 需根据 GLB 的灯光配置渲染');
+      assert.doesNotMatch(html,/plume-dusk|localhost/);
+    }
+  }
+  assert.equal((await open(selected.id,'?preview=1&space=interior')).status,404);
+  const other=await publishedScene('unmapped');
+  assert.doesNotMatch(await (await open(other.id)).text(),/data-space=|plume-dusk/);
+  assert.equal((await open(other.id,'?space=interior')).status,404);
+  manifest.pop();
+  assert.equal((await open(selected.id,'?space=interior')).status,404);
+  assert.equal((await publishedScene(venue)).id,other.id);
+});

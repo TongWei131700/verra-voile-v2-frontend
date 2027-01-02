@@ -40,3 +40,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+### 婚礼场地 3D 制作
+
+新建、照片还原、优化或验收场地模型（含内外景、花艺、材质、灯光及运镜）时，自动使用 $verra-voile-3d。无论技能列表能否发现，都先读 [.agents/skills/verra-voile-3d/SKILL.md](.agents/skills/verra-voile-3d/SKILL.md) 和 [统一标准](docs/3D_QUALITY_STANDARD.md)，核对深海秘境参考图与代码，简短报告实际读取情况。各空间独立渲染、对照并记录验收，不以原型代替正式交付。

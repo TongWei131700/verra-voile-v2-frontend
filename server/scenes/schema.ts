@@ -20,7 +20,7 @@ export const camera = z.object({
   tour: z.array(z.tuple([...pose])).min(2).max(24),
 });
 const glb = assetKey.refine(v => v.endsWith('.glb'));
-export const sceneConfig = z.object({
+const spaceConfig = z.object({
   id: z.string().regex(/^[\p{L}\d_-]{1,180}$/u),
   name: text.min(1), label: text, description: z.string().trim().max(4000),
   fallbackLabel: text,
@@ -39,12 +39,15 @@ export const sceneConfig = z.object({
   demoCatalog: z.record(z.string(),z.unknown()).optional(),
   props: z.record(z.string(),assetKey).optional(),
 });
+// A trusted import can attach one room. Both spaces belong to the same revision.
+export const sceneConfig = spaceConfig.extend({interior:spaceConfig.optional()});
 export type SceneConfig = z.infer<typeof sceneConfig>;
 
-export function keys(config: SceneConfig) {
+export function keys(config: SceneConfig): string[] {
   return Array.from(new Set([...config.covers, ...config.concepts,
     ...config.originals.filter(k => !k.startsWith('https:')),
     ...Object.values(config.props ?? {}),
+    ...(config.interior ? keys(config.interior) : []),
     ...(config.model.type === 'glb' ? Object.values(config.model.levels) : [])]));
 }
 

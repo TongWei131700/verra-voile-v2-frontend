@@ -1,0 +1,4 @@
+interface:
+  display_name: "欧婚纪 · 场地建模"
+  short_description: "以深海秘境为品质基准，制作并验收欧婚纪室内外婚礼场景"
+  default_prompt: "使用 $verra-voile-3d 制作婚礼场地，按深海秘境基准检查实际渲染。"

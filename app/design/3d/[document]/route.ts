@@ -11,8 +11,9 @@ export async function GET(request:NextRequest, {params}:{params:Promise<{documen
       (preview && !(adminConfigured() && validAdminSession(request.cookies.get(adminCookie)?.value))))
     return new Response(null,{status:404});
   const config = await versionConfig(id,preview);
-  if (!config) return new Response(null,{status:404});
-  return new Response(await renderPlayer(config,preview),{headers:{
+  const inside = request.nextUrl.searchParams.get('space') === 'interior';
+  if (!config || (inside && !config.interior)) return new Response(null,{status:404});
+  return new Response(await renderPlayer(config,preview,id,inside),{headers:{
     'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'private, no-store',
     'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"frame-ancestors 'self'; object-src 'none'; base-uri 'none'",
   }});
