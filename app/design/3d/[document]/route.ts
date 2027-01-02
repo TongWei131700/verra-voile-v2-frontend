@@ -13,7 +13,8 @@ export async function GET(request:NextRequest, {params}:{params:Promise<{documen
   const config = await versionConfig(id,preview);
   const inside = request.nextUrl.searchParams.get('space') === 'interior';
   if (!config || (inside && !config.interior)) return new Response(null,{status:404});
-  return new Response(await renderPlayer(config,preview,id,inside),{headers:{
+  const original = request.nextUrl.searchParams.get('trial') === 'original';
+  return new Response(await renderPlayer(config,preview,id,inside,original),{headers:{
     'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'private, no-store',
     'X-Content-Type-Options':'nosniff', 'Content-Security-Policy':"frame-ancestors 'self'; object-src 'none'; base-uri 'none'",
   }});

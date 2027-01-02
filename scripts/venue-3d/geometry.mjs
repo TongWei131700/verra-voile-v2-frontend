@@ -1,6 +1,5 @@
 // Metric, Y-up coordinates. Pack repeated floral/furniture parts as GPU instances.
 // Each material is a single draw per template. No external buffers or texture URLs.
-import {maps} from './textures.mjs'
 export const pi=Math.PI, tau=2*pi, {sin,cos,sqrt,abs}=Math
 export const light=process.env.MESH_DETAIL==='light'
 export const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i])
@@ -137,7 +136,12 @@ export function glow(x,y,z,r,col=0xffc16c){
   // Corner vectors become camera-facing offsets in the local lighting layer.
   quad([x-r,y-r,z],[x+r,y-r,z],[x+r,y+r,z],[x-r,y+r,z],col,'Flare',[[0,1],[1,1],[1,0],[0,0]])
 }
-export async function encode(inside,atmosphere=inside?'salon':'courtyard',surfaceMaps=maps){
+// Hand the finished batches to a renderer without first encoding a model file.
+export function geometryBatches(){
+  return {batches:batches.values(),materials}
+}
+export async function encode(inside,atmosphere=inside?'salon':'courtyard',surfaceMaps){
+  surfaceMaps ??= (await import('./textures.mjs')).maps
   const ext='EXT_mesh_gpu_instancing'
   const gltf={asset:{version:'2.0',generator:'Verra Voile atelier'},extensionsUsed:['KHR_materials_unlit',ext],extensionsRequired:[ext],
     scene:0,scenes:[{nodes:[],extras:{detail:light?'light':'standard',atmosphere}}],nodes:[],materials:[],textures:[],images:[],meshes:[],bufferViews:[],accessors:[],buffers:[]}

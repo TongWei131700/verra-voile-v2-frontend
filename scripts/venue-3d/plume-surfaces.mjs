@@ -1,4 +1,3 @@
-import sharp from 'sharp'
 import {light,pi,cos,sin} from './geometry.mjs'
 
 // Pigments and surface responses for La Plume. The canopy and the bistro weave use cut-outs.
@@ -21,7 +20,7 @@ const lerp=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((x,i)=>lerp(x,b[i],clamp(t)))
 let seed
 const random=()=> (seed=(Math.imul(seed,1103515245)+12345)>>>0)/4294967296
-const table=Float32Array.from({length:65536},(_,i)=>frac(sin(15.319*i+.88)*45392.381))
+const table=/* @__PURE__ */ Float32Array.from({length:65536},(_,i)=>frac(sin(15.319*i+.88)*45392.381))
 const hash=(i,j)=>table[(i*139+j*14113)&65535]
 function noise(u,v,n=4,m=n){
   const x=u*n,y=v*m,i=Math.floor(x),j=Math.floor(y)
@@ -31,6 +30,7 @@ function noise(u,v,n=4,m=n){
 }
 const grain=(u,v)=>noise(u,v,5)*.45+noise(u,v,13)*.25+noise(u,v,39)*.17+noise(u,v,87)*.13
 async function texture(w,h,fn){
+  const {default:sharp}=await import('sharp')
   const data=Buffer.alloc(w*h*3)
   let k=0
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -39,7 +39,8 @@ async function texture(w,h,fn){
   }
   return sharp(data,{raw:{width:w,height:h,channels:3}}).png().toBuffer()
 }
-function svg(w,body){
+async function svg(w,body){
+  const {default:sharp}=await import('sharp')
   return sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+w+'" viewBox="0 0 512 512">'+body+'</svg>')).png().toBuffer()
 }
 function crown(){

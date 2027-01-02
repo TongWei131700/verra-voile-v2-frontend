@@ -202,3 +202,41 @@ test('拉斯卡莱特默认夜间庭院，石拱厅不随外景切换时段', as
     assert.deepEqual([false,true,false].map(inside=>terracePreview(inside,query)), [time,null,time]);
   }
 });
+
+test('庄园两处已核对版本自动建模，原版对比、管理预览、陌生版本和其他场地隔离',async t=>{
+  const {renderPlayer} = await import('../server/scenes/player.ts');
+  const before = {...process.env};
+  t.after(()=>{ process.env = before });
+  process.env.NODE_ENV = 'production';
+  delete process.env.SCENE_PUBLIC_URL;
+  delete process.env.PLUME_DISABLE_PROCEDURAL;
+  process.env.SCENE_STORAGE='disk';
+  const folder = await mkdtemp(join(tmpdir(),'vv-plume-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  process.env.SCENE_STORAGE_DIR = folder;
+  await sceneFixture();
+  const [,other] = await liveScenes();
+  const interior = {...other.config,id:'plume-interior',model:{"type":"glb","levels":{"light":"7d1b53ae717fdf0a2a82ae076bdae0d5db8d313d43d6dfd453992387f624da8b.glb","standard":"c6919180b8457f5e940578d265f89d559e86f25c5e2496f1ae005a1cb34918c5.glb"},"background":"#4b5367","flowerMaterial":"Flowers"}};
+  const config = {...other.config,id:'plume-exterior',model:{"type":"glb","levels":{"light":"6bdc36623c8b8d369a89d9282a78ea519191d53d1e9c6a3e5d2127a464084ac3.glb","standard":"49ae923766365057f7271628e973ee4720d80c04bea3b4a72b09032b98b35e9b.glb"},"background":"#4b5367","flowerMaterial":"Flowers"},interior};
+  const id = 'a'.repeat(64);
+  for(const inside of [false,true]){
+    const html = await renderPlayer(config,false,id,inside);
+    assert.ok(html.includes('procedural-hall.js'),'庄园默认应使用生成程序');
+    const data = JSON.parse(html.match(/id="venue-config" type="application\/json">([^<]+)/)[1]);
+    assert.equal(data.procedural.inside,inside);
+    assert.ok(data.procedural.worker.startsWith('./plume-worker-'));
+    assert.ok(data.procedural.standard.valley[0].startsWith((process.env.NEXT_PUBLIC_BASE_PATH??'')+'/api/design/scene-assets/'));
+    assert.equal(data.procedural.light.glowpoint.length,1);
+    assert.ok(data.model.levels.light.endsWith('.glb'),'支持缺少 Worker 的设备');
+    const original = await renderPlayer(config,false,id,inside,true);
+    assert.doesNotMatch(original,/procedural-hall|plume-worker/);
+    assert.equal(original.match(/data-target="[^"]*trial=original/g).length,2);
+    assert.doesNotMatch(await renderPlayer(config,true,id,inside),/procedural-hall/);
+  }
+  for(const changed of [{...config,id:'pascalette-exterior'},
+    {...config,model:{...config.model,levels:{...config.model.levels,light:'f'.repeat(64)+'.glb'}}}]){
+    assert.doesNotMatch(await renderPlayer(changed,false,id),/procedural-hall/);
+  }
+  process.env.PLUME_DISABLE_PROCEDURAL='1';
+  assert.doesNotMatch(await renderPlayer(config,false,id),/procedural-hall/);
+});

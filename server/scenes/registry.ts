@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { plumeHasTexture } from './plume';
 import { publicAsset } from '../../utils/public-asset';
 import { keys, sceneConfig, decodeManifest, type SceneConfig, type Version } from './schema';
 import { assetURL, directory, readManifest, previewURL, storageMode } from './storage';
@@ -62,7 +63,8 @@ export async function versionConfig(id:string, preview:boolean) {
   return item && sceneConfig.parse(item.config);
 }
 export async function hasAsset(key:string, preview:boolean) {
-  const uses = (v:Version)=>keys(v.config).includes(key);
+  const uses = ({config}:Version)=>keys(config).includes(key) || plumeHasTexture(config,key) ||
+    (config.interior && plumeHasTexture(config.interior,key));
   if (!preview && (await localSpaces()).some(uses)) return true;
   return (await liveScenes()).some(uses) || (preview && (await archive()).versions.some(uses));
 }

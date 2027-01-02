@@ -165,3 +165,42 @@ test('后续双空间交付自动生成可还原的完整包，保留原档且�
   assert.match(await readFile('scripts/venue-3d/render.mjs','utf8'),/await packVenue\(pair,dir,dir\)/);
   assert.match(await readFile('public/design/3d/progressive-hall.js','utf8'),/cache:\s*'force-cache'/);
 });
+
+for (const inside of [false,true]) test('拉普吕姆'+(inside?'内景':'外景')+'程序与离线导出共用顶点、索引和实例',async ()=>{
+  const { buildRoom } = await import('../scripts/venue-3d/plume-worker.mjs');
+  const { assemble, atmosphere } = inside ? await import('../scripts/venue-3d/plume-interior.mjs') :
+    await import('../scripts/venue-3d/plume-exterior.mjs');
+  const { room, buffers } = buildRoom({inside});
+  assert.equal(room.atmosphere,atmosphere);
+  assert.equal(new Set(buffers).size,buffers.length);
+  const data = structuredClone(room,{transfer:buffers});
+  assert.ok(buffers.every(b=>b.byteLength===0));
+  assemble();
+  const glb = await encode(inside,atmosphere,async ()=>({}));
+  const end = glb.readUInt32LE(12)+20;
+  const g = JSON.parse(glb.toString('utf8',20,end));
+  const bytes = index=>{
+    const view = g.bufferViews[g.accessors[index].bufferView];
+    const start = end+8+view.byteOffset;
+    return glb.subarray(start,start+view.byteLength);
+  };
+  let index = 0;
+  for (const {name,placements,surfaces} of data.batches) for (const part of surfaces) {
+    const node = g.nodes[index++];
+    const [primitive] = g.meshes[node.mesh].primitives;
+    assert.equal(node.name,name+'_'+part.key);
+    const {POSITION,NORMAL,COLOR_0,TEXCOORD_0} = primitive.attributes;
+    assert.deepEqual(Buffer.from(part.position.buffer),bytes(POSITION));
+    assert.deepEqual(Buffer.from(part.normal.buffer),bytes(NORMAL));
+    assert.deepEqual(Buffer.from(part.color.buffer),bytes(COLOR_0).filter((_,i)=>i%4!==3));
+    if (part.uv) assert.deepEqual(Buffer.from(part.uv.buffer),bytes(TEXCOORD_0));
+    assert.deepEqual(Buffer.from(part.index.buffer),bytes(primitive.indices));
+    if (placements.length) {
+      const transform = node.extensions.EXT_mesh_gpu_instancing.attributes;
+      ['TRANSLATION','ROTATION','SCALE'].forEach((key,i)=>{
+        assert.deepEqual(Buffer.from(new Float32Array(placements.flatMap(p=>p[i])).buffer),bytes(transform[key]));
+      });
+    }
+  }
+  assert.equal(index,g.nodes.length);
+});
